@@ -1,0 +1,21 @@
+# Shared settings preserved from upstream. Rerun analyses in a new run after changes.
+[behaviour]
+track_length_cm = 200.0
+position_bin_cm = 2.0
+stop_speed_cm_s = 3.0
+[population]
+region_prefix = "ENTm"
+classes = ["GC", "NGS", "NS"]
+[curation]
+isi_max = 10.0
+island_gap_um = 300.0
+island_max_n = 10
+island_max_fraction = 0.10
+[anchoring]
+smooth_sigma = 1.5
+median_filter_size = 5
+null_shifts = 200
+null_percentile = 95
+minimum_activity = 1e-6
+minimum_valid_trials = 6
+# Random seeds and other analysis-specific settings remain explicit in their source modules.

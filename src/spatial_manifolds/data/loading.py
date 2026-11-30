@@ -1,7 +1,8 @@
+
 import pynapple as nap
 from pathlib import Path
 
-from spatial_manifolds.data.curation import curate_clusters
+from spatial_manifolds.curation.quality import curate_clusters
 
 def load_session(args) -> tuple[nap.NWBFile, Path, nap.TsGroup]:
     session_path = (
@@ -36,4 +37,3 @@ def load_session(args) -> tuple[nap.NWBFile, Path, nap.TsGroup]:
             nap.load_file(session_file, lazy_loading=False),
             session_path,
         )
-

@@ -1,0 +1,19 @@
+name: Scientific and command checks
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
+      MPLCONFIGDIR: /tmp/spatial-matplotlib
+      NUMBA_CACHE_DIR: /tmp/spatial-numba
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --extra dev --extra analysis
+      - run: uv run --no-sync python scripts/run_tests.py
+      - run: uv run --no-sync ruff check --select F821,F822,F823 src scripts paper

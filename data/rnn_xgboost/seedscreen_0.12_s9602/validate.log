@@ -1,9 +1,0 @@
-place-cell width groups: [0.12], counts=[512]
-/Users/harryclark/Documents/spatial-manifolds/GRID-PATTERN-FORMATION/scores.py:137: RuntimeWarning: invalid value encountered in divide
-  x_coef = np.divide(covar, np.multiply(std_seq1, std_seq2))
-
-decode err = 20.9 cm, 39/1024 units grid_score>0.3
-spacing (grid cells only, n=39): median=102.4cm range=[79.0,134.1]cm
-GMM on log(spacing): BIC(k=1,2,3)=[-45, -38, -28] -> best_k=1
-single component wins -- NO evidence for multiple scales
-VALIDATION_DONE

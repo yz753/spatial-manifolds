@@ -1,3 +1,4 @@
+
 import numpy as np
 
 
@@ -96,4 +97,3 @@ def get_disc_vars(task):
         return []
     else:
         return ['trial_number', 'trial_type']
-

@@ -1,3 +1,0 @@
-mouse,day,target_cluster_id,target_shank_id,target_cell_type,cov_shank_id,n_ngs_cells,covariate_type,anchor_mode,prop_anchor_mode,pR2_cond,pR2_pos_cond,delta_pR2
-20,21,87,2,NG,2,69,pos+ngs_shank,anchored,0.18663678821428176,0.028853556223256915,0.007891379039873914,0.020962177183383
-20,21,87,2,NG,2,69,pos+ngs_shank,non_anchored,0.8133632117857182,0.022763234562186763,0.002916535171662571,0.019846699390524192

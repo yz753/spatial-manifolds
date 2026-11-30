@@ -1,6 +1,0 @@
-mouse,day,target_cluster_id,target_shank_id,target_cell_type,cov_shank_id,n_ngs_cells,covariate_type,pR2_cv,mean_dist_to_ngs_um
-26,19,205,1,NG,,,pos,0.024035446063943356,
-26,19,205,1,NG,0.0,17.0,pos+ngs_shank,0.0612068005423166,248.40908515089154
-26,19,205,1,NG,1.0,46.0,pos+ngs_shank,0.11105851406506573,206.0869565217391
-26,19,205,1,NG,2.0,105.0,pos+ngs_shank,0.0526257737067589,441.7438364453203
-26,19,205,1,NG,3.0,44.0,pos+ngs_shank,0.03577057857669171,610.5896655255012

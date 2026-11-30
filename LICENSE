@@ -1,0 +1,14 @@
+LICENSING STATUS
+
+This repository contains research code and manuscript material adapted from
+https://github.com/yz753/spatial-manifolds.
+The source revision is recorded in README.md.
+
+The upstream repository did not supply a root-level licence for all that
+material. This refactor does not assert the right to relicense it. Original
+copyright and any existing file-level licence notices remain applicable.
+The project authors must choose and approve the code/data/manuscript licences
+before a public publication release.
+
+The separately attributed grid-scoring implementation is Apache-2.0 licensed;
+see src/spatial_manifolds/grid/LICENSE and THIRD_PARTY.md.

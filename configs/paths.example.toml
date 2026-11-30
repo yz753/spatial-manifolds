@@ -1,0 +1,10 @@
+run = "development"
+[paths]
+nwb = "/Volumes/INCR-NolanLab/ActiveProjects/Wolf/harry/data/clark2025"
+lfp = "/Volumes/INCR-NolanLab/ActiveProjects/Wolf/harry/data/clark2025_lfp"
+results = "results"
+reference = "results/reference"
+# atlas = "/path/to/allen_mouse_10um_v1.2"
+# eye = "/path/to/eye/videos"
+# eye_crops = "/path/to/all_eye_crops.csv"
+# mcvr = "/path/to/processed/multi-context/NWB"

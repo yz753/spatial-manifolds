@@ -1,4 +1,0 @@
-mouse,day,target_cluster_id,target_cell_type,target_medlat,target_SC_x_abs,cov_region,n_ngs_cells,covariate_type,pR2_cv,same_region
-28,25,162,GC,medial,3120.0,,,pos,0.0360069420940765,
-28,25,162,GC,medial,3120.0,lateral,32.0,pos+ngs_lateral,0.10352167294531109,False
-28,25,162,GC,medial,3120.0,medial,49.0,pos+ngs_medial,0.2118759742965453,True

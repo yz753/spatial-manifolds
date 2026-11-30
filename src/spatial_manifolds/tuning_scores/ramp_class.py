@@ -1,3 +1,4 @@
+
 import warnings
 from collections import defaultdict
 
@@ -8,7 +9,7 @@ from scipy.stats import norm
 from statsmodels.stats.multitest import fdrcorrection
 
 from spatial_manifolds.data.binning import get_bin_config
-from spatial_manifolds.util import gaussian_filter_nan
+from spatial_manifolds.common.utils import gaussian_filter_nan
 
 
 def compute_ramp_class(

@@ -1,3 +1,4 @@
+
 import warnings
 
 import numpy as np
@@ -5,7 +6,7 @@ import pynapple as nap
 from scipy.stats import norm
 
 from spatial_manifolds.data.binning import get_bin_config
-from spatial_manifolds.util import gaussian_filter_nan
+from spatial_manifolds.common.utils import gaussian_filter_nan
 
 
 def compute_stability(

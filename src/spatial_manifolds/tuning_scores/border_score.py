@@ -11,6 +11,7 @@ Formula: BS = (C_max - d_mean) / (C_max + d_mean)
 Threshold is `threshold_fraction` × peak firing rate (default 0.3).
 """
 
+
 import numpy as np
 from scipy.ndimage import gaussian_filter
 

@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "Cite the associated paper when its final bibliographic record is available. This file does not claim publication or a DOI."
+title: "Spatial-manifolds paper: reproducibility code"
+type: software
+version: 0.1.0
+authors:
+  - name: "Spatial-manifolds contributors"
+references:
+  - type: software
+    title: "Original spatial-manifolds repository"
+    authors:
+      - name: "Spatial-manifolds contributors"
+    url: "https://github.com/yz753/spatial-manifolds"

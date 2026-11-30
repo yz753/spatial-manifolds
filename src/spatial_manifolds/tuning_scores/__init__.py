@@ -1,4 +1,6 @@
-from .grid_score import compute_ellipse_grid_score, compute_grid_score
+
+from spatial_manifolds.common import paths as _paths
+from spatial_manifolds.grid.grid_score import compute_ellipse_grid_score, compute_grid_score
 from .hd_mean_vector_length import compute_hd_mean_vector_length
 from .ramp_class import compute_ramp_class
 from .spatial_information import compute_spatial_information

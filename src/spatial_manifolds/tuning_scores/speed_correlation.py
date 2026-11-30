@@ -1,8 +1,9 @@
+
 import numpy as np
 import pynapple as nap
 from scipy.stats import norm
 
-from spatial_manifolds.util import interpolate_nans
+from spatial_manifolds.common.utils import interpolate_nans
 
 
 def compute_speed_correlation(

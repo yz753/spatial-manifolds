@@ -1,39 +1,37 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "spatial_manifolds"
-version = "0.0.1"
-description = "Spatial manifolds in the MEC, research package."
-readme = "README.md" 
+name = "spatial-manifolds-paper"
+version = "0.1.0"
+description = "Reproducible analyses and figures for the spatial-manifolds paper"
+readme = "README.md"
 requires-python = "==3.11.*"
 dependencies = [
-    "einops>=0.8.1",
-    "seaborn>=0.13.2",
-    "spikeinterface>=0.102.2",
-    "statsmodels>=0.14.4",
-    "zetapy>=3.0.7",
-    "pynwb>=3.0.0",
-    "ruff>=0.9.9",
-    "ipdb>=0.13.13",
-    "pyqt5>=5.15.11",
-    "ratinabox>=1.15.3",
-    "scikit-image>=0.25.2",
-    "opencv-python-headless>=4.11.0.86",
-    "scikit-learn>=1.6.1",
-    "neuroconv>=0.7.2",
-    "nwbinspector>=0.6.3",
-    "setuptools>=80.0.1",
-    "neo>=0.14.0",
-    "black>=25.1.0",
-    "pre-commit>=4.2.0",
-    "nemos>=0.2.3",
-    "pynapple==0.8.5",
-    "pyglmnet>=1.1",
-    "keras>=3.10.0",
-    "tensorflow>=2.19.0",
-    "xgboost>=3.0.2",
-    "hdbscan>=0.8.40",
-    "brainrender>=2.1.17",
-    "astropy>=7.1.0",
+  "numpy==2.1.3", "scipy==1.15.2", "pandas==2.2.3",
+  "matplotlib==3.10.1", "seaborn==0.13.2", "scikit-learn==1.6.1",
+  "statsmodels==0.14.4", "pynapple==0.8.5", "pynwb==3.1.3",
+  "pymupdf==1.28.2", "h5py==3.13.0", "tifffile==2025.3.30",
+  "opencv-python-headless==4.11.0.86", "probeinterface>=0.2.28,<0.4", "xarray>=2025.1,<2027"
 ]
-[build-system]
-requires = ["setuptools", "wheel"]
-build-backend = "setuptools.build_meta"
+
+[project.optional-dependencies]
+analysis = ["scikit-image==0.26.0", "xgboost==3.0.2", "umap-learn==0.5.7", "zarr>=2.18,<3", "pyarrow>=17,<20"]
+anatomy = ["brainrender==2.1.17", "brainglobe-atlasapi==2.2.1"]
+manuscript = ["python-docx>=1.1,<2", "pyphen>=0.16,<1"]
+dev = ["pytest>=8,<9", "ruff>=0.9,<1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true
+
+[tool.setuptools.package-data]
+"spatial_manifolds.grid" = ["LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110

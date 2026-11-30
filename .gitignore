@@ -1,79 +1,13 @@
-src/spatial_manifolds/__pycache__/CEBRA_decoder.cpython-311.pyc
-src/spatial_manifolds/__pycache__/__init__.cpython-311.pyc
-src/spatial_manifolds/__pycache__/anaylsis_parameters.cpython-311.pyc
-src/spatial_manifolds/__pycache__/behaviour_plots.cpython-311.pyc
-src/spatial_manifolds/__pycache__/brainrender_helper.cpython-311.pyc
-src/spatial_manifolds/__pycache__/cebra_helper.cpython-311.pyc
-src/spatial_manifolds/__pycache__/circular_decoder.cpython-311.pyc
-src/spatial_manifolds/__pycache__/detect_grids.cpython-311.pyc
-src/spatial_manifolds/__pycache__/mlencoding.cpython-311.pyc
-src/spatial_manifolds/__pycache__/predictive_grid.cpython-311.pyc
-src/spatial_manifolds/__pycache__/selectivity_scoring.cpython-311.pyc
-src/spatial_manifolds/__pycache__/toroidal.cpython-311.pyc
-src/spatial_manifolds/__pycache__/util.cpython-311.pyc
-scripts/.DS_Store
+__pycache__/
+*.py[cod]
 .DS_Store
-src/.DS_Store
-src/spatial_manifolds/data/__pycache__/binning.cpython-311.pyc
-src/spatial_manifolds/data/__pycache__/curation.cpython-311.pyc
-src/spatial_manifolds/data/__pycache__/loading.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/__init__.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/grid_score.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/hd_mean_vector_length.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/ramp_class.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/spatial_information.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/speed_correlation.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/stability.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/theta_index.cpython-311.pyc
-src/spatial_manifolds/tuning_scores/__pycache__/tuning_scores.cpython-311.pyc
-.DS_Store
-*.pdf
-data/eddie/
-data/xgboost_cell_number_assay_master*.csv
-**/__pycache__/
-
-# large regenerable artifacts (too big for GitHub)
-data/xgboost_shank_anchoring/*.pkl
-scripts/figures/figure_2_anatomy_of_spatial_cells/*.gif
-
-# --- large or machine-specific files kept out of git (2026-10-22) ---
-# regenerable caches (rebuild_paper.py derive) and abandoned backups
-data/lfp/tsc/
-data/lfp/tsc_neural_cycles/
-data/lfp/PREGATE/
-data/manifold/
-data/sac_umap_cache/*.npz
-# RNN training artefacts; Figure S1 needs only net7_1D_track_sim/{sim,switch,of_ratemaps}_cache.npz
-data/rnn_xgboost/**/ckpt.pth
-data/rnn_xgboost/**/ratemaps_cache.npy
-data/rnn_xgboost/net7_2D_OF_sim/
-data/rnn_xgboost/net7_1D_track_sim/conditions_cache.npz
-# rebuild_paper.py run products
-scripts/figures/AnchorDynamics2026/rebuild_logs/
-scripts/figures/AnchorDynamics2026/rebuild_paths.json
-
-# local copies of the lab-share eye videos (cache_eye_frames.py); ~1 GB, not for git
-data/eye_frames/video/
-data/eye_frames/*_crops.npz
-
-# --- bulk kept out of git (2026-11-17); REBUILD.md says how to remake each ---
-# abandoned backups of data/ from before the curation changes
-data/_PREVRBC_20261031/
-data/_atlas_backup_20261026/
-**/*_PREISI/
-data/population_state/stale_caches_PREISI/
-data/population_state/stale_workers_PREISI/
-# per-session caches, regenerable (attractor_cache.py, manifold_supp_build.py,
-# attractor_recruit_examples.py)
-data/population_state/attractor_cache/
-data/population_state/attractor_recruit/
-data/manifold_supp/
-# waveform store (pack_waveforms.py from clark2025) and the eye-video crops
-data/waveforms/
-data/eye_frames/
-# 218 MB, over GitHub's file limit; lfp_batch.py remakes it from clark2025_lfp
-data/lfp/lfp_power_by_anchoring.csv
-# build products (build_docx.py)
-scripts/figures/AnchorDynamics2026/google_doc/
-data/monosyn/logs/
-data/monosyn/PREISI/
+.venv/
+.uv-cache/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+/build/
+dist/
+configs/paths.local.toml
+results/
+*.log

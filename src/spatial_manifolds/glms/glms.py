@@ -1,3 +1,4 @@
+
 import pickle
 from itertools import combinations
 
@@ -8,7 +9,7 @@ from sklearn.model_selection import GridSearchCV, KFold
 
 from spatial_manifolds.data.binning import get_bin_config
 from spatial_manifolds.glms import bases
-from spatial_manifolds.util import get_X, in_leaves
+from spatial_manifolds.common.utils import get_X, in_leaves
 
 
 class PoissonGLM:
