@@ -67,12 +67,24 @@ class CommandTests(unittest.TestCase):
 
     def test_full_reanalysis_does_not_overwrite_existing_results(self):
         with tempfile.TemporaryDirectory() as folder:
-            data = Path(folder)
+            root = Path(folder)
+            archive = root / "reference"
+            (archive / "analysis").mkdir(parents=True)
+            (archive / "analysis/result.csv").write_text("archived result")
+            run = root / "run"
+            data = run / "analysis"
+            data.mkdir(parents=True)
             result = data / "result.csv"
             result.write_text("keep me")
-            with patch.object(paths, "DATA_ROOT", data):
+            with (
+                patch.object(paths, "REFERENCE_ROOT", archive),
+                patch.object(paths, "RUN_ROOT", run),
+                patch.object(paths, "WORK_ROOT", run / ".work"),
+                patch.object(paths, "DATA_ROOT", data),
+            ):
                 with self.assertRaisesRegex(RuntimeError, "empty analysis directory"):
                     run_analysis.prepare_analysis(full_run=True)
+                self.assertEqual(result.read_text(), "keep me")
                 with self.assertRaisesRegex(RuntimeError, "not empty"):
                     reference.prepare()
             self.assertEqual(result.read_text(), "keep me")
