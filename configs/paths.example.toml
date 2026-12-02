@@ -10,20 +10,17 @@ atlas = "~/.brainglobe/allen_mouse_10um_v1.2"
 eye = "/Volumes/INCR-NolanLab/ActiveProjects/Harry/EphysNeuropixelData/vr"
 eye_crops = "/Volumes/INCR-NolanLab/ActiveProjects/Chris/Cohort12/derivatives/labels/deeplabcut/all_eye_crops.csv"
 # Multi-context behaviour programs: replace with the actual processed NWB directory.
-mcvr = "external/mcvr"
-# Original histology section images (M20_sections.png, M21_sections.png, M26_sections.png).
-histology = "external/histology"
-# Optional local fonts for manuscript typography; standard fonts are used when absent.
+mcvr = "/Volumes/INCR-NolanLab/ActiveProjects/Wolf/harry/data/clark2025_lfp"
+# No need to change these
+histology = "histology"
 fonts = "external/fonts"
 results = "results"
-
-# Generated publication files belong in paper/, separate from numeric results.
 figures = "paper/figures"
 manuscript_build = "paper/manuscript/build"
 # Registered cluster-anatomy table for legacy paper classification and encoding assays.
-cluster_anatomy = "external/all_cluster_brain_locations_chris.csv"
-# Used only by Eddie submission; set to your own scratch directory there.
-eddie_scratch = "external/scratch"
+cluster_anatomy = "/Volumes/INCR-NolanLab/ActiveProjects/Harry/all_cluster_brain_locations_chris.csv"
+# Eddie scratch path. This is not required if just to reproduce the paper as no analyses require submitting jobs to eddie
+eddie_scratch = "/exports/eddie/scratch/s2155699/harry"
 
 [layout]
 analysis = "analysis"
