@@ -1,7 +1,6 @@
-# Explicit commands; no automatic full run. Scientific calculations come from the original source.
-# steps: current manuscript, main/supplementary figures, supporting data and statistics.
-# additional_steps: analyses not used by the current paper; shared prerequisites are in steps.
-# See analysis_workflow_readme.md and additional_analyses.md for order and known gaps.
+# steps: current manuscript, main/supplementary figures
+# additional_steps: analyses NOT used by the current paper
+# See analysis_workflow_readme.md and additional_analyses.md for more
 
 [[steps]]
 name = "probe_contacts"
