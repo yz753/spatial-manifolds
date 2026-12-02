@@ -127,7 +127,8 @@ def session(mouse, day):
     stat_long = np.zeros(len(t), bool)
     for ix in runs(spd <= SPEED_THR, t, LONG_STAT_S):
         stat_long[ix] = True
-    in_bb = pos < BLACK_BOX
+    # same problem as pupil_disengagement.py, previous line only filters out one black box
+    in_bb = (pos < BLACK_BOX) | (pos >= 200.0 - BLACK_BOX)
     in_rz = (pos >= RZ[0]) & (pos <= RZ[1])
 
     def m(sel, v=z):
@@ -147,7 +148,8 @@ def session(mouse, day):
         alone does not remove.
         """
         b = np.floor(pos / POS_BIN).astype(int)
-        keep = pos >= lo
+        # same problem as pupil_disengagement.py, previous line only filters out one black box
+        keep = (pos >= lo) & (pos < 200.0 - lo)
         if drop_rz:
             keep = keep & ~in_rz
         ds = []

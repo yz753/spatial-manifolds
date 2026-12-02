@@ -240,7 +240,9 @@ def session(mouse, day):
         """Mean within-position-bin difference a - b, over bins holding at least
         MIN_FR frames of each. Holding position fixed holds luminance fixed."""
         b = np.floor(pos / POS_BIN).astype(int)
-        keep = (pos >= lo) & good
+        # previous line only filter out the black box between 0-30
+        TL = 200 # the track length variable in this code is from a notebook, I have to assign a value to it in this function..
+        keep = (pos >= lo) & good & (pos < TL - lo)
         if drop_rz:
             keep &= ~in_rz
         ds = []
@@ -267,8 +269,8 @@ def session(mouse, day):
     # the three epoch classes, and the two disengagement contrasts
     d_dis_move, nb1 = matched(dis, moving)
     d_dis_move_lit, nb2 = matched(dis, moving, lo=BLACK_BOX)
-    d_dis_eng, nb3 = matched(dis, eng)
-    d_eng_move, nb4 = matched(eng, moving)
+    d_dis_eng, nb3 = matched(dis, eng) # I am not sure if this was intended to be constrained to the lit track, unchanged for now.
+    d_eng_move, nb4 = matched(eng, moving, lo=BLACK_BOX) # this should be constrained to the lit track
     d_dislong_move, nb5 = matched(dis_long, moving, lo=BLACK_BOX)
 
     # disengagement within each anchoring state, and the state contrast within
