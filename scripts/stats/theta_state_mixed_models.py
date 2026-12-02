@@ -1,44 +1,5 @@
-"""Figure 6 statistics with the hierarchy modelled, instead of ignored.
-
-Usage:  python3 fig6_lmm.py
-
-WHAT WAS WRONG. Every number in Figure 6 came from a Wilcoxon signed-rank test
-over sessions, which treats 19 sessions as 19 independent observations. They are
-not: they come from a handful of mice, several sessions each, so sessions from
-one animal are correlated and the effective n is smaller than 19. That inflates
-significance, and it does so more the more unbalanced the per-mouse session
-counts are.
-
-WHAT THIS DOES INSTEAD. Linear mixed models with random intercepts for mouse and
-for session nested within mouse:
-
-    value ~ anchored + (1 | mouse) + (1 | mouse:session)
-
-fitted on TRIAL-level data, so the model sees the real hierarchy -- trials
-within sessions within mice -- rather than a pre-averaged summary. Random
-intercepts for session absorb the pairing that the signed-rank test was using,
-and the mouse term absorbs what it was ignoring.
-
-THE SPEED CONFOUND, HANDLED PROPERLY. The states differ in running speed, and
-the previous answer to that was to subsample trials into a speed-matched subset
--- which discarded 79% of the data and still left a residual speed difference.
-A mixed model can take speed as a covariate instead:
-
-    value ~ anchored + speed + (1 | mouse) + (1 | mouse:session)
-
-This asks what is left of the state effect once speed is accounted for, on all
-10,802 trials rather than 2,294. Both versions are reported, because they answer
-different questions: without the covariate, "do anchored trials have lower theta
-amplitude?"; with it, "lower than trials at the same running speed?".
-
-THE GAIN PANELS ARE DIFFERENT. Those compare a within-state CORRELATION, which
-is one number per session per state, so there is no trial level to model. They
-get a mixed model on the session-level values with a random intercept for mouse,
-which is the part the signed-rank test was missing.
-
-Amplitude uses the session z-scored column: absolute LFP amplitude spans 50-180
-across sessions with electrode impedance and reference, so a raw-amplitude model
-would be dominated by between-session scale.
+"""Fit theta-state mixed models, with and without speed adjustment.
+Trial models use mouse and nested-session intercepts; session summaries use mouse intercepts.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -109,11 +70,7 @@ def lmm_session(S, col_a, col_n, dv):
     drift slowly across a session -- so its p-values are anti-conservative. Where
     the two disagree, this one is the conservative reading.
     """
-    # Exactly two rows per session, so a session random intercept is confounded
-    # with the residual and the fit is not identified (statsmodels fails
-    # outright). The paired design collapses to the per-session DIFFERENCE,
-    # which is the same test, and the mouse term then does the work that was
-    # missing:  diff ~ 1 + (1 | mouse).
+    # Fit paired within-session differences with a mouse random intercept.
     D = pd.DataFrame(dict(mouse=S.mouse, d=S[col_a].values - S[col_n].values))
     try:
         r = smf.mixedlm('d ~ 1', D, groups=D['mouse']).fit(reml=True,
@@ -122,10 +79,7 @@ def lmm_session(S, col_a, col_n, dv):
         b_lmm = float(r.params['Intercept'])
     except Exception:
         p_lmm, b_lmm = np.nan, float(D.d.mean())
-    # The most conservative reading available: collapse to one number per
-    # ANIMAL, then test across animals. n = 6, so the smallest attainable
-    # Wilcoxon p is 0.031 -- this cannot show a small effect, but anything it
-    # does show is not pseudoreplication.
+    # Also test mouse-mean differences to give each animal one observation.
     per = D.groupby('mouse').d.mean()
     p_mouse = wilcoxon(per.values).pvalue if len(per) >= 6 else np.nan
     return b_lmm, p_lmm, p_mouse, float(per.mean())
@@ -187,15 +141,8 @@ for dv, nm, wa, wn in (('r_amp', 'r(speed, amplitude)', 'r_amp_a', 'r_amp_n'),
 print('\n(Wilcoxon column is the previous, non-hierarchical result)')
 
 
-# ── the coupling correlations, done properly ─────────────────────────────────
-# r is bounded on [-1, 1] and its sampling distribution is skewed, so the
-# models are fitted on Fisher z = arctanh(r), which is approximately normal
-# with variance 1/(n-3). Differences are reported back-transformed as well.
-#
-# There is no trial level here -- each session contributes ONE correlation per
-# state -- so "mouse and day" means: day is the pairing unit (exactly two
-# observations, anchored and non-anchored), which collapses to the per-day
-# difference, and mouse is the random intercept over those differences.
+# Fisher-transform correlations before modelling. Each session contributes
+# an anchored-minus-non-anchored difference, with a mouse random intercept.
 print('\n' + '=' * 78)
 print('COUPLING CORRELATIONS — r(speed, theta), Fisher-z, mouse + day levels')
 print('=' * 78)
@@ -224,14 +171,8 @@ for col, nm in (('r_amp', 'r(speed, amplitude)'), ('r_hz', 'r(speed, frequency)'
           '  '.join(f'M{int(k)} {v:+.2f}' for k, v in per.items()))
 
 
-# ── the same correlations on SPEED-MATCHED trials ────────────────────────────
-# This control matters more for the coupling than for the means. A correlation
-# is attenuated by restricting the range of its predictor, so if the two states
-# sample different ranges of running speed, the state with the wider range gets
-# a larger r for free -- and the gain result would be an artefact of that.
-# Decile-matching equalises the speed distributions, which removes the artefact
-# but also shrinks both correlations, so the matched r's are expected to be
-# smaller in BOTH states; what matters is whether the DIFFERENCE survives.
+# Match speed distributions before comparing correlations, since different
+# speed ranges can affect r even without a slope change.
 MIN_MATCH = 15
 print('\n' + '=' * 78)
 print('COUPLING CORRELATIONS ON SPEED-MATCHED TRIALS')
@@ -281,17 +222,8 @@ for col, nm in (('r_amp', 'r(speed, amplitude)'), ('r_hz', 'r(speed, frequency)'
           '  '.join(f'M{int(k)} {v:+.2f}' for k, v in per.items()))
 
 
-# ── SLOPE, not correlation: the measure the panels are actually claiming ─────
-# r conflates two things -- how steeply theta rises with speed, and how much
-# speed varies. Restricting the range of speed attenuates r with the slope
-# unchanged, which is why the r comparison needed speed matching at all.
-#
-# The panels are labelled "gain", and gain is the SLOPE: d(theta)/d(speed), in
-# theta units per cm/s. A regression coefficient is invariant to the range of
-# the predictor, so it needs no matching, uses every trial, and answers the
-# mechanistic question directly. If the slope is unchanged while r falls, the
-# transfer function is intact and only the input range shrank; if the slope
-# falls, theta genuinely tracks speed less steeply.
+# Estimate theta-versus-speed slopes (gain) separately from correlations,
+# using all trials within each state.
 print('\n' + '=' * 78)
 print('GAIN AS SLOPE — no speed matching required')
 print('=' * 78)

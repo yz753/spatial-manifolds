@@ -1,36 +1,4 @@
-"""Compile the manuscript as a Nature Article mock-up.
-
-The text, figures, captions and reference list are those of the Cell mock-up
-(build_cell_pdf.py), which this script imports rather than copies, so the two
-documents cannot drift apart. Only the layout differs. It follows a published
-Nature Article (Chandra et al., Nature 638, 739-751, 2025), measured from its
-PDF:
-
-  page        595 x 791 pt; hairline vertical rule at x = 34 down every page,
-              header rule at y = 45 under a running "Article" set in the title
-              face; folio at the foot, outside edge, page number in bold
-  opener      "Article", the title in a black display serif across the page;
-              article details stacked in a narrow left column between hairlines;
-              authors and the summary paragraph (9 pt on 13) to their right;
-              affiliations as a 6 pt footnote above a hairline
-  body        two columns of 255 pt, 10 pt gutter; text serif 8.3 pt on 10.8,
-              justified, paragraphs marked by a first-line indent and no space;
-              unnumbered section heads in bold 9.8 pt; no "Introduction" or
-              "Results" heads
-  figures     across the page at the top, legend beneath in two columns of
-              7 pt: "Fig. 1 | Title." in bold, panels as bold lowercase "a,"
-  end matter  "Online content", numbered references in a 6 pt sans in two
-              columns, then Methods on a new page, then each Extended Data
-              figure on a page of its own with its legend beneath
-
-Nature's faces, Harding Text and Graphik, are commercial; Charter and Helvetica
-Neue stand in for them (extract_nature_fonts.py). Figure and panel references
-are rewritten to Nature's form on the way in (Figure 2G -> Fig. 2g, Figure S5 ->
-Extended Data Fig. 5); the sources keep Cell's form. Panel letters inside the
-figure PDFs are still Cell's capitals.
-
-Writes AnchorDynamics2026_Nature_mockup.pdf
-"""
+"""Compile a Nature-style PDF mock-up from the shared manuscript text, figures and captions."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

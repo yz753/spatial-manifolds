@@ -1,27 +1,4 @@
-"""Per-trial firing rate and running speed, with a speed-matched split.
-
-Usage:  python3 trial_rate_speed.py [worker n_workers]
-
-The rate supplement finds that cells fire less when the population is anchored.
-Running speed also differs between the states, and rate depends on speed, so
-the whole effect could be a behavioural difference wearing a neural label.
-
-This recomputes the same comparison on a SPEED-MATCHED subset of trials:
-within each session the anchored and non-anchored trials are matched in deciles
-of mean running speed and thinned to equal counts per decile, so the two states
-are compared over the same distribution of speeds. Both the matched and the
-unmatched numbers are kept, along with the mean speed in each, so the size of
-the correction is visible rather than assumed.
-
-No rate maps are needed here -- only spike counts and speed per trial -- so this
-is a much cheaper pass than build_trial_maps.py.
-
-Rates use RUNNING samples only (>= 3 cm/s), matching every other rate in the
-paper, and a trial's duration is its running duration, so a trial where the
-animal stopped a lot is not scored as low rate for that reason.
-
-Writes data/population_state/trial_rate_speed.csv, one row per cell.
-"""
+"""Compare cell firing rates across anchoring states using running epochs and speed matching."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

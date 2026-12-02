@@ -1,18 +1,4 @@
-"""Spatial information on the VR track and in the open field, for every cluster.
-
-Question: do visual cells carry spatial information on the track but not in
-the open field, where MEC cells carry it in both? If so, open-field spatial
-information marks MEC in a way theta alone cannot.
-
-Every cluster with atlas coordinates in MEC or visual cortex (curated or not),
-in every session with visual cells. Running-only (VR >= 3 cm/s; OF >= 2.5 cm/s)
-spike counts in 50 ms bins against position: 2 cm bins on the 200 cm track,
-3 cm square bins in OF1. Skaggs information (bits/spike) from the occupancy-
-normalised rate map, tested against N_SHUF circular shifts of the cell's counts
-(>= 20 s) against position: significant above the 95th percentile.
-
-Writes data/population_state/region_spatial_info.csv
-"""
+"""Calculate running-epoch spatial information in VR and open field for each cell."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

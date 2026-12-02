@@ -1,20 +1,6 @@
-'''Take local copies of the eye videos, so Figures 7 and S20 never need the lab volume.
-
-The eye videos are not in clark2025; they live on /Volumes/INCR-NolanLab. For
-every session with pupil data (eye_trials()):
-  eye_zone videos (already cropped to the eye, ~50 MB each) are copied whole to
-    data/eye_frames/video/;
-  full-frame videos (1440x1080, ~6 GB each, ~2 MB/s from the share) are too big
-    to copy, so the eye crop (all_eye_crops.csv) at every SHOW_POS frame of every
-    trial is saved instead, in greyscale (the camera is IR), to
-    data/eye_frames/M{mo}D{dy}_crops.npz.
-fig5_pupil_arousal.get_frames reads both, so any trial a later relabelling picks
-is covered. Resumable: a session already done is skipped, and the crop archive
-is saved every 200 frames. The DLC samples choosing the frame come from
-clark2025, so this only goes stale if the pupil tracking is redone.
-
-Run with the lab volume mounted: python3 cache_eye_frames.py
-'''
+"""Cache cropped eye videos or selected eye frames for pupil figures.
+Requires source videos and crop coordinates; skips completed session caches.
+"""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

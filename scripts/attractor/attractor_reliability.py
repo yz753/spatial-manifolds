@@ -1,21 +1,4 @@
-"""How many grid cells does the bump measure need? Split-half reliability.
-
-The bump in Figure S18 is read by projecting the module's rates onto its cells'
-torus phases. With few cells that projection is noisy, and a session's bump
-measures are then as much sampling noise as attractor. The direct test: split
-the module into two disjoint random halves of k cells each, read the bump's
-phase from each half separately, and ask how closely the two agree moment by
-moment -- mean cos(psi_A - psi_B) over running 100 ms bins, averaged over the
-two torus axes (1 = identical, 0 = unrelated). Agreement can only come from a
-shared bump, since the halves share no cells. Done for every k up to half the
-module, separately in each state, 100 random splits per k.
-
-Also recorded per k: the bump above its phase shuffle (Figure S18G) read from
-random k-cell subsets, to show how the measure itself depends on cell count.
-
-Reads data/population_state/attractor_cache/ (attractor_cache.py)
-Writes data/population_state/attractor_reliability.csv
-"""
+"""Estimate split-half reliability of grid-bump phase across cell counts and anchoring states."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

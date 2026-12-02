@@ -1,17 +1,4 @@
-"""Every probe contact of every mouse, in atlas coordinates, from clark2025.
-
-The anatomy figures (3, 4, S5, S15) draw all of a mouse's contacts and fit the
-best atlas slice through them. Each clark2025 session folder carries
-anatomy_M{mo}_D{dy}.csv, one row per recorded channel with its device contact
-id, stereotaxic and CCF coordinates and atlas region. A mouse's contacts are the
-union of its sessions' rows, one per device contact id.
-
-This reproduces the table the figures were first built from
-(device_contact_id_annotations.csv): all 12,288 contacts, coordinates equal to
-1e-12 um and regions identical.
-
-Writes data/device_contact_id_annotations.csv
-"""
+"""Combine session anatomy tables into atlas coordinates for every mouse's probe contacts."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

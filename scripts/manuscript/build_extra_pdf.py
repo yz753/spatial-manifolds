@@ -1,16 +1,4 @@
-"""The Extra analyses PDF: material removed from the AnchorDynamics2026 paper.
-
-Analyses taken out of the manuscript on 2026-11-01 but kept because they may
-serve another paper: the open-field decomposition of each structure's cells
-(XGBoost, the paper's former Figure S5), the laminar sampling of the
-mediolateral results (former S8), the region-by-region example sessions
-(former S11 and S12), and the Methods of every analysis that used boosted
-trees. Text comes from EXTRA.md; the layout, fonts and reference list are the
-Cell mock-up's own (build_cell_pdf.py), so the two documents match.
-
-Writes AnchorDynamics2026_Extra_analyses.pdf
-Usage:  python build_extra_pdf.py
-"""
+"""Compile the separate Extra analyses PDF from material outside the current paper."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

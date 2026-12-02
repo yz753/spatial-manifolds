@@ -1,30 +1,4 @@
-"""Does the kind of theta cycle predict what the MEC population encodes on it?
-
-The tSC analysis (theta_spectral_components.py) found that anchored and non-anchored trials
-are built from nearly the same kinds of theta cycle (state decodable from cycle
-type at AUC 0.53). This asks the other direction Esparza et al. (2023) propose:
-colour the NEURAL activity by cycle type. Within a state, are cycles of one type
-associated with a population code closer to the task frame than cycles of
-another?
-
-THE CODE'S ALIGNMENT, PER CYCLE. A Poisson decoder (the paper's own, from
-spatial_manifolds.decoding.decoder: smoothed rate maps on the 200 cm ring,
-spatial cells only) is trained on ANCHORED trials, so its maps define the task
-frame, and applied to each theta cycle's spike counts with the cycle's own
-duration. Anchored cycles are decoded with maps from the other folds' anchored
-trials (5-fold by trial), so no trial decodes itself; non-anchored cycles with
-maps from every anchored trial. The decoding error is how far the population is
-from the task frame on that cycle.
-
-CONFOUNDS. Speed, theta amplitude, the cycle's total spike count and position on
-the track all change both gamma and firing. Every within-session correlation is
-partial, on residuals of all four (position entering as sine, cosine, second
-harmonics and a 10-bin indicator, as in gamma_vs_decode_error.py). Sessions are
-the unit; Holm across the components within each state.
-
-Writes data/lfp/tsc_neural.csv (per session x state x component) and
-       data/lfp/tsc_neural_cycles/M{mo}D{dy}.npz (per cycle, for the manifold)
-"""
+"""Compare position-decoding errors across theta spectral components and anchoring states."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

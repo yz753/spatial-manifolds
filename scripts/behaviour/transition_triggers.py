@@ -1,36 +1,4 @@
-"""What triggers a population anchoring transition?
-
-The paper establishes that the state exists, that grid cells and interneurons
-follow it, that the local wiring does not carry it, and that pupil tracks it.
-It does not say what makes it switch. Two families of account make opposite
-predictions and the task separates them:
-
-  LANDMARK-DRIVEN -- the state is re-established by visual contact with the cue,
-    so entries into the anchored state should follow CUED (beaconed) trials, and
-    long runs of uncued trials should precede exits.
-
-  ENDOGENOUS -- the state is set by something the task does not control (an
-    arousal-linked input, per Figure 6), so trial type should carry no
-    information about when it switches.
-
-Behaviour gives a third possibility worth separating from both: the state may
-follow performance rather than cue availability, i.e. errors precede exits.
-That is distinct from the landmark account because misses occur on cued trials
-too.
-
-THE NULL IS THE WHOLE ANALYSIS. Transitions are rare and states come in long
-blocks, so any statistic computed in a window around a transition is compared
-against the same statistic at CIRCULARLY SHIFTED transition times within the
-same session. The shift preserves the number of transitions, the run-length
-structure of the state, and every session's own trial-type schedule and hit
-rate; it destroys only the alignment between them. A parametric test on these
-windows would be badly anticonservative, because neighbouring trials share a
-state and the windows overlap.
-
-Outputs
-  data/population_state/transition_triggers.csv   per-session statistics
-  fig_transition_triggers.pdf                     the figure
-"""
+"""Test how behavioural events align with population anchoring transitions against time-shift nulls."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

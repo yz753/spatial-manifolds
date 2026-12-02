@@ -1,54 +1,5 @@
-"""Does the grid attractor lose coherence in the non-anchored state, or only its anchor?
-
-Position decoding already answered one half of this: the non-anchored state is a
-DEGRADED code, not a re-referenced one (`position_decoding_by_anchoring`). N->N
-buys nothing over A->N, and the drift component is small. So the map is not
-simply moving.
-
-That leaves two possibilities which decoding cannot separate, because both
-degrade decoding:
-
-  ATTRACTOR INTACT, UNANCHORED -- co-modular grid cells keep their fixed relative
-    phase while the whole sheet wanders, within and between trials. Absolute
-    phase is unstable; RELATIVE phase is not. Decoding to the track frame fails
-    because the frame is lost, but the network's internal structure survives.
-
-  ATTRACTOR DECOHERES -- the relative phases themselves scramble. There is no
-    sheet to anchor. Decoding fails because the code fails.
-
-Relative phase is the discriminating measure, and it is strictly more sensitive
-than decoding: it never needs absolute position, never needs a decoder to be
-well-fit, and is estimated pairwise so a handful of co-modular cells suffices.
-
-PHASE, NOT CROSS-CORRELATION LAG. A grid cell's track response is periodic, so a
-circular cross-correlation over the whole 200 cm ring has several near-equal
-peaks and argmax picks among them arbitrarily, manufacturing variance. Phase at
-the module's own spatial period is defined modulo exactly that period, which is
-the modular structure a grid actually has:
-
-    phi = angle( sum_x profile(x) exp(-2 pi i x / P) )
-
-The period P is estimated per cell from its ANCHORED template and taken as the
-module median, since co-modular cells share a period by construction.
-
-THE FLOOR IS THE CONTROL. Noisier trials give noisier phase, and non-anchored
-trials are noisier, so both relative and absolute concentration must fall for
-reasons that have nothing to do with the attractor. Two floors are therefore
-computed from the same trials, with the same noise:
-
-  CROSS-MODULE pairs -- two grid cells from DIFFERENT modules in the same
-    session. Independent attractors, so their relative phase is unconstrained by
-    construction. This is what "no relative-phase structure" looks like at this
-    noise level.
-  TRIAL-SHUFFLED within-module pairs -- the same cells, phases paired across
-    mismatched trials.
-
-Within-module relative concentration landing at the floor in the non-anchored
-state means decoherence; landing well above it means the sheet survived.
-
-Outputs
-  data/population_state/module_coherence.csv
-  fig_module_coherence.pdf
+"""Compare within-module grid-cell phase coherence across anchoring states.
+Use cross-module pairs and shuffled trials as noise controls.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

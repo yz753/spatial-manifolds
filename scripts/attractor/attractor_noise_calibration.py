@@ -1,17 +1,4 @@
-"""How noisy recorded grid cells are, so the simulated module can be made as noisy.
-
-For every grid cell in the module of each Figure 9 session, from its raw spike
-counts in 100 ms running bins:
-  rate   its mean firing rate (Hz)
-  fano   the variance of its count about the count expected at that place and
-         in that state (its mean in each 5 cm bin per state), over that expected
-         count -- 1 for a Poisson cell whose rate is set by place and state alone
-and, per session, the mean pairwise correlation of those residuals between the
-module's cells (shared noise).
-
-Reads the attractor cache and the raw VR spike files (attractor_coherence.vr_paths)
-Writes data/population_state/attractor_sim/recorded_noise.csv
-"""
+"""Estimate grid-cell firing rates, Fano factors and shared noise for attractor simulations."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

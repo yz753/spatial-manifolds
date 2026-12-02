@@ -1,42 +1,4 @@
-"""Do OPEN-FIELD-identified speed interneurons change their VR speed coding
-between anchoring states?
-
-THE HYPOTHESIS. Entorhinal speed cells are largely fast-spiking inhibitory PV+
-neurons (Ye et al. 2018) that inherit a speed signal from the medial septum
-(Justus et al. 2017), which in turn receives it from the mesencephalic locomotor
-region. If the anchored state reflects a change in that septal SPEED pathway --
-as opposed to the septal PACEMAKER, which would predict disrupted theta timing
-instead -- then the cells carrying the pathway should be the cells whose speed
-coding changes with state.
-
-WHY IDENTITY COMES FROM THE OPEN FIELD. Defining speed cells inside the VR
-session, pooled across states, is what speed_tuning.py does and is the right
-choice for the question IT asks. It is the wrong choice here: this analysis asks
-whether a specific afferent population changes, so that population has to be
-defined by something the VR task cannot have shaped. Waveform class and the
-open-field speed score are both measured outside the session being analysed, on
-a different environment and a different day's behaviour.
-
-FOUR GROUPS, so that any effect can be shown to be specific rather than general:
-    speed interneuron      narrow + high-rate, OF speed-modulated  <- the target
-    non-speed interneuron  narrow + high-rate, not OF speed-modulated
-    speed principal        broad, OF speed-modulated
-    non-speed principal    broad, not OF speed-modulated
-
-MEASURES, per cell and per state, on 250 ms running bins (>= 3 cm/s):
-    slope   OLS rate on speed (Hz per cm/s) -- primary, insensitive to the
-            narrower speed range of anchored epochs
-    gain    slope / mean rate -- separates a change in speed SENSITIVITY from a
-            change in overall firing rate
-    r       Pearson correlation, reported but not relied on
-
-Each is computed twice: on all running bins, and after trimming both states to
-their common 5-95% speed support, because anchored epochs have a materially
-narrower speed distribution (SD 6.07 vs 8.58 cm/s) and an untrimmed correlation
-would be attenuated by that alone.
-
-Writes data/population_state/speed_interneurons.csv
-"""
+"""Compare VR speed coding across states in open-field-identified speed interneurons."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

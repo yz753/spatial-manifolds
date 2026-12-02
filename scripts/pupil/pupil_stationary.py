@@ -1,28 +1,5 @@
-"""Pupil radius when the animal is STATIONARY, and in the black box.
-
-Written to answer a reviewer-style question: the paper's pupil measure
-is computed only on the moving epoch (speed >
-3 cm/s) and only over the task track, so it says nothing about the pupil when
-the animal is not running or not doing the task. If the anchored state is an
-OPTIMAL point on an inverted-U arousal curve, then quiet, off-task time should
-sit BELOW the anchored state's pupil size; if the anchored state is simply low
-arousal, quiet time should look the same as it or smaller still.
-
-The comparison has to be luminance-controlled. The virtual track is not
-uniformly lit -- the first 30 cm is an unlit black box -- so pupil size varies
-with track position for optical reasons that have nothing to do with state.
-Stationary epochs are not uniformly distributed over position either (they
-cluster in the reward zone), so a raw stationary-vs-moving contrast is partly a
-luminance contrast. Everything below is therefore also computed POSITION-MATCHED:
-the moving/stationary difference is taken within 10 cm position bins and then
-averaged over the bins that have both, which holds luminance fixed by
-construction.
-
-Pupil radius, the head-movement correction, the landmark set and the likelihood
-cut use the shared spatial_manifolds.pupil.measurements module.
-The only thing that changes is the epoch it is evaluated on.
-
-Writes data/eye_anchoring/pupil_stationary.csv, one row per session.
+"""Compare pupil size during stationary and moving epochs, including black-box summaries.
+Use position-matched contrasts with the shared pupil measure.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -39,7 +16,7 @@ from spatial_manifolds.pupil.measurements import SOURCE_PATH, RZ, vr_paths, clip
 
 OUT = _configured_file('eye_anchoring_pupil_stationary_csv', root=_paths.DATA_ROOT)
 STATE = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
-BLACK_BOX = 30.0           # cm; unlit, start of every lap
+BLACK_BOX = 30.0           # cm; black-box length at each track end
 SPEED_THR = 3.0            # cm/s, the paper's moving threshold
 MIN_STAT_S = 1.0           # a stationary epoch must last this long to count
 LONG_STAT_S = 5.0          # "quiet", clearly off-task
@@ -69,17 +46,11 @@ def session(mouse, day):
     st = STATE[(STATE.mouse == mouse) & (STATE.day == day)]
     if not len(st):
         return None
-    # TRIAL NUMBERING. The NWB's trial_number counts every trial; the state
-    # table counts only those clip_trials keeps (fully inside the ephys
-    # window), renumbered from 1. The two differ by the trials dropped at the
-    # start -- 21 of 245 in M20 D14 -- so the lookup goes through the original
-    # numbers clip_trials returns. (Fixed 2026-11-20; before that the frames of
-    # each trial were given another trial's state.)
+    # Map original NWB trial IDs to the clipped, renumbered IDs used by state tables.
     trials_all = beh['trials'].as_dataframe()
     _tr, _orig = clip_trials(trials_all, nap.load_file(cp))
     to_clipped = {int(o): int(n) for o, n in zip(_orig, _tr.number.astype(int))}
-    # bool(), not the numpy bool_: `np.True_ is True` is False, which silently
-    # left every frame unlabelled.
+    # Convert to Python bool for the identity checks below.
     anch = {int(k): bool(v) for k, v in zip(st.trial, st.frac_anch > .5)}
 
     # pupil radius at camera rate, same definition as the paper
@@ -113,6 +84,7 @@ def session(mouse, day):
 
     trn = np.array([to_clipped.get(int(n), -1) for n in trn])
     state = np.array([anch.get(int(n), None) for n in trn], dtype=object)
+    # Missing trial labels belong to neither state.
     is_a = np.array([v is True for v in state])
     is_n = np.array([v is False for v in state])
     labelled = is_a | is_n
@@ -144,6 +116,7 @@ def session(mouse, day):
         alone does not remove.
         """
         b = np.floor(pos / POS_BIN).astype(int)
+        # Trim both track ends; lo=BLACK_BOX keeps the lit section.
         keep = (pos >= lo) & (pos < TL - lo)
         if drop_rz:
             keep = keep & ~in_rz
@@ -152,6 +125,7 @@ def session(mouse, day):
             ka, kb = (b == k) & sel_a & good & keep, (b == k) & sel_b & good & keep
             if ka.sum() >= 30 and kb.sum() >= 30:
                 ds.append(np.nanmean(v[ka]) - np.nanmean(v[kb]))
+        # Weight qualifying position bins equally, regardless of frame count.
         return (float(np.mean(ds)), len(ds)) if ds else (np.nan, 0)
 
     d_sm, nb_sm = matched(stat_m, moving)
@@ -160,9 +134,7 @@ def session(mouse, day):
     d_sm_long_lit, nb_lit_l = matched(stat_long, moving, lo=BLACK_BOX)
     d_an, nb_an = matched(moving & is_a, moving & is_n)
     d_an_stat, nb_ans = matched(stat_m & is_a, stat_m & is_n)
-    # the reward zone is where anchored trials earn reward and non-anchored ones
-    # do not, and reward consumption itself dilates the pupil, so the stationary
-    # state contrast is also taken with the reward zone dropped entirely
+    # Repeat state contrasts without the reward zone to limit consumption effects.
     d_an_stat_norz, nb_ansn = matched(stat_m & is_a, stat_m & is_n,
                                       lo=BLACK_BOX, drop_rz=True)
     d_an_move_norz, nb_amn = matched(moving & is_a, moving & is_n,
@@ -175,18 +147,14 @@ def session(mouse, day):
     sd_a, n_sd_a = stopdur(is_a)
     sd_n, n_sd_n = stopdur(is_n)
 
-    # Only the first second of each stop. Stops are longer in the non-anchored
-    # state, and a longer stop gives the pupil longer to adapt, so the stationary
-    # state contrast is repeated on a window where that cannot differ.
+    # Compare the first second of each stop to control elapsed adaptation time.
     early = np.zeros(len(t), bool)
     for ix in runs(spd <= SPEED_THR, t, MIN_STAT_S):
         early[ix[t[ix] - t[ix[0]] <= 1.0]] = True
     d_an_early, nb_ae = matched(early & is_a, early & is_n,
                                 lo=BLACK_BOX, drop_rz=True)
 
-    # The ordering an inverted-U account needs: quiet time BELOW the anchored
-    # state, which is below the non-anchored state. Each running state is
-    # compared with quiet time at the SAME track positions.
+    # Compare each running state with long stops at matched track positions.
     d_a_vs_quiet, nb_aq = matched(moving & is_a, stat_long, lo=BLACK_BOX, drop_rz=True)
     d_n_vs_quiet, nb_nq = matched(moving & is_n, stat_long, lo=BLACK_BOX, drop_rz=True)
 

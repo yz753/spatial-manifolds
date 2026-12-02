@@ -1,46 +1,6 @@
-"""Phase precession by anchoring state: pacemaker intact, or pacemaker disrupted?
-
-THE QUESTION. Robinson et al. (2024) silenced medial septal GABAergic neurons and
-disrupted BOTH grid periodicity and phase precession. If the non-anchored state
-were reduced septal pacemaker drive, precession should be DEGRADED when the
-population is non-anchored. If instead what changes is the speed pathway with the
-pacemaker intact -- which is what a halved speed-theta gain alongside unchanged
-spike-theta phase locking looks like -- precession should be PRESERVED. The two
-accounts make opposite predictions and this script tests them.
-
-THE CONFOUND, WHICH IS FATAL IF IGNORED. A non-anchored trial is DEFINED as one
-whose rate map does not correspond to the cell's usual track position. Measuring
-phase against position-within-a-fixed-field on such trials therefore has to look
-degraded -- not because temporal coding broke, but because the spatial reference
-is wrong by construction. A naive analysis here would "discover" the classifier's
-own definition and report it as a septal result.
-
-Two measurements are therefore made:
-
-  NAIVE     precession against position in the cell's pooled field, by state.
-            Reported ONLY so the size of the artifact is on record. A difference
-            here means nothing on its own.
-
-  MATCHED   the same measurement restricted to trials on which the cell HAS a
-            field -- that trial's rate map must correlate with the cell's own
-            template above threshold, applied identically in both states. This
-            asks the question that can actually be answered: where a field
-            exists, does phase still sweep through it when the population is
-            non-anchored?
-
-If MATCHED shows preserved precession, the temporal code survives and only the
-spatial registration is lost, which favours an intact pacemaker. If MATCHED shows
-degraded precession, that favours the septal account. If too few non-anchored
-trials carry a field to make the comparison, the honest answer is that the test
-cannot be run -- and that is a real possible outcome here, because Results 2
-found non-anchored trials show loss of spatial correspondence rather than a
-displaced field.
-
-Circular-linear regression follows Kempter et al. (2012): the slope maximising
-the resultant length of (phase - 2*pi*a*x), with the circular-linear correlation
-coefficient as the effect size.
-
-Writes data/population_state/phase_precession.csv
+"""Compare theta phase precession across anchoring states using circular-linear regression.
+Report naive and field-matched comparisons; loss of spatial alignment confounds the
+naive comparison, and too few matched trials can prevent an interpretable test.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

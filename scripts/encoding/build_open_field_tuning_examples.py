@@ -1,14 +1,4 @@
-"""Example cells for Figure S4, the open-field decomposition (open_field_tuning.py).
-
-For each example cell the selected model is refitted fold by fold exactly as
-the decomposition fits it, and its held-out predictions are kept, so that every
-predicted tuning curve in the figure comes from bins the model never saw. All
-seven models are scored for the walkthrough cell (Figure S4B), to show the
-path forward selection takes. A ten-second stretch of that cell's variables,
-spikes and held-out rate feeds the schematic (Figure S4A).
-
-Writes data/of_xgb/of_xgb_examples.npz.
-"""
+"""Refit example open-field encoding models and save predictions from held-out folds."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

@@ -1,44 +1,5 @@
-"""Unfiltered anchoring labels, whole-track and from segments before the reward
-zone, with per-trial behaviour, for the test of whether a region's state predicts behaviour or only
-maps it (fig1_supp_neighbour_test.py).
-
-Usage:  python3 build_neighbour_labels.py [worker n_workers]
-A session file that exists but lacks a segment gets only the missing segments.
-
-Two departures from build_anchoring_labels.py, both needed by that test:
-
-  - NO MEDIAN FILTER. The canonical labels are median-filtered over 5 trials, so
-    a trial's label carries its neighbours' firing. A test that predicts one
-    trial's outcome from the state on OTHER trials would then see the outcome
-    trial's own firing through the filter.
-  - SEGMENT VERSIONS. Labels classified from part of the track only, before
-    the reward zone (90-110 cm of the 200 cm track). On uncued trials, hits and
-    misses differ in speed from ~50 cm on, where the mouse starts slowing for
-    the zone, so these labels cannot see the slowing, stopping and licking that
-    separate a hit from a miss. Positions below 0 are the end of the previous
-    trial, which runs on into this one through the black box (170-200 cm, then
-    0-30 cm of the next trial). SEGMENTS gives the variants: pre (0-50 cm),
-    pre2 (-30 to 50), bb (the black box, -30 to 30) and bb0 (0-30, this
-    trial's own part of the black box).
-  - A TASK-REGION VERSION, tz (50-110 cm): from where hits start slowing for the
-    reward zone to its end, where hits and misses differ most. Paired with bb it is the
-    control: two classifiers built the same way, one blind to the task and one
-    centred on it.
-
-Cells are the current curated cells (GC/NGS/NS in cell_classifications_v2.csv,
-so after the ISI exclusion), every region. The whole-track gate threshold is
-taken from the canonical label file where the cell is there (same profiles, so
-the same null); otherwise, and for every pre-zone label, the cell's own null is
-computed here. The shared null cache is not written.
-
-Writes data/population_state/neighbour_test/M{mouse}D{day}.npz:
-    cluster_id, region          (n_cells,)
-    labels_full, labels_<seg>   (n_cells, n_trials) 1 / 0 / NaN, unfiltered
-    trial                       (n_trials,) renumbered as in the canonical labels
-    ttype, hit                  (n_trials,) 'b' cued / 'nb' uncued; 1 hit
-    speed                       mean running speed (>= 3 cm/s) over the trial
-    speed_pre, speed_rz         mean speed over 0-50 cm and over the zone
-    first_stop                  position of the first stop after the black box
+"""Build unfiltered whole-track and track-segment anchoring labels with trial behaviour.
+Supports session workers and fills missing segments in existing session files.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

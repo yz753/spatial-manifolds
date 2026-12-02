@@ -1,106 +1,6 @@
-"""A continuous attractor with a gated landmark correction, simulated.
-
-THE QUESTION. Figure 9 proposes that the anchoring state is the gain on a
-landmark correction and not a change in the entorhinal circuit. That account
-has to produce, from one parameter, four things measured separately: fields
-that recur or do not; slow gamma up and fast gamma down with the difference
-crossing zero at a fixed frequency; theta-fast coupling weakening while
-theta-slow does not; and spike timing that does not move at all. This builds
-the circuit and asks whether it does.
-
-WHAT IS IMPOSED AND WHAT IS NOT. Imposed: the architecture, the two inhibitory
-delays, and the gate, which scales ONLY the error population's drive onto the
-attractor. Not imposed: any gamma amplitude, any coupling strength, any
-preferred phase, any crossover frequency. Those are read out of the simulated
-field potential afterwards with the estimators used on the recordings.
-
-THE ARCHITECTURE.
-
-    landmark phase --(delay)--> [error ring + fast global I] --(gate)--> [CAN
-                                       ^                                  ring
-                                       |                                  + slow
-                                       +--- subtractive prediction --------+ global I]
-
-Three things took several rebuilds to get right and are worth stating, because
-each is a claim about what the circuit has to be like:
-
-  1. THE BUMP LIVES IN A SLOW SYNAPTIC VARIABLE (60 ms, NMDA-like). A gamma
-     rhythm strong enough to see in the field potential silences the network
-     once a cycle, and a bump held in the firing rate alone has to re-form
-     from noise each time -- at a random phase. Held in a slow synapse it
-     survives its own rhythm. Without this the attractor dissolves whenever
-     the oscillator is strong enough to measure.
-  2. THE RHYTHM COMES FROM A GLOBAL INHIBITORY POOL WITH A DELAY, not from
-     structured inhibition. Inhibition broad and strong enough to generate
-     PING is also broad enough to flatten a Mexican hat; a global pool acts
-     only on the uniform mode, so it sharpens the bump instead of erasing it,
-     and the delay fixes the frequency at a circuit constant. 7 ms gives 42 Hz
-     and 2 ms gives 86 Hz, measured.
-  3. PATH INTEGRATION IS AN EXACT (SPECTRAL) TRANSLATION. A finite-difference
-     advection diffuses the bump away within a lap, and the gate-shut
-     condition then has no attractor left to be wrong about.
-
-The error population receives a bump at the phase the landmark implies and a
-subtractive, low-passed copy of the attractor. When the attractor sits where
-the landmark says, the two cancel and it falls silent -- so the fast-gamma
-generator is driven by MISMATCH, not by whether landmarks are present. That is
-why opening the gate, the state in which landmarks are used, should LOWER fast
-gamma. The landmark input itself arrives in both states.
-
-RESULTS. Five of the measured results come out, three do not, and one of the
-five is a prediction the model made first and the recordings then confirmed.
-Read both lists before using this for anything.
-
-REPRODUCED, with a healthy bump in BOTH states (population vector 0.70 and
-0.68, so the gate-shut condition is a path-integrating attractor and not a
-dead network):
-
-  anchoring      lap-to-lap rate-map correlation +0.99 with the gate open
-                 against -0.06 with it shut; mean |mismatch| 10 deg against
-                 86, where 86 is the value for a phase drawn uniformly. The
-                 phase is RE-DRAWN each lap rather than displaced to a
-                 consistent offset -- what the drift test found, and what no
-                 displaced-map account gives.
-  slow gamma     UP when the gate opens, +0.228 log10 at 42 Hz (data +0.105 z)
-  fast gamma     DOWN when the gate opens, -0.295 log10 at 86 Hz (data -0.108)
-  theta-fast     coupling FALLS when the gate opens, -58.6% (data -15.9%).
-                 Right sign, roughly four times too large.
-  THE PREDICTION within the gate-shut state, fast-gamma amplitude scales with
-                 the instantaneous |mismatch|. Tested in the recordings by
-                 gamma_vs_decode_error.py: partial r = +0.032 over 41 sessions
-                 and 133,583 bins, positive in 35 of 41, p = 1.4e-07, and
-                 ABSENT in the slow band (19 of 41, p = 0.58). The model
-                 generated this before it was looked for.
-
-NOT REPRODUCED:
-
-  theta-slow coupling  the model has it rise 105% when the gate opens; the
-                       recordings have it unchanged (-7.9%, p = 0.71). It
-                       rises because the slow pool inherits its theta
-                       modulation through the bump, so a better-formed bump is
-                       more deeply modulated. Giving the pool its own septal
-                       theta, which is anatomically real, moves it only from
-                       +105% to +84% and was left out.
-  theta-speed decoupling  absent (slope 0.049 against 0.048). Theta here is an
-                       imposed septal drive the network barely contributes to,
-                       so nothing can change its speed gain. Architectural.
-  spike-field invariances  cannot be scored: the surrogate spikes are drawn
-                       from the population sum, which carries no gamma
-                       structure, so PPC is zero in both states. The model is
-                       therefore silent on Figures S10 and S11, which are
-                       among the strongest constraints on the account.
-
-WHAT MADE THE DIFFERENCE, beyond the three architectural facts below: the fast
-band needs an ASYNCHRONOUS BACKGROUND that is not theta-gated. With the error
-signal theta-gated and nothing else in the band, the residual when the gate is
-open is pure theta-locked error and coupling goes UP. With a background, the
-error collapses and the background becomes the larger share of what is left,
-so coupling falls while the timing never moves.
-
-NOT YET READY TO REPLACE FIGURE 8: theta-slow coupling goes the wrong way and
-the spike-timing invariances cannot be checked at all.
-
-Writes can_gate_model.pdf and prints every measured quantity.
+"""Simulate a ring attractor with gated landmark correction and theta/gamma activity.
+The model does not reproduce theta-slow-gamma coupling or theta-speed decoupling;
+its surrogate spikes cannot test spike-field timing invariance.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -164,11 +64,7 @@ if __name__ == '__main__':
     RS, SCHED = run_blocks(nblock=NBLOCK)
     PSW = population_state(RS)
     _n = PSW['labels'].shape[1]
-    # the blocks are NBLOCK laps each BY CONSTRUCTION; thirds of the
-    # recorded lap count are not the same thing, because the number of
-    # laps actually run depends on the speed profile and falls short of
-    # NLAP. Taking thirds put the boundary nine laps early and made the
-    # state look as though it persisted after the gate shut.
+    # Gate blocks span NBLOCK laps; actual lap counts may fall short of NLAP.
     _edge = [min(NBLOCK, _n), min(2 * NBLOCK, _n)]
     _open = np.zeros(_n, bool); _open[_edge[0]:_edge[1]] = True
     _use = ~np.isnan(PSW['labels']).all(1)

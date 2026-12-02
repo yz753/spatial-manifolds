@@ -1,19 +1,4 @@
-"""Theta extraction for sessions the main batch never saw.
-
-data/lfp/theta_frequency.csv covers 58 sessions because theta_freq.py takes its
-session list -- and its per-trial anchoring labels -- from the eye-tracking
-table. M25 D24 is the one session in the dataset with no eye channels, so it was
-excluded for a reason that has nothing to do with its LFP or its cells. It is
-in fact a good example session: 60 ENTm spatial cells, 223 trials, PC1 carrying
-36% of the label variance, and 51.6% of trials anchored, which is the best
-balance of any candidate.
-
-This recovers such sessions by deriving the anchoring state from the cell
-labels directly rather than from the eye table, and writes to its OWN file.
-It does not touch theta_frequency.csv: an earlier single-session run in this
-project overwrote the full table, and the extra rows are merged at read time
-instead (see lfp_examples.py).
-"""
+"""Extract and append theta measurements for the additional M25 D24 session."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

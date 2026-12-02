@@ -1,11 +1,4 @@
-"""Does SUMMED population rate track speed less when anchored?
-
-The 80-200 Hz LFP band lost its speed coupling (+0.157 -> -0.024), and that band
-is usually read as a proxy for population spiking. If the proxy is good, summed
-population rate should lose speed coupling too. If population rate keeps
-tracking speed, the high-band result is about synchrony or synaptic current,
-not about how much the population fires.
-"""
+"""Compare the relationship between summed population firing rate and speed across anchoring states."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

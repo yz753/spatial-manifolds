@@ -1,51 +1,5 @@
-"""Is the pupil wider when the animal is COMPLETELY disengaged from the task?
-
-Asked by Matt (2026-11-20). The paper's pupil measure
-is computed only while the animal is running
-(speed > 3 cm/s) over the task track, so it says nothing about time when the
-animal is doing nothing at all. If the anchored state sits at an optimal point
-on an inverted-U arousal curve, complete disengagement should show a WIDER
-pupil than either running state; if the state is simply graded arousal,
-disengagement should look like the non-anchored state, only more so.
-
-Two definitions of complete disengagement, both suggested in the email:
-
-1. STOPPED AND NOT LICKING. A stop in which the animal never licks is not
-   reward consumption, not reward anticipation, and not running: it is the
-   animal doing nothing. Stops that do contain licks are kept as a separate
-   class, because they are stationary but still task-engaged, which separates
-   "not moving" from "not participating".
-
-2. NO-HIT BLOCKS. Runs of at least three consecutive trials with no reward
-   earned on either trial type, containing at least one cued trial -- the
-   animal is missing rewards it could get simply by looking at the cue, which
-   is the behavioural signature of being out of the task altogether.
-
-Everything is position-matched and state-split, which is what makes the
-comparison interpretable:
-
-  LUMINANCE. The virtual track is not uniformly lit: the first 30 cm of every
-  lap is an unlit black box, and the pupil tracks that for optical reasons
-  with nothing to do with engagement. Stops are not uniformly distributed over
-  position either -- they cluster in the reward zone -- so a raw disengaged-vs-
-  running contrast is partly a luminance contrast. Every contrast below is
-  therefore taken WITHIN 10 cm position bins and averaged over the bins that
-  hold enough frames of both classes, which holds luminance fixed by
-  construction. A lit-track-only variant drops the black box as well, where a
-  stationary pupil has longer to dark-adapt than a moving one -- an adaptation
-  difference that position matching alone does not remove.
-
-  ANCHORING STATE. Anchored and non-anchored trials already differ in pupil
-  size (Figure 6), so every contrast is also computed separately within each
-  state, and the state contrast is recomputed within disengaged time.
-
-Pupil radius, the head-movement correction, the landmark set and the
-likelihood cut use the shared spatial_manifolds.pupil.measurements module.
-Only the epochs change.
-
-Writes data/eye_anchoring/pupil_disengagement.csv (one row per session) and
-pupil_disengagement_profiles.npz (per-session pupil against track position,
-one profile per epoch class, for the figure's first panel).
+"""Compare pupil size during running, stops with/without licking and consecutive failed trials.
+Use position-matched and anchoring-state-specific contrasts with the shared pupil measure.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -63,13 +17,8 @@ from spatial_manifolds.pupil.measurements import SOURCE_PATH, TL, RZ, vr_paths, 
 OUT = _configured_file('eye_anchoring_pupil_disengagement_csv', root=_paths.DATA_ROOT)
 OUT_NPZ = _configured_file('eye_anchoring_pupil_disengagement_profiles_npz', root=_paths.DATA_ROOT)
 
-# The state comes from the pupil figure's OWN per-trial table, not from
-# population_state/anchoring_trials.csv: analyse_pupil.py computes
-# labels for every session with eye tracking, and 8 of its 29 included
-# sessions have no row in anchoring_trials.csv, which is built on a stricter
-# cell-count rule. Taking the state from here makes this supplement describe
-# exactly Figure 6's sessions. Both tables number trials the same way (after
-# clip_trials), so the mapping below applies to either.
+# Use the pupil table's states to match its session cohort; the population-state
+# table applies a stricter cell-count filter.
 STATE = pd.read_csv(_configured_file('eye_anchoring_eye_anchoring_trials_csv_2', root=_paths.DATA_ROOT))
 
 
@@ -93,7 +42,7 @@ def _paper_inclusion(D):
 
 INC = _paper_inclusion(STATE)
 
-BLACK_BOX = 30.0        # cm; unlit, start of every lap
+BLACK_BOX = 30.0        # cm; black-box length at each track end
 SPEED_THR = 3.0         # cm/s, the paper's moving threshold
 MIN_STAT_S = 1.0        # a stop must last this long to count as a stop
 LONG_STAT_S = 5.0       # a long stop: clearly not a brief hesitation
@@ -153,17 +102,11 @@ def session(mouse, day):
     if not len(st):
         return None
     _inc = INC[(INC.mouse == mouse) & (INC.day == day)]
-    # TRIAL NUMBERING. The NWB's trial_number channel counts every trial in the
-    # session; the state and eye tables count only the trials that survive
-    # clip_trials (those fully inside the ephys window), renumbered from 1. The
-    # two differ by however many trials were dropped at the start -- 21 of 245
-    # in M20 D14 -- so the state has to be looked up through the original
-    # numbers clip_trials hands back, not through trial_number directly.
+    # Map original NWB trial IDs to the clipped, renumbered IDs used by state tables.
     trials_all = beh['trials'].as_dataframe()
     tr, orig = clip_trials(trials_all, nap.load_file(cp))
     to_clipped = {int(o): int(n) for o, n in zip(orig, tr.number.astype(int))}
-    # bool(), not the numpy bool_: `np.True_ is True` is False, which would
-    # silently leave every frame unlabelled.
+    # Convert to Python bool for the identity checks below.
     anch = {int(k): bool(v) for k, v in zip(st.trial, st.frac_anch > .5)}
 
     # --- pupil radius at camera rate, exactly the paper's definition ---------
@@ -200,6 +143,7 @@ def session(mouse, day):
 
     trn_c = np.array([to_clipped.get(int(n), -1) for n in trn])
     state = np.array([anch.get(int(n), None) for n in trn_c], dtype=object)
+    # Missing trial labels belong to neither state.
     is_a = np.array([v is True for v in state])
     is_n = np.array([v is False for v in state])
 
@@ -237,6 +181,7 @@ def session(mouse, day):
         """Mean within-position-bin difference a - b, over bins holding at least
         MIN_FR frames of each. Holding position fixed holds luminance fixed."""
         b = np.floor(pos / POS_BIN).astype(int)
+        # Trim both track ends; lo=BLACK_BOX keeps the lit section.
         keep = (pos >= lo) & good & (pos < TL-lo)
         if drop_rz:
             keep &= ~in_rz
@@ -245,6 +190,7 @@ def session(mouse, day):
             ka, kb = (b == k) & sel_a & keep, (b == k) & sel_b & keep
             if ka.sum() >= MIN_FR and kb.sum() >= MIN_FR:
                 ds.append(np.nanmean(z[ka]) - np.nanmean(z[kb]))
+        # Weight qualifying position bins equally, regardless of frame count.
         return (float(np.mean(ds)), len(ds)) if ds else (np.nan, 0)
 
     def prof(sel):
@@ -268,30 +214,20 @@ def session(mouse, day):
     d_eng_move, nb4 = matched(eng, moving, lo=BLACK_BOX)
     d_dislong_move, nb5 = matched(dis_long, moving, lo=BLACK_BOX)
 
-    # disengagement within each anchoring state, and the state contrast within
-    # each epoch class: the question is whether disengagement adds anything
-    # beyond the state the paper already measures
+    # Compare stop and running epochs within each anchoring state, and vice versa.
     d_dis_move_a, nb6 = matched(dis & is_a, moving & is_a, lo=BLACK_BOX)
     d_dis_move_n, nb7 = matched(dis & is_n, moving & is_n, lo=BLACK_BOX)
     d_state_move, nb8 = matched(moving & is_a, moving & is_n, lo=BLACK_BOX, drop_rz=True)
-    # The reward zone is dropped from the running contrast because reward
-    # consumption itself dilates the pupil, and anchored trials earn reward
-    # there while non-anchored ones mostly do not. Disengaged frames are
-    # non-licking by construction, so there is no consumption to exclude and
-    # the zone is kept -- which matters, since dropping it left only 5
-    # sessions with enough matched bins.
+    # Exclude the reward zone from running contrasts to limit consumption effects.
+    # Keep it for non-licking stops, with an excluded-zone control below.
     d_state_dis, nb9 = matched(dis & is_a, dis & is_n, lo=BLACK_BOX)
     d_state_dis_norz, nb9b = matched(dis & is_a, dis & is_n, lo=BLACK_BOX, drop_rz=True)
     d_state_eng, nb9c = matched(eng & is_a, eng & is_n, lo=BLACK_BOX, drop_rz=True)
 
-    # no-hit blocks, against the rest of the session, running frames only so
-    # that this is not the stop contrast again
+    # Restrict failed-trial comparisons to running frames to separate them from stops.
     d_nohit, nb10 = matched(moving & in_nohit, moving & ~in_nohit, lo=BLACK_BOX)
     d_nohit_vs_hit, nb11 = matched(moving & in_nohit, moving & in_hit, lo=BLACK_BOX)
-    # No-hit blocks are mostly non-anchored, and non-anchored trials already
-    # have a wider pupil (Figure 6), so the contrast above could be nothing but
-    # the state. Repeating it WITHIN each state asks whether missing rewards
-    # adds anything to the state the paper already measures.
+    # Repeat within each state to separate failed-reward effects from anchoring state.
     d_nohit_in_non, nb12 = matched(moving & in_nohit & is_n,
                                    moving & ~in_nohit & is_n, lo=BLACK_BOX)
     d_nohit_in_anch, nb13 = matched(moving & in_nohit & is_a,

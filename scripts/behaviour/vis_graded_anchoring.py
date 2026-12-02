@@ -1,25 +1,4 @@
-"""Are visual cells on their non-anchored trials not anchored, or just less so?
-
-The labels split each cell's trials into two groups by 2-means on how well each
-trial matches the others, so 'non-anchored' says only that a trial falls in the
-lower group. Here every trial of every cell gets a continuous score:
-
-  g = r0 - r_null
-  r0      correlation of the trial's smoothed rate map with the cell's anchored
-          template (mean map over its anchored trials, the trial itself left out)
-  r_null  the same trial circularly shifted to N_SHIFT random offsets of at least
-          MIN_SHIFT_CM, mean correlation -- what a map with this trial's
-          smoothness reaches by chance against this template
-
-g = 0: no anchored structure at all. g > 0: some remains.
-
-Summarised per cell over (i) its own non-anchored trials and (ii) the trials on
-which the MEC POPULATION is non-anchored (pc1 < 0), for visual cortex and MEC.
-Cells locked into one mode have no own non-anchored trials and enter (ii) only.
-
-Writes data/population_state/vis_graded_anchoring.csv (per cell) and
-       data/population_state/vis_graded_anchoring_trials.npz (per trial)
-"""
+"""Measure continuous visual-cell anchoring scores against shifted-template nulls."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

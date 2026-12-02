@@ -1,40 +1,5 @@
-"""Theta-triggered LFP and CSD against depth, separately for the two states.
-
-S11 asks where in the theta cycle each FREQUENCY peaks, pooled over channels.
-This asks the other question: where in the theta cycle each DEPTH peaks. The
-laminar phase gradient is the signature of the entorhinal travelling wave
-(Hernandez-Perez et al. 2020), and if the anchoring state reorganises the
-entorhinal circuit the gradient is a place it could show.
-
-WHAT IS COMPUTED, per session and per state:
-
-  trig   the theta-triggered average LFP for every channel group on one shank,
-         triggered on the theta PEAK of a reference group, +/- 200 ms
-  csd    its second spatial derivative across depth, the current source
-         density, which localises sinks and sources instead of showing the
-         volume-conducted field
-  phase  the circular mean of (theta phase at this depth - theta phase at the
-         reference), taken over all running samples of that state rather than
-         from the triggered average, so the gradient has a per-session estimate
-         that can be tested
-
-ONE SHANK ONLY. The groups are eight neighbouring contacts averaged, so a group
-spans about 60 um of depth; across shanks the same depth is a different
-mediolateral position and averaging them would blur the laminar profile that is
-the point. The shank carrying the most entorhinal groups is used.
-
-THE REFERENCE IS THE GROUP AT THE PROBE TIP, not the strongest. Picking the
-strongest would choose a different lamina in different sessions and the
-across-session average would then be taken about a moving origin. The tip is
-the superficial end of the entorhinal span in these penetrations -- probe_y
-runs ENTm2 at the tip to ENTm6 at the top -- so phase is reported relative to
-layer 2 and increases with distance into the deep layers. Sessions are
-aligned by LAYER rather than by raw probe depth before averaging, since the
-probe sits at a different absolute depth in each.
-
-Trials are speed-matched between states as everywhere else in Figure 8.
-
-Writes data/lfp/theta_depth_profile.npz
+"""Compute theta-triggered LFP and current-source-density profiles by depth and state.
+Use the probe-tip channel group as the phase reference.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

@@ -1,52 +1,5 @@
-"""What best predicts how closely an MEC cell follows the population axis?
-
-Extends anatomical_gradient_controls.py's mixed model (position beside identity, layer and
-firing rate) to every per-cell property the data hold, and asks which matters
-most. Same cells: MEC cells (ENTm*) in the 27 sessions whose shanks span at
-least 200 um, complete cases.
-
-OUTCOME. Agreement above chance: |r| with the session PC1 (leave-one-out) minus
-the mean |r| of the cell's own circular-shift null (pc1_by_region.csv), the
-quantity of Figure 4E-F.
-
-FACTORS, in groups:
-  position   mediolateral and dorsoventral position, each centred within
-             session (only within-session differences can say anything about
-             anatomy once session has its own intercept); layer (superficial
-             L1-3 vs deep L5-6)
-  cell type  identity: grid, non-grid spatial, non-spatial, putative interneuron
-  activity   log VR firing rate; waveform peak-to-trough duration
-  tuning     open-field spatial information, grid score, head-direction mean
-             vector length, border score, |speed correlation|, theta index
-Anteroposterior position is left out: within a session it varies by a median
-33 um, against 175-185 um for the other two axes.
-
-MODEL. Linear mixed model, mouse random intercept with session and shank
-nested inside it as variance components (2026-11-01: mouse added, so the
-sessions of one animal are not independent replicates; position varies mostly
-between shanks, so shank must be a unit). Continuous factors are z-scored, so
-coefficients are per SD and comparable.
-
-IMPORTANCE. For each factor, the model refitted without it (cell type: all three
-contrasts at once): the likelihood-ratio test (ML fits), Holm across factors,
-and the drop in marginal R^2 (Nakagawa: variance of the fixed-effect
-prediction over total variance) -- the variance that factor explains and no
-other does -- beside the R^2 of a model holding that factor ALONE, so variance
-it shares with other factors is visible rather than credited to whichever is
-in the model. Session and shank variance components are reported beside them.
-Because several factors overlap by construction (putative interneurons are
-classed on waveform and rate, grid cells on grid score), the drop-one share
-understates factors that duplicate one another. The figure therefore ranks them
-by DOMINANCE analysis (general dominance, Budescu 1993): each factor's added R^2
-averaged over every subset of the others, with firing rate held in every model
-as a covariate rather than ranked (see COVARIATES), so shared
-variance is divided fairly rather than discarded. Least squares on session-
-centred outcome and factors (session fixed effects), which makes the 4,096 fits
-fast. As a check that does not assume linearity, gradient-boosted trees on the
-session-centred outcome, cross-validated with whole sessions held out, ranked
-by permutation importance.
-
-Writes data/population_state/fig4_factors.json
+"""Model cell-level predictors of anchoring agreement with mouse, session and shank effects.
+Compare predictor importance using likelihood tests, dominance analysis and held-out boosting.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -139,11 +92,8 @@ def holm(p):
     return out
 
 
-# Held in every dominance model and not ranked (2026-11-01). A cell's anchoring
-# labels are built from its VR spikes, so a cell that fires more has less noisy
-# labels and can show more agreement: firing rate measures how well agreement
-# is measured as much as anything about the cell. It is a covariate, not a
-# candidate. Its unique effect is still tested, and reported, with the others.
+# Hold firing rate as a covariate: label reliability depends on spike count.
+# Test its unique effect, but exclude it from the dominance ranking.
 COVARIATES = ('rate',)
 RATE_FLOOR = 1.0           # Hz in VR, for the check that drops low-rate cells
 

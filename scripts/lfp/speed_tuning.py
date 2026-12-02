@@ -1,41 +1,5 @@
-"""Does MEC speed tuning flatten when the population is anchored?
-
-The LFP says the speed-coupled components of the signal (theta amplitude, and
-80-200 Hz power, which tracks population spiking) lose their dependence on
-running speed during anchored epochs, while the speed-independent component is
-preserved. The velocity-gain account predicts that this is visible in the
-spikes: individual speed-tuned cells should show flatter tuning, and speed
-should be less decodable from the population, when anchored.
-
-If instead speed tuning is unchanged while only the LFP decouples, the velocity
-input account is in trouble and the effect is about the field potential rather
-than about what the network encodes.
-
-DESIGN
-
-Firing rate and running speed in 250 ms bins, running bins only (>= 3 cm/s),
-each bin assigned the anchoring state of its trial (from the same per-trial
-labels used for the LFP analysis).
-
-Per cell and per state:
-  slope     OLS rate on speed, Hz per cm/s -- the primary measure, because it is
-            insensitive to the narrower speed range of anchored epochs
-  gain      slope / mean rate, %/cm-s, which separates a change in speed
-            SENSITIVITY from a change in overall firing rate: a cell that simply
-            fires less keeps its gain, a cell that stops tracking speed loses it
-  r         Pearson correlation, reported alongside but not relied on
-
-Every measure is computed twice: on all running bins, and after trimming both
-states to their common 5-95% speed support, so the comparison is made over the
-same speeds.
-
-Speed cells are defined pooled across states (so the definition cannot itself be
-state-biased) by a circular-shift null on the binned rate, which preserves the
-autocorrelation of firing that makes a parametric p meaningless here.
-
-Population decoding asks the same question without per-cell selection: ridge
-regression from population counts to speed, 5-fold CV, with the two states
-matched for bin count and speed distribution before fitting.
+"""Measure cell speed tuning and population speed decoding by anchoring state.
+Uses OLS/ridge analyses with matched speed distributions.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

@@ -1,43 +1,4 @@
-"""Per-cell, per-state summaries of what the rate map actually does.
-
-Usage:  python3 build_trial_maps.py [worker n_workers]
-
-Two supplements need quantities that cannot be read off the anchoring labels,
-and both need the same expensive thing -- trial x position rate maps -- so they
-share one pass.
-
-WHAT "NON-ANCHORED" MEANS FOR A CELL (supplement S1). The label says a trial did
-not match the others. Three very different things produce that and the label
-cannot distinguish them:
-
-    DRIFT / REMAP   the field is still coherent but sits somewhere else
-    TUNING LOSS     there is no coherent field at any offset
-
-So each trial's smoothed map is cross-correlated against the cell's ANCHORED
-TEMPLATE (the mean map over its anchored trials) at every circular offset:
-
-    r0        correlation at zero offset -- how the label itself is judged
-    r_best    the best correlation over offsets
-    lag_best  where that best sits, in cm
-
-A non-anchored trial with high r_best at a large lag is a displaced field; one
-with low r_best at any lag has no field to displace. The template is built from
-anchored trials only, so it is not contaminated by the trials being scored
-against it, and a cell with fewer than MIN_TEMPLATE anchored trials is skipped
-rather than scored against a template made of noise.
-
-DOES FIRING RATE CHANGE WITH STATE (supplement S2). Mean rate per trial, split
-by state. Figure 2 is entirely about spatial stability and says nothing about
-rate, which matters most for the putative interneurons -- they lock into the
-anchored state, and whether that comes with a rate change decides whether
-anchoring looks like an excitability state or a purely spatial one.
-
-Rates are computed over RUNNING samples only, matching how the maps are built,
-so a state difference in how much the animal stopped cannot masquerade as a
-rate difference.
-
-Writes data/population_state/trial_map_stats.csv, one row per cell.
-"""
+"""Summarise cell rate maps by anchoring state, including speed-matched comparisons."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

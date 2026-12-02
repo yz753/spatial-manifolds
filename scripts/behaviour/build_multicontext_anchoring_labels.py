@@ -1,42 +1,5 @@
-"""Anchoring labels and a trial table for the multi-context VR sessions.
-
-Build MCVR labels with the shared spatial_manifolds.anchoring.classifier classifier,
-including NaN-aware smoothing and the absolute gate against spurious splitting.
-Write labels and trial metadata in the same form as the linear-track analyses.
-
-    data/population_state/labels_mcvr/M{mouse}D{day}.npz
-    data/population_state/trial_table_mcvr.csv
-
-MCVR differs from the linear-track VR dataset in ways that matter here:
-
-  one combined NWB per session, so there is no separate clusters file and no
-      `clip_trials` renumbering -- trial ids are the raw `number` field
-  track length 230 cm, not 200, at 2 cm bins (115 bins per trial)
-  every trial carries a CONTEXT (rz1 familiar / rz2 novel) as well as a type
-      (b cued / nb uncued), so the trial table keeps both
-  no cell classification datasheet covers these sessions, so the population is
-      defined by anatomy alone -- all curated ENTm cells
-
-CONTEXT IS PASSED TO THE CLASSIFIER. Each trial is scored by its mean
-correlation with the other trials OF ITS OWN CONTEXT, never across contexts.
-This is not an MCVR-specific classifier: with a single context it reduces
-exactly to what the linear-track data has always used (verified -- identical
-labels), so one procedure covers both datasets.
-
-Averaging across contexts would be wrong wherever a cell fires in different
-places in rz1 and rz2: its within-context correlations are high and its
-across-context ones near zero, so pooling halves every trial's score. On
-surrogates that costs nothing for a well-driven cell, but at a 0.5 Hz peak rate
-a cell anchored in BOTH contexts is reported as 0.67 anchored instead of 0.97,
-and a cell anchored in only one context comes back at 0.52-0.55 rather than
-exactly 0.50. `remap_r` records each cell's rz1-vs-rz2 rate map correlation so
-the effect can be checked against how much a cell actually remaps.
-
-That last point is worth stating plainly: in the linear-track data the population
-is all curated ENTm cells, and here it is the same, but the two are not
-guaranteed to contain the same CELL TYPES because MCVR has no grid/non-grid
-classification. Sessions from M22 carry almost no entorhinal cells at all (its
-probe did not reach MEC), so they yield labels but no population state.
+"""Build anchoring labels and trial metadata for multi-context VR sessions.
+Compute trial correlations within each context before pooling for classification.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

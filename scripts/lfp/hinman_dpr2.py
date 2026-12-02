@@ -1,44 +1,4 @@
-"""Speed's UNIQUE contribution to firing, by anchoring state.
-
-Usage:  python3 hinman_dpr2.py [worker n_workers]
-
-hinman_speed.py asks how well speed alone predicts firing, and finds it predicts
-much better when the population is anchored -- Hinman et al.'s signature. But
-speed and position are not independent on a linear track, and they are least
-independent exactly when the animal runs the track most stereotypically, which
-is what an anchored state tends to look like. A cell tuned only to POSITION will
-then appear speed-tuned, more so when anchored, with no change in speed coding
-at all.
-
-So this factors position out, with the delta-pR2 design used elsewhere in the
-project:
-
-    base  =  position
-    full  =  position + speed
-    dpR2  =  pR2(full) - pR2(base)
-
-dpR2 is what speed adds ON TOP OF position, so a position-driven artefact cannot
-produce it.
-
-READ THE DIRECTION CAREFULLY. This control is CONSERVATIVE, not neutral. The
-tighter the speed-position coupling in a state, the more of the genuine speed
-signal the position model absorbs, and the smaller dpR2 becomes. Since the
-coupling is expected to be tighter when anchored, the anchored state is
-penalised more heavily. So:
-
-  dpR2 still HIGHER when anchored  ->  strong support; the effect beat a test
-                                       that was working against it
-  dpR2 equal or lower              ->  ambiguous, NOT a refutation: absorption
-                                       and a genuine absence look identical here
-
-`speed_from_position` is recorded per state for exactly this reason -- it says
-how much absorption to expect, so the ambiguous case can at least be bounded.
-
-POSITION IS A BASIS, NOT A LINE. Grid and place fields are not monotonic in
-position, so position enters as N_POS circular Gaussian bumps tiling the track;
-a linear or sin/cos term would leave most position tuning in the residual and
-hand it to speed. Speed enters linearly, matching Hinman's model.
-"""
+"""Estimate speed's additional predictive contribution beyond position using Poisson GLMs."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

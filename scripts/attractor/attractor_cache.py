@@ -1,17 +1,4 @@
-"""Per-session population cache for the attractor analyses beyond Figure S18.
-
-attractor_coherence.py reads only the grid module of each session. The
-reliability analysis (attractor_reliability.py) and the population search
-(attractor_population_search.py) need every simultaneously recorded MEC cell,
-and both run many times over the same sessions, so the rates are built once
-here, exactly as attractor_coherence.session_maps builds them (100 ms counts,
-smoothed at 250 ms, z-scored per cell; position maps on the same grid), and the
-module is found exactly as there, from the session's grid cells. Sessions are
-the ones Figure S18 uses (same criteria).
-
-Writes data/population_state/attractor_cache/M{mouse}D{day}.npz
-Usage:  python attractor_cache.py            (ONLY=M25D24 for one session)
-"""
+"""Cache time-binned rates and trial maps for all MEC cells in attractor-analysis sessions."""
 
 
 from spatial_manifolds.common.config import file_path as _configured_file

@@ -1,15 +1,4 @@
-"""Build the data the graphical abstract needs, so the abstract itself can be
-rebuilt without the lab volume mounted.
-
-Writes ga_cache.npz with:
-  gc_map     trial x position firing rate for one real grid cell
-  gc_anch    per-trial anchoring label for the same trials
-  gc_meta    mouse, day, cluster id, grid score
-  stops_b / stops_nb   (trial, position) stop coordinates, cued and uncued
-  trials_b / trials_nb the trial numbers those rasters span
-
-Run this once with /Volumes/datasetsSD (or the lab mount) available.
-"""
+"""Cache example grid-cell maps, anchoring labels, stops and eye images for the graphical abstract."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -77,12 +66,8 @@ for tt in ('b', 'nb'):
                                sel.pos.values.astype(float)]
     print(f'  {tt}: {len(tr)} trials, {len(sel)} stops')
 out['n_trials'] = np.array([int(trials.number.max())], dtype=float)
-# ---- one pupil image per state, same mouse, same place on the track --------
-# Both frames come from M21 D19 -- the same mouse and the same session -- and
-# from the two trials Figure 6 uses as its anchored and non-anchored examples.
-# They are matched on track position: 20 cm, early on the track and clear of
-# the teleport at 0. Figure 6's own frame grid is [0, 30, 60, 90, 120, 150,
-# 170], so 20 cm is grabbed fresh here rather than taken from the cache.
+# Use two pupil frames from the same session and position (20 cm).
+# These example trials are cached at other positions, so extract fresh frames.
 import fig5_pupil_arousal as f5  # Figure drawing is guarded by __main__.
 
 EMO, EDY, PUP_POS, TOL = 21, 19, 20.0, 5.0
@@ -133,12 +118,7 @@ if vid is not None:
               f'{S5["pos"][i]:.0f} cm, radius {S5["rad"][i]:.1f} px')
     cap.release()
 else:
-    # The eye videos live on the lab volume, not on the microSD copy, so when
-    # only the SD is mounted the nearest CACHED matched position is used.
-    # Figure 6 grabs its frames at [0, 30, 60, 90, 120, 150, 170] cm, so 30 cm
-    # is the nearest to the 20 cm wanted, and it is on the track proper rather
-    # than at the teleport. Both frames are the same mouse, the same session
-    # and the same two trials Figure 6 uses, matched on position.
+    # Without the video, use the nearest cached position for both example trials.
     SHOW_POS = [0, 30, 60, 90, 120, 150, 170]
     RADII = {'anch': [10.3, 11.1, 8.5, 7.8, 7.9, 7.8, 7.7],
              'non': [12.8, 12.0, 9.7, 9.5, 8.6, 8.8, 8.9]}

@@ -1,19 +1,4 @@
-"""Unit cards from the packed waveform file (pack_waveforms.py), for curating
-by eye units that pass bombcell but do not look like spikes of neural origin.
-
-Each card: the average template (+-1 SD) on the 16 channels nearest the peak, drawn at
-their probe positions; amplitude and spike depth over the session; the ISI histogram; and
-bombcell label, SNR, rate, ISI violations, peak-to-trough duration and peak counts.
-
-Usage:
-    python view_waveforms.py M25D16_OF1                  # every unit bombcell did not call noise
-    python view_waveforms.py M25D16_OF1 69 92 167        # these units
-    python view_waveforms.py M25D16_OF1 --file other.npz
-    python view_waveforms.py --cells cells.csv [--type VR] [--out cards.pdf]
-        cells.csv has mouse, day, cluster_id and an optional note column; units are
-        drawn from the OF1 session unless --type says otherwise
-Writes waveform_cards_<session>.pdf (or --out), six units to an A4 page.
-"""
+"""Generate per-unit waveform and quality-control cards from packed sorting-analyzer outputs."""
 
 
 from spatial_manifolds.common.config import file_path as _configured_file

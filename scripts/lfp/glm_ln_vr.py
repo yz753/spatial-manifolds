@@ -1,41 +1,5 @@
-"""Hardcastle et al. (2017) LN-model decomposition of VR cells into position (P),
-speed (S) and theta phase (T) coding, or combinations of them.
-
-Usage:  python3 glm_ln_vr.py [worker n_workers]
-
-Follows the published model (Hardcastle, Maroni & Giocomo 2017, Neuron; code at
-GiocomoLab/ln-model-of-mec-neurons) as closely as the virtual track allows:
-
-  - spike counts in 20 ms bins; rate = exp(sum of one tuning parameter per
-    variable, read from the bin the animal is in); Poisson likelihood
-  - one-hot bins: position 5 cm (their 20 x 20 bins of a 1 m box; here 40 bins
-    of the 200 cm track), speed 10 bins, theta phase 18 bins
-  - roughness penalty beta/2 * sum of squared differences between neighbouring
-    bins, beta 8 for position and 50 for speed and theta (their values),
-    circular for theta
-  - all 7 models (P, S, T, PS, PT, ST, PST), 10-fold cross-validation, each
-    fold 5 chunks spread through the session (their 50-section scheme)
-  - performance: test log-likelihood increase over a constant-rate model, in
-    bits per spike
-  - forward selection: the best single-variable model, then the best model
-    adding one variable, kept only if better over folds (one-sided Wilcoxon
-    signed-rank, p < 0.05), and so on; the selected model must beat the
-    constant-rate model (signed-rank, p < 0.05) or the cell is unclassified
-
-VR changes, and why: speed bins span 0-80 cm/s, not 0-50, because mice run
-faster on the track (median 25, 95th percentile 75 cm/s) and a 50 cm/s ceiling
-would lump a fifth of the time into the top bin; faster samples are clipped to
-the top bin, as theirs were. Head direction is not a VR variable. Time is
-restricted to the trials that carry anchoring labels. Theta phase is that of
-each cell's own channel group (clark2025_lfp Processed/theta, 1 kHz).
-
-Because every regressor is one-hot, the likelihood depends on the data only
-through the spike count and occupancy of each joint (P, S, T) bin, so each
-fold is fit on those sums: exact, and fast enough to fit every cell.
-
-Cells: curated GC/NGS/NS cells of every labelled session, grouped by the region
-families of Figure S3 (MEC, VIS, SUB, CB). Writes data/glm_ln/M{m}D{d}.csv,
-then data/glm_ln/glm_ln_cells.csv when run without arguments after the workers.
+"""Classify VR position, speed and theta-phase coding using cross-validated LN models
+with forward selection following Hardcastle et al. (2017).
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

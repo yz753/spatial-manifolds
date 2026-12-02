@@ -1,23 +1,4 @@
-"""Does the anchoring state read from one cell class predict uncued performance?
-
-The Anchoring Dependence Index is AUC(uncued) - AUC(cued) for the population
-state predicting a hit: how much more the state matters when the reward zone
-can only be found by path integration. Figure 1 reports it for the population.
-This asks it of each cell class separately.
-
-THE CONFOUND IS CELL COUNT, and it is severe. Per session the median is 5 grid
-cells against 92 non-grid spatial ones, and a state averaged over more cells is
-estimated more reliably, so an unmatched comparison would rank the classes by
-how many of them there are. Every class is therefore subsampled to the SAME
-FIVE CELLS per session, drawn 60 times, and the index averaged over the draws.
-
-The state is the mean anchoring label across the drawn cells on each trial,
-rather than a PC1 of them: with five cells a first component is dominated by
-whichever cell happens to vary most.
-
-Writes data/population_state/adi_by_identity.csv, one row per session and
-class.
-"""
+"""Calculate the uncued-minus-cued hit-prediction AUC by cell class."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

@@ -1,37 +1,5 @@
-"""Build the canonical anchoring labels once, so every figure reads the same file.
-
-Usage:  python3 build_anchoring_labels.py [worker n_workers]
-
-Labels are computed with the shared spatial_manifolds.anchoring.classifier classifier
-and saved for downstream analyses and figures. Reusing them avoids repeating
-the per-cell null shuffles. If the classifier changes, rerun this step and
-the downstream analyses to keep their outputs consistent.
-
-WHAT IT WRITES, all under data/population_state/
-
-  labels/M{mouse}D{day}.npz     per session:
-        labels      (n_cells, n_trials) 1 anchored / 0 non / NaN unclassified
-        cluster_id  (n_cells,)
-        trial       (n_trials,) trial numbers, already clipped to the ephys window
-        frac_anch   (n_trials,) population state: fraction of cells anchored
-        pc1         (n_trials,) PC1 of the cell x trial matrix, oriented to
-                    correlate positively with frac_anch
-        pc1_load    (n_cells,)  each cell's loading on that axis
-        pc1_var     share of label variance carried by PC1
-        null_thr    (n_cells,)  the cell's own chance threshold
-        gate        (n_cells,)  'split kept' / 'all anchored' / 'all non-anchored'
-
-  anchoring_cells.csv           one row per cell, with region, gate action,
-                                null threshold and anchored fraction
-  anchoring_trials.csv          one row per trial: frac_anch, pc1, n_cells
-  null_thresholds.npz           the shuffle cache, so nothing reshuffles again
-
-The per-cell labels use ALL curated cells (GC/NGS/NS, any region). The
-population state and PC1 are computed over ALL curated ENTm cells -- grid,
-non-grid spatial AND narrow-spiking. Restricting the population to spatial cells
-only changes the state (r = 0.63 between the two definitions) and, because
-fewer cells means fewer sessions carrying both states, changes which sessions
-survive the four-cell inclusion rule.
+"""Build per-cell anchoring labels and population states from VR recordings.
+Supports session workers; merge their outputs after all workers finish.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

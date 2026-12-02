@@ -1,24 +1,4 @@
-"""A chance level for the hit rate in Figure 1G.
-
-A hit is a stop in the reward zone, so the question a chance level has to
-answer is: given how this animal stopped on this trial, how often would it
-have hit the zone had the zone been somewhere else? The null therefore takes
-each trial's stops and shifts the whole set rigidly around the track. That
-keeps the number of stops and the spacing between them -- both of which matter
--- and destroys only their alignment to the reward zone.
-
-Two simpler nulls are wrong here and worth naming. The reward zone is a tenth
-of the track, but 20/200 is the chance for a SINGLE stop. Treating a trial's n
-stops as independent, 1 - (1 - 0.1)^n, overstates it badly, because stops
-within a trial come in clusters a few centimetres apart and a rigid shift
-moves them together: among trials with two or more stops the independent
-formula gives 0.475 where the shuffle gives 0.228.
-
-Trials with no stop at all are kept, as automatic misses under both the
-observation and the null, because the figure's axis is a hit rate over trials.
-
-Writes data/population_state/hit_rate_chance.csv
-"""
+"""Estimate chance hit rates by shifting each trial's complete stop pattern around the track."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

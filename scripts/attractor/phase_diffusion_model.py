@@ -1,34 +1,4 @@
-"""Level-2 model: can a single phase-diffusion process describe what the grid
-map does on anchored and non-anchored trials?
-
-This is the algorithmic layer of the two-loop account, stripped of any claim
-about what CAUSES the diffusion. The grid phase is taken to live on the
-attractor manifold, which is neutrally stable along the phase direction, so any
-displacement persists:
-
-    s(x+dx) = s(x) + sqrt(2 D dx) * xi        s = phase error, in cm of track
-
-    anchored      s pinned near zero, D small
-    non-anchored  s starts anywhere and random-walks with D large
-
-The cell's instantaneous tuning is its own REAL anchored template evaluated at
-the displaced position, T(x - s(x)), so field shape and grid spacing come from
-the data rather than from an assumed sinusoid. Single-trial sampling noise is
-added on top.
-
-WHY THIS IS A TEST AND NOT A FIT. The model has two parameters. The noise level
-is calibrated ONCE, on the anchored state, to reproduce its mean r0 of +0.381.
-The diffusion coefficient D is then fitted to ONE number -- the non-anchored r0
-of +0.041. Everything else is a prediction with nothing left to tune:
-
-    best-of-offsets correlation, and its distance above the unrelated-cell floor
-    the profile of template matching along the track (flat, or declining?)
-    the fraction of adjacent non-anchored trials aligned within 10 cm
-
-Two parameters, four independent targets. The model can fail.
-
-Writes data/population_state/phase_diffusion_fit.csv
-"""
+"""Fit a phase-diffusion model to grid-map displacement in each anchoring state."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -156,11 +126,8 @@ if __name__ == '__main__':
     print(f'step 1  dwell calibrated on anchored r0 only: '
           f'{DWELL:.2f} -> r0 {r0a:+.3f} (target {TARGET["r0_anch"]:+.3f})')
 
-    # ---- step 2: fit D to ONE non-anchored number -------------------------
-    # not r0: with a random trial-start offset r0 sits near zero for ANY D, so
-    # it carries no information about the diffusion. What D actually controls is
-    # how much the map smears WITHIN a traversal, which is exactly the
-    # best-of-offsets excess over the unrelated-cell floor.
+    # Fit diffusion from within-trial smearing above the unrelated-cell floor.
+    # Zero-offset correlation cannot identify it with random trial-start phases.
     tgt = TARGET['rbest_non'] - TARGET['rbest_floor']
     grid_D = np.concatenate([np.arange(0.2, 4, 0.2), np.arange(4, 40, 2),
                              np.arange(40, 220, 20)])

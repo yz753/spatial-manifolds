@@ -1,33 +1,4 @@
-"""Spike-theta phase locking by anchoring state.
-
-The LFP decouples from running speed when the population is anchored while the
-cells' rate coding of speed does not change, which says the state alters how
-strongly population activity is ENTRAINED to theta rather than what cells
-encode. That word makes a prediction this tests directly: spike-theta phase
-locking should weaken when anchored, and its speed dependence should weaken
-with it. If locking is unchanged, "entrainment" is the wrong description and the
-effect lives in synaptic currents rather than spike timing.
-
-Each cluster is assigned the theta phase of its OWN extremum channel's group
-(`extremum_channel` gives 'CH244', group names list their eight contacts), not a
-session average: theta phase rotates through the entorhinal layers, so averaging
-phase across groups would destroy exactly the quantity being measured.
-
-TWO CONFOUNDS, both handled by one matching step.
-
-  Spike count. The mean resultant length is biased upward at small n, and
-  anchored firing rates are ~7% lower, which alone would make anchored cells
-  look MORE locked. Counts are equalised between states.
-
-  Speed. Locking depends on running speed, and the states differ in their speed
-  distribution. Spikes are matched across speed deciles before counts are
-  equalised.
-
-MRL is then averaged over NDRAW random subsamples so the estimate does not ride
-on one draw. The speed dependence is measured as MRL in the top speed tercile
-minus the bottom, computed within the matched set with counts equalised in each
-tercile, so it carries the same protections.
-"""
+"""Compare spike-theta phase locking across anchoring states with speed and spike-count matching."""
 
 
 from spatial_manifolds.common.config import file_path as _configured_file

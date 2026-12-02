@@ -1,55 +1,5 @@
-"""Which simultaneously recorded MEC cells belong to the grid bump? A search.
-
-Figure S18 reads the attractor bump from the grid module alone. If the
-attractor is a population larger than its grid cells, other cells' activity
-should carry the bump's torus coordinate too, and adding them should make the
-bump more coherent on data the selection never saw. This script searches for
-that population, per session, with cross-validated feature selection.
-
-DATA. Every MEC cell of the session (attractor_cache.py): 100 ms rates
-smoothed at 250 ms and z-scored, running bins only. Trials are split into five
-folds of interleaved 8-trial blocks, so every fold holds both states. All
-selection happens inside the four training folds; everything reported is
-measured on the held-out fold.
-
-1. THE REFERENCE BUMP. psi_j(t) = angle(sum_c r_c(t) exp(i phi_cj)) over the
-   grid module, on the two torus axes of Figure S18 (spectral phases).
-
-2. A SCORE PER CELL: torus tuning BEYOND position. On a track the bump's phase
-   is a function of position whenever the map is anchored, so any place-tuned
-   cell correlates with psi. The score is therefore the cross-validated gain
-   in R^2 from adding the torus basis (cos, sin of psi_1, psi_2 and psi_1 -
-   psi_2) to a model that already has state-specific position maps (4 Fourier
-   harmonics per state) and running speed, against the same gain with psi
-   circularly shifted in time (20 shifts of at least 60 s), as a z score. A
-   grid cell is scored against a bump read from the OTHER grid cells, so it
-   cannot predict itself.
-
-3. FORWARD SELECTION (the wrapper). Starting from the grid module, the
-   non-module cells are added one at a time in order of score. Each cell's
-   phases come from its training data, phi_cj = angle(sum_t r_c(t) exp(i
-   psi_j(t))). The objective is bump coherence above a random-phase null --
-   the Figure S18 measure -- averaged over the two states with equal weight, on
-   inner validation folds (each training fold in turn). The chosen size k* is
-   the maximum of the mean inner-validation curve.
-
-4. TESTED ON THE HELD-OUT FOLD, for (a) the grid module, (b) the module plus
-   the selected cells, (c) the selected cells ALONE: bump coherence above the
-   phase-permutation null in each state; and, for (c), agreement between the
-   bump read from the selected non-grid cells alone and the one read from the
-   grid module, mean cos(psi_c - psi_a), against grid split halves of matched
-   size (attractor_reliability.py). (c) is the strong test: cells that merely
-   echo position cannot reproduce the grid module's bump on non-anchored
-   trials, where the bump and position part.
-
-NULL RUN (NULL=1): every non-module cell's rate is circularly shifted in time
-by its own random offset of at least 60 s before anything else, which keeps
-each cell's own statistics and destroys any relation to the bump. Whatever the
-search 'finds' then is what it finds by chance, and that is the floor every
-result above is compared with.
-
-Reads data/population_state/attractor_cache/*.npz
-Writes data/population_state/attractor_search_{cells,sessions,curves}{_null}.csv
+"""Search for additional MEC cells that improve grid-bump readout using cross-validation.
+Set NULL=1 to run the shuffled control.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

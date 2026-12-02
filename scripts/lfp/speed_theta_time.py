@@ -1,29 +1,4 @@
-"""Speed-theta coupling across a session, not pooled over it.
-
-The paired panels compare one correlation per state per session, which cannot
-show whether the coupling actually sags *while* the population is anchored or
-merely differs on average between two pools of trials. Here the correlation is
-computed in a sliding window of trials and plotted on the trial axis alongside
-the anchored fraction, so the two can be read against each other directly.
-
-Window r is autocorrelated by construction (neighbouring windows share trials),
-so the window-r vs window-anchoring correlation cannot be tested with a
-parametric p. Significance comes from a circular shift of the state vector
-within session: the shift preserves the run structure of the states and the
-entire theta/speed time series, and only breaks their alignment.
-
-Both example sessions are shown. M21 D22 carries the scatter panel of
-fig6_speed_theta_coupling; M25 D23 is the trial-axis example and runs the other
-way, so plotting it is the honest test of whether this readout tracks a session's
-direction rather than manufacturing the group effect in every session.
-
-The bottom row is the across-session version of the same readout, and it is what
-the claim rests on. A single session does not resolve the effect: a 25-trial
-window correlation has a standard error near 0.2, and the states come in long
-blocks (median 19 per session), so only 2 of 55 sessions beat their own shift
-null. Pooling windows by state across sessions does resolve it, and does so for
-window widths of 15, 25 and 40 trials (p = 1e-3, 5e-4, 4e-3).
-"""
+"""Plot sliding-window speed-theta coupling and test its alignment with anchoring state."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

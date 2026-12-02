@@ -1,34 +1,4 @@
-"""Open-field speed score per cell, computed rather than read off.
-
-Usage:  python3 of_speed_score.py [worker n_workers]
-
-WHY NOT USE THE SUPPLIED GLM SCORES. Each open-field session ships a
-time-shifted speed GLM (`time_shifted_S_glms.parquet`), and at first glance that
-is the obvious source. It is not usable for this question: its `median_score` is
-negative for almost every cell (max 0.028 over a whole session) and only about
-1% of entorhinal cells reach FDR significance. Whatever that statistic is
-measuring, it has almost no dynamic range here, and a null result against a flat
-measure says nothing -- it cannot distinguish "these cells are not speed
-modulated" from "this score does not detect speed modulation".
-
-So the speed score is computed directly, in the standard form (Kropff et al.
-2015): the Pearson correlation between a cell's instantaneous firing rate and
-running speed, in time bins, over moving periods.
-
-    score = r(rate, speed)
-
-tested against a circular-shift null. Shifting preserves both the firing rate
-distribution and its autocorrelation while destroying the temporal relationship
-to speed, which a shuffle of independent bins would not -- and firing is
-strongly autocorrelated at these bin widths, so an uncorrected parametric p
-would be badly anti-conservative.
-
-Both OF1 and OF2 are scored where present, and the two are reported separately
-rather than averaged: agreement between them is the honest reliability estimate
-for a per-cell score, and it is printed at the end.
-
-Writes data/population_state/of_speed_score.csv.
-"""
+"""Calculate open-field firing-rate/speed correlations and circular-shift significance."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

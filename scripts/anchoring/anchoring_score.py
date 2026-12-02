@@ -1,26 +1,4 @@
-"""A per-lap anchoring score that does not use the classifier.
-
-For each cell and lap:
-  template  the cell's mean smoothed map over ALL its other laps (leave-one-out).
-            No labels enter: anchored laps agree with one another and
-            non-anchored laps do not, so the stable map dominates the mean
-            without being told which laps carry it.
-  r0        correlation of the lap's smoothed map with that template
-  null      the lap's map circularly shifted by every offset of at least
-            MIN_SHIFT_CM (computed at once by FFT), correlated with the template
-  score     g = r0 - mean(null): 0 is no more alignment than chance
-  p         fraction of null offsets reaching r0 (one-sided), per lap
-
-Maps are as the classifier's (running only, 2 cm bins, NaN-aware smoothing at
-sigma 1.5 bins), so the score and the labels see the same data; only the
-template and the decision differ. Spike count per lap (running only) is kept,
-because a sparse lap can fail to reach significance for want of spikes.
-
-The classifier's labels and the population state are attached afterwards, for
-grouping only.
-
-Writes data/population_state/anchoring_score/M{mo}D{dy}.npz
-"""
+"""Score each trial against a leave-one-out rate-map template and circular-shift null."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

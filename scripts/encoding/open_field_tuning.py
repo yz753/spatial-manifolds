@@ -1,48 +1,5 @@
-"""Open-field decomposition of cells into position (P), head direction (H) and
-speed (S) coding, or combinations of them: the Hardcastle et al. (2017)
-procedure with XGBoost in place of the LN model.
-
-Usage:  python3 open_field_tuning.py worker n_workers
-        python3 open_field_tuning.py                      (collect, after the workers)
-        run_of_xgb.sh does both.
-
-Kept from Hardcastle, Maheswaranathan, Ganguli & Giocomo (2017, Neuron 94,
-375-387; code at GiocomoLab/ln-model-of-mec-neurons):
-  - spike counts in 20 ms bins, Poisson likelihood
-  - 10-fold cross-validation, each fold 5 chunks spread through the session
-    (their 50-section scheme), so every fold samples the whole session
-  - performance: test log-likelihood increase over a constant-rate model fit
-    on the training folds, in bits per spike
-  - forward selection: the best single-variable model, then the best model
-    adding one variable, kept only if better over the 10 folds (one-sided
-    Wilcoxon signed-rank, p < 0.05), and so on; the selected model must beat
-    the constant-rate model (signed-rank, p < 0.05) or the cell is unclassified
-
-Replaced: the LN model (one-hot tuning curves under a roughness penalty) by a
-Poisson gradient-boosted tree model (xgboost, count:poisson) on the raw
-variables. Tree depth is each model's number of input columns (P 2, H 2, S 1,
-PH 4, PHS 5). That is the deepest that adds anything: a path of
-depth d tests at most min(d, p) of p columns, so a deeper tree only re-splits
-columns already used, and a sum of depth-p trees already spans every
-piecewise-constant function on a grid of thresholds (a box indicator is a
-product of p interval indicators, which expands into 2^p products of one-sided
-steps, each a depth-p tree). Depth beyond p therefore changes only how many
-trees a fit needs, not what it can fit. The number of trees is set inside each
-fold, without the test fold, by early stopping on one held-out training fold
-(the work the LN model's roughness penalty does): up to 1,000 trees, stopping
-after 30 that fail to improve the validation likelihood, so that shallow
-models, which need many trees, are not stopped before they converge.
-
-Variables per 20 ms bin, from OF1 (the session the cell classes come from;
-tracking at ~16 Hz, linearly interpolated): P = (x, y); H = (sin, cos) of head
-direction, since a tree cannot split across the wrap at +-pi; S = speed.
-Hardcastle's fourth variable, theta phase, is not used: the open-field theta
-series is not part of the local dataset.
-
-Only the models forward selection visits are fit (at most 6 of the 7).
-Cells: curated GC/NGS/NS cells of every labelled session, grouped by the region
-families of Figure S3. Writes data/of_xgb/M{m}D{d}.csv and, when run without
-arguments, data/of_xgb/of_xgb_cells.csv.
+"""Classify open-field position, head-direction and speed coding using XGBoost.
+Uses forward model selection following Hardcastle et al. (2017); collect after workers finish.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

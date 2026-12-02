@@ -1,33 +1,4 @@
-"""Theta-nested spectral components (tSCs) and the anchoring state.
-
-Reads the per-cycle maps written by theta_cycle_spectra.py and asks whether anchored and
-non-anchored trials are built from different KINDS of theta cycle.
-
-NORMALISATION. Each session's maps are divided, frequency by frequency, by that
-session's median amplitude at the frequency (removing the 1/f slope and
-electrode differences between sessions). The log of that is taken, and each
-cycle's own mean subtracted, so a map describes the SHAPE of the cycle -- where in
-frequency and theta phase its power sits -- and not how strong it is. The
-cycle's overall amplitude is kept separately (`level`).
-
-DECOMPOSITION. Equal numbers of cycles from every session (so no session
-dominates), PCA to the components carrying VAR_KEEP of the variance, then
-FastICA for K components. Each component is a frequency x phase template, signed
-so its largest absolute value is positive. Every cycle is then projected to give
-its weight on each. Fitted on the INDUCED maps (theta-locked waveform removed --
-see theta_cycle_spectra.py) and separately on the RAW maps; a raw component with no
-induced counterpart is theta waveform shape, not gamma.
-
-STABILITY. Templates are fitted twice on disjoint halves of the sessions and
-matched; a component that does not reproduce is not reported as a finding.
-
-STATE. Within each session, anchored and non-anchored cycles are matched on
-running speed (deciles), and the mean weight on each component compared; the
-session is the unit (Wilcoxon), Holm across components. Also the fraction of
-cycles whose largest weight is each component.
-
-Writes data/lfp/tsc_components.npz and data/lfp/tsc_state.csv
-"""
+"""Extract theta spectral components from per-cycle maps and compare their use across states."""
 
 
 from spatial_manifolds.common.config import file_path as _configured_file

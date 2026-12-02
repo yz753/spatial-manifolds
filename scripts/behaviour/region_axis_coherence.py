@@ -1,47 +1,4 @@
-"""Each region's own anchoring axis, compared against every other region's.
-
-Every regional analysis so far scores cells against an axis built from MEC, which
-makes MEC the privileged frame: a region can only look like a follower to the
-extent it resembles entorhinal cortex, and "does visual cortex have a state of
-its own?" cannot even be asked. Here each region builds its OWN first principal
-component of its own cell x trial label matrix, and the axes are compared with
-one another. No region defines the frame.
-
-THE PROBLEM THAT MAKES A RAW AXIS-TO-AXIS CORRELATION UNINTERPRETABLE. An axis
-estimated from 20 noisy cells is itself noisy, so a low correlation between two
-regions' axes can mean either that they express different states or that one of
-them barely expresses a state at all. Those are opposite conclusions. The
-separation is standard: measure each region's SPLIT-HALF reliability -- build the
-axis twice from disjoint halves of its own cells and correlate -- and divide the
-cross-region correlation by the geometric mean of the two reliabilities
-(Spearman's correction for attenuation):
-
-    r_true(i,j) = r(i,j) / sqrt( r(i,i) * r(j,j) )
-
-r(i,i) answers "does this region have a coherent state at all?", which is worth
-reporting on its own. r_true answers "given that both regions express a state,
-is it the SAME state?" -- the question the paper actually needs, and the one a
-raw correlation cannot answer.
-
-EVERYTHING IS SIZE-MATCHED. Reliability rises with cell count, and MEC
-contributes hundreds of cells where visual cortex contributes tens, so a
-size-matched comparison is not optional: each pair is computed at
-n = min(n_i, n_j) cells per region, split into two halves of h = n // 2, and
-every axis in the comparison -- within-region and cross-region -- is built from
-exactly h cells. Averaged over N_SPLIT random splits.
-
-Cells whose labels are constant across trials (fully gated) carry no variance and
-are excluded before any count is taken; a region's count here is therefore its
-number of label-VARYING cells, not its number of cells.
-
-Disattenuated correlations can exceed 1 when reliabilities are small, which is a
-symptom of the estimate being noisy rather than of the state being more than
-identical. Raw and disattenuated values are both written out, and the figure
-plots both so the correction is visible rather than implicit.
-
-Writes data/population_state/region_axis_coherence.csv
-       fig_region_axis_coherence.pdf
-"""
+"""Compare regional anchoring axes using split-half reliability and time-shift controls."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

@@ -1,29 +1,5 @@
-"""Simulated sessions for Figure S2: how to summarise a population's labels into
-one state per trial, the fraction of cells anchored or the z-scored PC1 score.
-
-Built on the grid-cell simulation of Figure S1 (fig1_supp_classifier.py): the same
-cells, rate maps and classifier. What S1 does not have, and recorded populations
-do, is cells that do not follow the population state. Each session therefore
-mixes three groups:
-
-  followers    anchored on the trials the population is anchored (the true
-               state), so all of them move together
-  incoherent   each cell switching on its own, with the same epoch statistics
-               as the true state but independently of it and of each other
-  competing    one shared state of their own, independent of the true one: a
-               second coherent group, the case where PC1 could lock on to the
-               wrong group
-
-The true state is a two-state Markov chain over N_TRIALS trials (mean epochs of
-P_STAY lengths), starting anchored. Each cell is classified from the whole
-track, the task region and the black box exactly as Figure 2 classifies them,
-without the median filter. Outcomes are drawn from the true state on uncued
-trials (half the trials): a hit with probability HIT[1] when anchored and HIT[0]
-when not.
-
-Cells are pooled per session (N_POOL of each group) and classified once; the
-figure draws populations of different size and make-up from the pool, so the
-expensive step is not repeated. Writes data/classifier_sim/population_state_sim.npz.
+"""Simulate population labels to compare fraction-anchored and PC1 state estimates.
+Includes coherent followers, independent cells and a competing population state.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

@@ -1,18 +1,4 @@
-"""Per-session trial x position x cell maps for the manifold figure.
-
-Usage:  python manifold_build.py [worker n_workers]
-
-For every session with anchoring labels: the MEC spatial cells that define the
-population state (ENTm, open-field GC or NGS, as lick_raster_by_trial_type's
-spatial_cell_ids), and for every clipped trial their running-only rate maps on
-the 200 cm track at 2 cm, smoothed (NaN-aware, sigma 1.5 bins as the labels)
-and averaged into 4 cm bins. Alongside, per trial: the population state (PC1 of
-the labels > 0, anchoring_trials.csv), trial type, outcome, the first stop on
-the track outside the black boxes, and the spike total, so silent trials can be
-dropped downstream rather than read as states.
-
-Writes data/manifold/M{mo}D{dy}.npz
-"""
+"""Build trial-by-position firing-rate maps for grid and non-grid manifold analyses."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

@@ -1,78 +1,4 @@
-"""Is the population more anchored in the familiar context than the novel one,
-and does that change with experience?
-
-MCVR alternates two reward-zone contexts within every session: rz1, which the
-animals already know, and rz2, which is novel at first exposure. Because the two
-alternate WITHIN a session, the comparison is immune to everything that differs
-between sessions -- probe drift, cell yield, arousal, day-to-day behaviour. The
-learning prediction is specific: rz2 should start less anchored and converge on
-rz1 as it stops being novel, while rz1 stays flat.
-
-    A       one session: population state across trials, with the context blocks
-    B, C    WHERE THE ANIMAL FIRST STOPS, by block on day 1 and across days
-    D, E    STOP DISCRIMINATION: are the stops at the right zone or the wrong one?
-    F, G    PROPORTION ANCHORED, on exactly the same axes
-
-Left column is the first session block by block, right column is training days
-1-6, and all three rows share those x-axes, so the behavioural signature sits
-directly above the neural one at both timescales. Everything is restricted to
-UNCUED trials, where nothing marks the zone, so stopping in the right place
-requires knowing where it is.
-
-HIT RATE IS THE WRONG READOUT and is not shown. On cued trials the zone is
-marked, so an animal scores 0.74 on its first ever exposure to rz2 without
-knowing anything about it; and within day 1 hit rate FALLS (0.68 -> 0.51) as the
-animal disengages, moving opposite to any learning.
-
-D/E IS THE MEASURE THAT CARRIES THE CLAIM. The two zones are 30 cm apart (rz1 at
-92, rz2 at 122), so the diagnostic is whether stops land on the animal's own
-zone or on the other one: (own - other) / (own + other) over all stops within
-+- 12 cm of either, per session. On first exposure that index is far lower in
-the novel context (+0.34 vs +0.76, 5/6 sessions, p = 0.09 paired), and from day
-2 onward the gap is gone (+0.46 vs +0.51, p = 0.62). The deficit is confined to
-the first session.
-
-TWO MEASURES THAT LOOK LIKE LEARNING AND ARE NOT, both reported here so the
-reader can see why D/E is the one used:
-
-  the median first stop in the novel context moves 86 -> 113 cm across six days
-      (B/C), which looks like the animal homing in on rz2 -- but stops never
-      concentrate there: the fraction landing within 12 cm of rz2 stays flat
-      near 0.17, and about 60% land near neither zone throughout. The median
-      moves because the whole distribution shifts later, not because the animal
-      found the zone.
-  scoring perseveration as "first stop closer to the other zone" makes day 1
-      look like habit -- but in block 3 the median first stop is 42-72 cm in
-      five of six sessions, nowhere near either zone. Those are disengaged
-      early stops, and the permissive rule counts every one as perseveration.
-
-WITHIN DAY 1 THERE IS NO IMPROVEMENT (D). The novel context sits below the
-familiar one in every block, and both decline across blocks as the animal
-disengages. The novel context catches up BETWEEN session 1 and session 2, not
-inside session 1. The earlier reading of a within-day-1 gain came from the
-first-stop median, which the disengagement drives on its own.
-
-Blocks are indexed WITHIN context (novel block 1 = the animal's first ever
-exposure to rz2) because two of the six day-1 sessions open with a short
-familiar lead-in that would otherwise misalign them.
-
-Day 1 is the animal's FIRST exposure to the multi-context task: MCVR day
-numbering continues from the standard VR task, so the first day present in this
-dataset is the first encounter, and each animal contributes only 5-6 days.
-
-CONTROLS. Contexts are compared within session and paired, so session-level
-differences cannot produce the effect. Running speed DOES differ between
-contexts (36.1 vs 33.3 cm/s, p = 8e-5), and anchoring covaries with speed, so
-the comparison is run twice: on all trials, and on a speed-matched subset drawn
-within each session across deciles of trial mean running speed. The matched
-version is the one that carries the claim. Sessions contribute only
-when the population state exists (>= MIN_CELLS entorhinal cells) and both
-contexts carry >= MIN_TRIALS trials.
-
-The statistical unit is the session. Session number is the rank of the recording
-day within each mouse, so "session 1" is that animal's first MCVR day rather
-than a calendar date.
-"""
+"""Compare anchoring in familiar and novel VR contexts across recording days."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -95,10 +21,7 @@ MCVR_TABLE = _paths.DATA_ROOT / _configured_file('population_state_trial_table_m
 if not MCVR_TABLE.exists():
     execute_script(_paths.REPO_ROOT / "scripts/behaviour/build_multicontext_anchoring_labels.py")
 ALL = pd.read_csv(MCVR_TABLE)
-# Training day must be counted over EVERY MCVR session the animal ran, not only
-# the ones that yield a population state. M22's probe missed entorhinal cortex
-# entirely, so ranking after the cell filter promoted that animal's second and
-# third exposures to "day 1" -- the one index the novelty claim rests on.
+# Rank all sessions before filtering cells to preserve training-day order.
 ALL['sess_idx'] = ALL.groupby('mouse').day.rank(method='dense').astype(int)
 M = ALL[ALL.n_cells >= MIN_CELLS].copy()
 
@@ -179,12 +102,8 @@ for c, (nm, _) in CTX.items():
 rho_d, p_d = spearmanr(S.sess_idx, S.d_frac)
 print(f'  novel - familiar  vs session number: rho = {rho_d:+.3f}, p = {p_d:.3g}')
 
-# ── behaviour: where the animal first stops on uncued trials ─────────────────
-# Behaviour is taken over EVERY MCVR session; the population state only over
-# sessions with enough entorhinal cells. The two panels share an x-axis but not
-# an n, and each panel says which it is -- forcing behaviour through the cell
-# filter would throw away a third of the sessions for a measure that needs no
-# spikes at all.
+# Use all sessions for uncued stopping; the cell-count filter applies only
+# to population-state analyses, so the two panels have different cohorts.
 from spatial_manifolds.behaviour.stops import OUT as STOPS_TABLE, load_stops, RZ, ZONE_WIN
 if not os.path.exists(STOPS_TABLE):
     execute_script(_paths.REPO_ROOT / "scripts/behaviour/multicontext_stop_learning.py")

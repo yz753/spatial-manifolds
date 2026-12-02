@@ -1,39 +1,5 @@
-"""Does a region's anchoring state predict behaviour, or only map it?
-
-Reads the unfiltered labels of build_neighbour_labels.py; writes
-data/population_state/neighbour_test.csv (one row per session x region),
-neighbour_persistence.csv (state autocorrelation by lag) and
-neighbour_sessions.csv (per session and structure, the black-box and
-task-region states' correlation with the whole-track state, with the session's
-persistence and, for MEC, grid-cell count). Figure:
-fig1_supp_neighbour_test.py.
-
-Per session and region, the state on a trial is its z-scored PC1 score on the
-region's own cells x trials labels for that stretch (STATE; MIN_CELLS cells). Three measures, on uncued trials:
-
-  same-trial AUC   the trial's own state against its outcome, from whole-track
-                   labels and from each segment of build_neighbour_labels.py:
-                   pre (0-50 cm), pre2 (-30 to 50), bb (black box, -30 to 30),
-                   bb0 (0-30) and tz (the task region, 50-110 cm)
-  neighbour AUC    the state on the nearest PRECEDING cued trial (within NEAR
-                   trials) against the uncued trial's outcome, so that nothing
-                   from the uncued trial or after it enters. On cued trials the
-                   cue sets where the mouse stops, so a label that only records
-                   stopping barely varies there; a state that lasts several
-                   trials does. (Until 2026-10-31 the nearest cued trial on
-                   each side was averaged; the user asked for the past only.)
-  residual AUC     the same after regressing out of the neighbour state what the
-                   neighbours themselves did: whether they were hits, and their
-                   speed-by-position profile (the first N_PC principal
-                   components of the 10 cm binned profile, over the session's
-                   trials), so slow drift in engagement or in how the mouse
-                   runs cannot carry it
-  beyond MEC       for the other regions, the residual AUC with the MEC state on
-                   the same neighbours also regressed out
-
-Each is scored against its own null: the predictor circularly shifted against
-the outcomes (N_SHIFT shifts of at least SHIFT_MIN uncued trials), excess =
-AUC - mean null AUC. Signed against signed: both sides are AUCs.
+"""Test how regional anchoring states predict trial outcomes and persist across trials.
+Reads the unfiltered labels produced by build_neighbour_labels.py.
 """
 
 

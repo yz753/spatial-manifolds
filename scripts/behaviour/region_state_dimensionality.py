@@ -1,70 +1,5 @@
-"""Is the anchoring state ONE state, and how well does PC1 capture it?
-
-Figure 7 shows that each region has a coherent axis and that the axes agree. It
-does not show that a SINGLE axis is an adequate description of a region's label
-matrix. PC1 is by construction the largest component of whatever is there; that
-it exists says nothing about whether the rest is noise or a second state.
-
-WHY THE OBVIOUS MEASURE DOES NOT WORK. The natural statistic is the fraction of
-variance PC1 explains, and it is uninterpretable across regions here. Variance
-explained by the top component of an n x T matrix rises as n falls -- with few
-cells the leading eigenvalue absorbs a larger share of the total by chance
-alone -- and MEC contributes hundreds of label-varying cells where visual cortex
-contributes tens and cerebellum fewer still. A plot of in-sample PC1 variance
-explained by region would mostly be a plot of how many cells each region
-contributed, running in the direction that makes the WORST-sampled region look
-the most one-dimensional.
-
-THE FIX IS TO SCORE OUT OF SAMPLE. Build the axis from one half of a region's
-cells and measure how much variance it explains in the OTHER half:
-
-    VE_oos(u) = || B_centred . u ||^2 / || B_centred ||_F^2
-
-for a unit-norm trial-space direction u estimated from A. A direction fitted to
-noise in A explains nothing in B, so this cannot be inflated by small n the way
-in-sample variance explained is. It still IMPROVES with n, because the axis is
-better estimated, but it improves toward the truth rather than away from it, and
-its chance level does not move with n at all.
-
-TWO PANELS, ANSWERING TWO DIFFERENT QUESTIONS.
-
-A  NEURON-DROPPING CURVE. VE_oos of PC1 against the number of cells used to
-   build the axis, per region, with the shuffle null. This does not hide the
-   cell-count dependence behind a single matched number -- it shows it, so that
-   any two regions can be compared at a common n and so that a region which has
-   not yet plateaued is visible as one that has not yet plateaued.
-
-B  IS IT ONE STATE OR SEVERAL? VE_oos by component index at matched n. PC1, PC2,
-   PC3 ... are orthogonal by construction, so if the population carried two
-   independent states both would generalise out of sample. If only the first
-   clears the null, a single axis is an adequate description and "the population
-   anchoring state" is a well-posed object. This is the panel that licenses the
-   phrase, and it is a stronger test than any amount of in-sample variance.
-
-THE NULL preserves each cell's anchored fraction AND its temporal
-autocorrelation by circularly shifting its label sequence, destroying only the
-alignment BETWEEN cells. That matters: anchoring comes in long blocks, so an
-i.i.d. shuffle would be far too easy a null -- it would destroy the block
-structure that gives a single cell's labels their low-dimensional character and
-would overstate how much of the real VE_oos reflects cross-cell agreement.
-Because the null is computed at the same n, from the same cells, with the same
-marginals, the cell-count bias cancels in the difference.
-
-WHAT A SECOND MAP WOULD LOOK LIKE (added 2026-11-01). A population could hold
-more than one stable map, each expressed by a subset of cells and switching on
-its own schedule (Low et al., 2021); with enough cells that would appear as a
-second component that generalises out of sample. Panels A, B and E simulate it:
-cells that follow their population's block-structured state on a fraction
-SIM_FOLLOW of trials and otherwise run their own blocky labels, SIM_FOLLOW set
-so a one-state simulation matches MEC's PC1 excess at MATCH_N cells per half
-(0.034 against 0.035). Two populations, 50/50 or 75/25, each with its own
-independent state, put a clear PC2 above its null, and it grows with the cells
-used; MEC's PC2 stays at the null at every n. The simulations go through the
-same out-of-sample code and the same circular-shift null as the data.
-
-Writes data/population_state/region_state_dimensionality.csv
-       data/population_state/region_state_dimensionality_sim.csv
-       fig6_supp_dimensionality.pdf
+"""Estimate regional anchoring-state dimensionality using held-out cells and shift nulls.
+Includes cell-count matching and simulated competing states.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -113,10 +48,8 @@ SCENARIOS = [('one state', (1.0,), '0.1'), ('two states, 50/50', (.5, .5), '0.45
 NGRID = [4, 6, 8, 12, 16, 24, 32, 48, 64]
 N_REP = 60            # resamples per (session, region, n)
 N_COMP = 5            # components scored out of sample
-# Panel A only: an illustration, not a calibrated simulation. Each cell follows
-# its population's gate on SIM_SHOW_FOLLOW of trials, so the two gates are
-# visible, and the session is chosen (seed) so the two gates mostly disagree
-# (state r = -0.37); B and E use the calibrated SIM_FOLLOW.
+# Panel A is illustrative: its seed selects mostly disagreeing gates.
+# Panels B and E use the calibrated SIM_FOLLOW instead.
 SIM_SHOW_FOLLOW, SIM_SHOW_SEED = .9, 25
 MATCH_N = 8           # cells per half for the by-component panel
 MIN_TRIALS = 20
@@ -215,12 +148,7 @@ def run_session(mo, dy, C, rng):
                                  n_trials=L.shape[1],
                                  ve=np.nanmean(obs[:, comp]),
                                  ve_null=np.nanmean(nul[:, comp]),
-                                 # Upper tail of this session's OWN null, so a
-                                 # component can be called present or absent per
-                                 # session rather than only on a group mean.
-                                 # Used by session_dimensionality(), which is
-                                 # reported to stdout but deliberately not
-                                 # plotted -- see its docstring.
+                                 # Session-specific null for dimensionality reporting.
                                  ve_null_p95=np.nanpercentile(nul[:, comp], 95),
                                  ve_sd=np.nanstd(obs[:, comp])))
     return rows
@@ -374,11 +302,7 @@ def make_figure(D, S):
         if d.empty:
             continue
         g = d.groupby('n').ve.agg(['mean', 'sem', 'count'])
-        # Points resting on very few sessions are drawn dashed and labelled
-        # rather than silently included: the subicular and cerebellar curves run
-        # out of sessions long before MEC does, and a solid line at n = 24 built
-        # from 3 sessions would read as the same kind of evidence as a solid
-        # line at n = 24 built from 53.
+        # Draw and label sparsely sampled points with dashed lines.
         solid = g[g['count'] >= MIN_SESS]
         faint = g[(g['count'] >= MIN_SESS_FAINT) & (g['count'] < MIN_SESS)]
         if solid.empty and faint.empty:
@@ -398,12 +322,8 @@ def make_figure(D, S):
     gn = P1.groupby('n').ve_null.mean()
     ax.plot(gn.index, gn.values, color='0.45', lw=1.0, ls='--',
             label='circular-shift null')
-    # Scale to the well-sampled points. The subicular curve has one 3-session
-    # point at n = 24 sitting three times above everything else; left in the
-    # limits it compresses every solid curve into the lower third of the panel
-    # to show one value that is labelled as unreliable anyway. It is clipped
-    # rather than deleted -- the CSV keeps it and the faint tier still draws any
-    # sparse point that falls inside the range.
+    # Set axis limits from well-sampled points; sparse outliers may be clipped
+    # in the plot but remain in the CSV.
     _solid = P1.groupby(['region', 'n']).ve.agg(['mean', 'count'])
     _solid = _solid[_solid['count'] >= MIN_SESS]['mean']
     ax.set_ylim(0, float(_solid.max()) * 1.18)
@@ -445,9 +365,7 @@ def make_figure(D, S):
     ax.set_ylabel('out-of-sample VE\nover null', fontsize=7.5)
     _r = (D[(D.n == MATCH_N) & (D.comp == 1)].excess.mean() /
           D[(D.n == MATCH_N) & (D.comp == 2)].excess.mean())
-    # Not "only PC1 generalises": PC2 does clear its null (p = 4e-4). It is the
-    # RATIO that carries the claim -- PC1 is ~50x larger -- so the title states
-    # the ratio rather than a cleaner dichotomy than the data support.
+    # Report the PC1/PC2 ratio without implying that PC2 fails its null.
     ax.set_title(f'one dominant axis:\nPC1 is {_r:.0f}$\\times$ PC2', fontsize=8)
     if dropped:
         ax.text(.5, -.42, ', '.join(RNAME[r] for r in dropped) +

@@ -1,29 +1,6 @@
-"""Gamma-event cue and reward-zone models; reconstructed and awaiting validation.
-
-New analysis explicitly authorised during the refactor, not recovered original
-fitting code. The measurements come from the original gamma_events.py.
-
-For EACH band, use one complete-case trial cohort for three ML fits:
-  events/theta cycle ~ uncued + anchored
-  events/theta cycle ~ uncued + anchored + speed + theta_hz
-  events/theta cycle ~ uncued + anchored + speed + theta_hz + band_amplitude
-All models have a session random intercept, with session identified by mouse/day.
-
-Position rows are session x 5 cm bin x cue x state. Fit separately for each band:
-  events/s ~ reward_zone * (uncued + anchored) + speed + band_amplitude
-Reward zone here is 80-110 cm, matching the reported event analysis. Cued,
-non-anchored, outside-zone is the reference. The reward_zone coefficient is
-therefore the zone contrast in that reference condition, not an overall mean.
-Also fit the additive model to report a common adjusted zone contrast.
-
-Position-model rows have equal weight: statsmodels MixedLM does not support
-exposure weights. Event rates already divide counts by occupancy; unequal
-precision and spatial/trial autocorrelation remain validation considerations.
-Descriptive position profiles use occupancy weights within session, then give
-each session equal weight. No mouse random effect or random slope is added.
-The producer's 'power' columns are mean z-scored Hilbert amplitudes, not squared
-amplitudes or spectral power. No event detector, cohort threshold or source
-measurement is changed here. Models do not establish causation or equivalence.
+"""Fit reconstructed gamma-event cue/state and reward-zone mixed models.
+New fitting code, not recovered from the original repo; specifications and results need validation.
+Uses session random intercepts; position rows have equal weight and correlated errors need review.
 """
 
 from pathlib import Path

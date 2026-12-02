@@ -1,43 +1,5 @@
-"""Does MEC speed coding change between anchoring states? One model per cell.
-
-Replaces the per-state OLS slopes of speed_tuning.py as the test behind Figure
-S17 and the Results (2026-11-01). Those slopes had three weaknesses: speed on
-the virtual track is stereotyped along it, so a slope on speed partly measures
-the cell's position tuning; slope and gain were taken separately per state and
-then compared, so the state's effect on overall rate and on speed sensitivity
-were not separated in one fit; and panels rested on different session sets.
-
-MODEL, per cell, on running bins (>= RUN cm/s) inside the two states' common
-5-95% speed support:
-
-    log E[count] = state-specific position map + b_speed * speed
-                   + b_int * speed * anchored
-
-The position map is a cyclic Fourier basis (N_HARM harmonics) fitted SEPARATELY
-in each state, with its own intercept, because non-anchored trials re-draw the
-map: a shared map would leave spatial firing for speed to explain. Speed is in
-units of 10 cm/s, centred on the common support. In a log-link model the speed
-coefficient is a GAIN -- the proportional change in rate per 10 cm/s -- so a
-cell that only fires less in one state changes its state intercept, not b_speed.
-b_int is the change in that gain when anchored, with position held. The same
-model without the position terms is also fitted, to show what position does.
-
-With the position maps in the model, b_speed is the gain on UNEXPECTED speed:
-the model is unchanged if speed is replaced by its residual on the position
-basis (fitted within each state), so the coefficient is estimated from
-departures from the expected speed profile, which neither the position maps nor
-the state's stereotyped running can stand in for (fitted both ways, 2026-11-01:
-identical). Speed and position are collinear on the track, more so when
-anchored, which widens this estimate's interval but does not bias it.
-
-POPULATION DECODING of UNEXPECTED speed: within each state, speed and every
-cell's rate have their position-predicted part removed (least squares on the
-same basis, cross-validated), and ridge regression decodes the speed residual
-from the rate residuals, on bins matched between states for count and speed
-decile. Position cannot help either state here.
-
-Writes data/lfp/speed_state_glm_cells.csv, speed_state_glm_sessions.csv
-Usage:  python speed_state_glm.py
+"""Fit per-cell Poisson models of speed, position and anchoring state, including speed-state
+interactions, and compare population speed decoding across states.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

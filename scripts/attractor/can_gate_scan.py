@@ -1,19 +1,4 @@
-"""A parameter scan over the gated-attractor model, scored against the data.
-
-Figure S13J puts the model's band changes beside the measured ones in the same
-units and the comparison is unflattering: the model gets the sign of both
-gamma changes and overshoots them by about an order of magnitude, and theta
-moves the wrong way. This asks whether that is a property of the mechanism or
-of the particular parameters it was first written with.
-
-WHAT IS SCORED. The three band changes against their measured values, with the
-anchoring result and the direction of theta-fast coupling as constraints
-rather than terms: a setting that matched the band changes by abolishing the
-attractor would not be an improvement. Runs are shortened for the sweep and
-the winner is re-run at full length.
-
-Writes can_gate_scan.csv
-"""
+"""Scan gated-attractor parameters and compare spectral changes with recorded targets."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

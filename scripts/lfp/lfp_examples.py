@@ -1,30 +1,4 @@
-"""Example sessions: the population anchoring state and theta, on one trial axis.
-
-Five sessions rather than one, because a single example cannot show whether the
-effect is typical or whether the example was chosen well. They span the range
-deliberately:
-
-  M25 D23   the reference example -- best-balanced states of any session
-            (49.3% anchored), median cell-following (0.269), theta -10.6%
-  M27 D23   nearly as balanced (48.9%) with a MODEST effect, -3.7%, over 393
-            trials: what a typical session looks like
-  M26 D18   the largest theta effect in the dataset, -19.6%, but the most
-            extreme session on the cell side too (70% of cells lock to PC1
-            against a median of 27%), so it overstates everything
-  M21 D22   carries the scatter panel of fig6_speed_theta_coupling, so the two
-            figures can be read against each other; effect -3.7%
-  M20 D14   the largest cell count (274), effect -7.3%
-
-Sessions were required to have >= 30 trials per state, a theta amplitude
-difference at p < 0.01, and > 60 cells; within that set they were chosen to
-span balance and effect size rather than to maximise either.
-
-Panels share one trial axis so the question "do they move together?" can be read
-directly rather than inferred from a correlation. Mean running speed is shown on
-the same axis because theta amplitude tracks speed closely -- with speed plotted
-alongside, a reader can see whether a theta step coincides with a speed step or
-is independent of it, rather than having to trust the matching.
-"""
+"""Plot example-session theta measurements alongside population anchoring states."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -83,11 +57,8 @@ def make(MO, DY):
     print(f'  {L.shape[0]} MEC cells, PC1 {100*sv[0]**2/np.sum(sv**2):.0f}% of label variance')
 
     state = median_filter((frac > 0.5).astype(float), size=9, mode='nearest') > 0.5
-    # Boundaries are drawn only around runs of at least MINRUN trials. Sessions
-    # such as M27 D23 flicker between states for a few trials at a time, and a
-    # dashed line at every one of those turns the panel into a picket fence
-    # while telling the reader nothing. The raster and PC1 still show every
-    # trial, so nothing is hidden by this -- it only thins the annotation.
+    # Draw boundaries only for runs of at least MINRUN trials; the raster and
+    # PC1 still include every trial.
     MINRUN = 8
     disp = state.copy()
     while True:                      # absorb short runs into the run before them

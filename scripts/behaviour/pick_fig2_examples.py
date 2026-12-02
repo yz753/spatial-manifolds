@@ -1,24 +1,4 @@
-"""Candidate example sessions for Figure 2D-F, drawn side by side to choose from.
-
-D-F must be representative, since the structures differ only in distribution,
-but the session nearest the median alone can be one that shows nothing. So
-sessions are first required to display the state, then ranked by how typical
-their black-box result is:
-
-  eligible   at least MIN_CELLS cells of the structure with labels; at least
-             MIN_LABELLED of them labelled on 90% of trials; a whole-track state
-             that switches, both states on at least MIN_STATE of trials, in
-             blocks (lag-1 autocorrelation of the state, ac_full, at least the
-             structure's median); and no dorsal-island units (they are excluded
-             upstream, so this is a check)
-  ranked by  distance from the structure's median, over all its tested sessions,
-             on the black-box state's correlation with the whole-track state
-             (r_bb) and the black-box AUC for the trial's own outcome over its
-             null (same_bb - same_bb_null), each as a percentile
-
-Writes pick_fig2_examples.pdf (the top N_SHOW of each structure, one page per
-structure, each drawn as Figure 2D-F would draw it) and prints the ranking.
-"""
+"""Rank and plot candidate example sessions by how representative their anchoring results are."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

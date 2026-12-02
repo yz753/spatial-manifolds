@@ -1,48 +1,5 @@
-"""Countable gamma events per theta cycle, against computational demand.
-
-THE HYPOTHESIS being operationalised. Gamma cycles nested in theta act as
-discrete computational slots, and what should scale with demand is the NUMBER OF
-RELIABLY DISTINGUISHABLE GAMMA EVENTS rather than gamma power.
-
-WHAT IS AND IS NOT AN EMPIRICAL CLAIM HERE. "Slow gamma gives ~5 slots per theta
-cycle and fast gamma ~10" is arithmetic, not a finding: 40/8 = 5 and 80/8 = 10 by
-definition, and measuring it would only re-measure the two frequencies. The
-hypothesis only becomes testable once "slot" means a DETECTED EVENT -- a burst of
-gamma that actually occurred -- because the number of events can then be fewer
-than the number of available cycles, and can vary while frequency does not. That
-is the quantity computed here.
-
-    gamma cycles available per theta cycle   = f_gamma / f_theta   (arithmetic)
-    gamma EVENTS detected per theta cycle    = what this measures   (empirical)
-    occupancy = events / available cycles                           (0 to 1)
-
-THE DEMAND CONTRAST THE TASK ALREADY PROVIDES. Uncued (non-beaconed) trials can
-only be solved by path integration; cued trials offer a visible landmark. That is
-a within-session, randomly interleaved manipulation of exactly the demand the
-hypothesis is about, on ~15,000 trials. If gamma events index computational
-slots engaged for path integration, uncued trials should recruit more of them.
-
-THE CONTROL THAT DECIDES WHETHER THIS IS NEW. Event count and band power are
-strongly correlated -- more power crosses a threshold more often -- so an event
-effect that disappears once power is partialled out is a power effect wearing a
-different name. Both are therefore recorded per trial, and the event analysis is
-reported both raw and with power regressed out.
-
-Detection: envelope z-scored within session over running samples; an event is a
-supra-threshold excursion lasting at least one gamma cycle; events are assigned
-to the theta cycle containing their peak.
-
-WHERE ON THE TRACK. Gamma is also binned by position, because the track is not
-homogeneous: the reward zone sits mid-track, and every trial begins with a
-teleport that resets position without self-motion. If gamma events index
-computational slots for position updating, they have no reason to be uniform
-along the track -- and if they peak at the reward zone or at the start, that
-locates the computation rather than merely counting it.
-
-Usage:  python gamma_events.py [worker n_workers]
-Writes  data/lfp/gamma_events.csv      one row per trial
-        data/lfp/gamma_by_position.csv one row per session x position bin x
-                                       trial type x state
+"""Detect gamma events and summarise event counts, amplitudes and theta-cycle rates.
+Write trial-level and position-binned tables for downstream statistics.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -175,13 +132,8 @@ def run_session(mo, dy):
             rec[f'{nm}_pow'] = float(env[nm][m].mean())      # z envelope, the control
         rows.append(rec)
 
-    # ---- the same quantities, binned by position along the track -------------
-    # Lookups are done through ARRAYS indexed by trial number, not through dict
-    # comprehensions over the ~1.8 M samples. The comprehension version ran eight
-    # times per session and dominated the runtime; it was also silently wrong,
-    # because `state[...] is a_` compares a numpy.bool_ against a Python bool
-    # with identity and is therefore always False, so every position bin came
-    # back empty.
+    # Bin the same quantities by position. Use trial-indexed arrays for speed
+    # and boolean value comparisons rather than NumPy/Python bool identity.
     edges = np.arange(0, TL + POS_BIN, POS_BIN)
     pb = np.clip(np.digitize(pos, edges) - 1, 0, len(edges) - 2)
     tn_s = np.asarray(tn.values)[np.searchsorted(np.asarray(tn.index), t)

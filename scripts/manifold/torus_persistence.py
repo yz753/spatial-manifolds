@@ -1,47 +1,4 @@
-"""Does the grid population stay on its attractor manifold during NON-ANCHORED
-trials, or does the code simply fall apart?
-
-This is the test the whole two-loop account turns on. Trial maps already show
-that on non-anchored trials there is no coherent field at any offset, no
-alignment between neighbouring trials, and no gradient along the track
-(drift_vs_remap.py). Two very different things produce that and trial maps
-cannot separate them:
-
-    WANDERING BUMP   the attractor is intact and still holds a localised
-                     population state, but its phase moves within a traversal,
-                     so averaging over the trial smears the map. Position
-                     information is lost; attractor structure is not.
-
-    CODE COLLAPSE    the population no longer holds a bump at all. There is no
-                     attractor state to be decoupled from position.
-
-The first keeps a continuous-attractor account alive. The second kills it.
-
-HOW THE TWO ARE SEPARATED. Population vectors are binned in TIME, not position,
-so a moving bump is not averaged away. A dictionary of population states is
-built from ANCHORED trials indexed by track position -- this is the repertoire
-of states the attractor is known to support. Every held-out time bin is then
-matched against that dictionary:
-
-    q        how well the best-matching template fits -- is the population in
-             SOME attractor state, whether or not it is the right one
-    error    distance from the matched position to the true position -- is that
-             state the correct one
-    step     how far the matched position moves between consecutive bins -- does
-             it evolve continuously, as a bump must, or jump at random
-
-A wandering bump gives HIGH q, HIGH error, SMALL steps. A collapse gives LOW q,
-high error, and steps at chance. These are opposite predictions on q and step,
-which is what makes the test decisive rather than suggestive.
-
-CONTROLS. Templates come from one half of the anchored trials and are never
-evaluated on the trials that built them. The null shuffles cell identity within
-each time bin, destroying population structure while preserving every cell's own
-firing statistics, so q is judged against what this many cells at these rates
-would give by chance.
-
-Writes data/population_state/torus_persistence.csv
-"""
+"""Compare time-binned grid activity with held-out anchored-state templates and cell-shuffle nulls."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -163,10 +120,8 @@ def session(mo, dy, rng):
         # null: shuffle cell identity within each bin
         Vs = np.array([rng.permutation(v) for v in V])
         Cs = Vs @ Tn.T
-        # does the decoded state still advance WITH the animal? Signed decoded
-        # displacement against the animal's own displacement over the same bin.
-        # Path integration intact -> these track each other even when the phase
-        # itself is wrong; a bump driven by something other than velocity -> not.
+        # Compare signed decoded displacement with the animal's displacement
+        # to test velocity tracking even when absolute phase is offset.
         d_dec = ((dec[1:][adj] - dec[:-1][adj] + NPOS // 2) % NPOS
                  - NPOS // 2) * (TL / NPOS)
         tr_all = trav[m]

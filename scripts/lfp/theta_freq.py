@@ -1,24 +1,4 @@
-"""Does theta shift in FREQUENCY, or weaken in amplitude, during anchoring?
-
-Band power in a fixed 6-10 Hz window falls if the rhythm weakens OR if it moves
-out of the window. These are different claims about the circuit, and the data
-separate them: the file carries theta PHASE alongside the LFP, so instantaneous
-frequency is the phase derivative -- no fitting, no windowing.
-
-Three measures per trial, from MEC channel groups, running samples only:
-  peak_hz   frequency of the spectral peak in 4-15 Hz (from the LFP)
-  inst_hz   median instantaneous frequency from the unwrapped phase derivative
-  amp       theta amplitude, as the RMS of the 6-10 Hz filtered LFP -- an
-            amplitude that does NOT depend on where in the band the peak sits,
-            unlike band power
-
-If theta merely shifts, peak_hz and inst_hz move while amp holds. If it weakens,
-amp falls while the frequencies hold. Both can happen.
-
-Speed matching is carried over from the power analysis: anchored and
-non-anchored trials differ by 4.7 cm/s, and theta frequency is even more
-speed-dependent than theta power.
-"""
+"""Extract per-trial theta amplitude and instantaneous frequency with anchoring labels."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -50,11 +30,7 @@ def run_session(mo, dy, rng):
     bp_, cp = vr_paths(mo, dy)
     beh = nap.load_file(bp_); clusters = nap.load_file(cp)
     trials, orig = clip_trials(beh['trials'].as_dataframe(), clusters)
-    # Canonical labels, not the eye table. The eye table was only ever the state
-    # source because it happened to carry frac_anch; reading the population-state
-    # build instead means the LFP analyses use the same labels as every figure,
-    # covers the 62 sessions with entorhinal cells rather than the 58 with eye
-    # tracking, and does not silently go stale when the classifier changes.
+    # Use current population-state labels independently of eye-data availability.
     T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('population_state_anchoring_trials_csv_2'))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):
@@ -72,10 +48,8 @@ def run_session(mo, dy, rng):
     spd = np.asarray(S.values)[np.searchsorted(np.asarray(S.index), t).clip(0, len(S) - 1)]
     run = spd >= 3.0
 
-    # Instantaneous frequency from the phase derivative. np.unwrap is NOT used:
-    # it propagates NaN forward, so one gap in the phase array turns everything
-    # after it into NaN -- which is exactly what happened first time round. The
-    # wrapped per-sample difference is local, so a gap costs only that sample.
+    # Use local wrapped phase differences for instantaneous frequency;
+    # np.unwrap would propagate NaNs beyond a gap.
     d = np.diff(PH, axis=0)
     d = (d + np.pi) % (2 * np.pi) - np.pi            # to [-pi, pi]
     inst = d * FS / (2 * np.pi)
@@ -103,10 +77,7 @@ def run_session(mo, dy, rng):
     if not len(R):
         return None
     R['z_amp'] = (R.amp - R.amp.mean()) / R.amp.std()
-    # A session with only one state has nothing to match, but its per-trial
-    # theta is still worth keeping -- it is the single-state sessions that make
-    # the population-level comparison interpretable, and they are useful as
-    # controls. Mark them unmatched rather than dropping the session.
+    # Retain single-state sessions as unmatched rather than dropping their trial data.
     km = speed_matched(R.speed.values, R.anch.values, rng)
     R['speed_matched'] = False
     if len(km):

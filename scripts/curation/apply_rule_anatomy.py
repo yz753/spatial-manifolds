@@ -1,35 +1,5 @@
-"""Relabel brain regions with the physiological anatomy of Figure S15.
-
-Every cluster with coordinates in a mouse whose shanks have landmarks
-(anatomy_rules.py: rule_shanks.csv, the mean of each shank's single-shank
-sessions) is placed by its dorsoventral coordinate on its shank (nearest shank
-mediolateral position):
-
-  above the boundary           visual cortex
-  boundary to exit (+30 um)    MEC / parasubiculum
-  below the exit               cerebellum ('CB')
-
-The LFP boundary is then corrected by cell type, since grid cells are expected
-in MEC: on each shank (pooling every session), the boundary is raised to the
-most dorsal grid cell of the run that continues up from MEC across it, the run
-ending at the first gap between grid cells of more than GRID_GAP_UM. The
-boundary only moves dorsally, and by at most GRID_MAX_UM (the disagreement
-between repeat recordings of one shank, Figure S15), so grid cells further into
-visual cortex, beyond a gap, keep their visual label. The LFP and corrected
-boundaries are written to rule_shanks_cells.csv.
-
-Where this agrees with the atlas structure (VIS*; ENTm*, ENTl*, PAR*, PRE*,
-POST*) the atlas label, with its layer, is kept. Where it does not, the cluster
-takes the atlas label of the nearest cluster (in depth, same session and shank)
-that the atlas places in the structure the rule assigns, so layer information
-survives; failing that 'VISp' or 'ENTm'. Clusters above the most dorsal curated
-cell keep their atlas label.
-
-The atlas label is kept in brain_region_atlas, and the original file is backed
-up to cell_classifications_v2_atlas.csv whenever the table arrives without it.
-Running again re-derives from that backup, never from a relabelled file.
-
-Writes data/cell_classifications_v2.csv (brain_region relabelled)
+"""Relabel cell regions using physiological shank boundaries and grid-cell constraints.
+Each run starts from the preserved atlas classifications.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

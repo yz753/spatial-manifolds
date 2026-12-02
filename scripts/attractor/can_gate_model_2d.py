@@ -1,31 +1,4 @@
-"""The gated attractor again, but as a two-dimensional grid network.
-
-WHY. The model in can_gate_model.py is a ring: one module's phase along the
-track. That is enough for the spectra, but it assumes the thing a grid model
-should produce. This builds the same circuit on a two-dimensional sheet whose
-units are genuine grid cells -- hexagonal firing in an open arena -- and then
-drives it along a straight line through that arena, teleporting back to the
-start at the end of each lap, which is what a virtual linear track is.
-
-WHY THE TELEPORT MATTERS. At the teleport the animal's position jumps back to
-the start; its path integrator does not. The bump therefore arrives at the
-start of lap n+1 carrying a whole lap of accumulated translation, and
-something has to put it back. That something is the landmark correction, and
-the gate decides whether it is applied. So on this track the gate is not an
-abstraction: with it open the phase is reset every lap and fields recur in the
-same places, with it shut the phase accumulates and the fields walk.
-
-THE SHEET. Units tile the torus of two grid phases (theta1, theta2). Physical
-displacement enters as d(theta_a) = k_a . dx with k1 and k2 sixty degrees
-apart and |k| = 4 pi / (sqrt 3 lambda), which is what makes the spatial
-pattern hexagonal rather than square. The recurrent kernel is symmetric in all
-three lattice axes, cos a + cos b + cos(a+b), so the bump is hexagonal on the
-sheet too. Everything else -- slow synaptic variable holding the bump, delayed
-global inhibition setting each gamma band, theta-gated error sheet, zero-mean
-gated correction -- is carried over unchanged from the ring.
-
-Writes can_gate_model_2d.npz
-"""
+"""Simulate a two-dimensional grid attractor with gated landmark correction in open field and VR."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -68,11 +41,7 @@ if __name__ == '__main__':
 
     PSW = CGM.population_state(R)
     _n = PSW['labels'].shape[1]
-    # the blocks are NBLOCK laps each BY CONSTRUCTION; thirds of the
-    # recorded lap count are not the same thing, because the number of
-    # laps actually run depends on the speed profile and falls short of
-    # NLAP. Taking thirds put the boundary nine laps early and made the
-    # state look as though it persisted after the gate shut.
+    # Gate blocks span NBLOCK laps; actual lap counts may fall short of NLAP.
     _edge = [min(NBLOCK, _n), min(2 * NBLOCK, _n)]
     _open = np.zeros(_n, bool); _open[_edge[0]:_edge[1]] = True
     _use = ~np.isnan(PSW['labels']).all(1)

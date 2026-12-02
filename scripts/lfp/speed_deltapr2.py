@@ -1,47 +1,5 @@
-"""Speed coding beyond position, by anchoring state, via delta pR2.
-
-Raw speed tuning is preserved when the population is anchored and population
-speed decoding is slightly BETTER, which contradicts the velocity-gain account.
-But both measures can be satisfied without any speed coding at all: anchored
-trials have more reliable position coding and a stereotyped speed profile along
-the track, so position can stand in for speed. The question that matters is
-what speed explains BEYOND position, which is what the delta pR2 architecture
-used for the cross-region models answers.
-
-Per cell and per state, three Poisson xgboost models on 250 ms bins:
-
-    pR2(position)        position alone
-    pR2(speed)           speed alone
-    pR2(position+speed)  both
-
-Position enters as sin and cos of 2*pi*p/L rather than as centimetres. The
-track is a ring -- 0 and 200 cm are the same place -- and a tree split cannot
-wrap, so a linear position column represents a field spanning the reward zone
-as two unrelated regions at opposite ends of the feature. The two-column
-encoding costs a little resolution mid-track (isolating a field needs splits on
-both columns) but represents the topology correctly.
-
-    dpR2(speed | position)  = pR2(pos+speed) - pR2(pos)    <- the test
-    dpR2(position | speed)  = pR2(pos+speed) - pR2(speed)  <- positive control
-
-The positive control matters: anchoring is DEFINED by position coding becoming
-reliable, so dpR2(position | speed) must rise when anchored. If it does not,
-the pipeline is not detecting the state difference at all and the speed result
-is uninterpretable.
-
-Model and scoring are taken from the existing pipeline rather than reinvented:
-src/spatial_manifolds/glms/metrics.py, 'count:poisson', 200 rounds, and
-poisson_pseudoR2 normalised by the saturated likelihood.
-
-MATCHING. The states are equalised before fitting: bins are matched across
-speed deciles and then subsampled to equal count, so neither state gets more
-training data or a wider speed range. Matching destroys temporal contiguity, so
-folds are shuffled rather than blocked; both states receive identical treatment,
-so the comparison stands even though the absolute pR2 values are optimistic
-under shuffled folds.
-
-Speed cells are capped at CAP per session, sampled at random from the
-positively speed-modulated set, to keep the run within a couple of hours.
+"""Use cross-validated XGBoost models to measure speed prediction gains beyond position.
+Behavioural speed-position redundancy limits interpretation of these gains.
 """
 
 

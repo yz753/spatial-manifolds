@@ -1,34 +1,5 @@
-"""LFP band power by anchoring state, across every qualifying session.
-
-Raw LFP is in clark2025_lfp; clark2025 itself carries only theta PHASE, from
-which power cannot be computed.
-
-DESIGN
-
-Depth is kept, not averaged: theta amplitude varies steeply through the
-entorhinal layers, so collapsing the MEC groups blurs the structure worth
-seeing. Power is computed per channel group and carries its layer, its
-dorsoventral position, and its MEDIOLATERAL position -- the last because the
-paper's central axis is mediolateral, and the cell-level analyses already show
-medial MEC carrying more of the anchoring signal than lateral. coord_SCs_x is
-stored negative, so ML is its magnitude, split at 3400 um to match the cell
-analyses.
-
-BOTH absolute and relative power are recorded. Relative power (band / 1-200 Hz
-total) is comparable across sessions, since absolute microvolts depend on
-electrode impedance and reference -- but it is COMPOSITIONAL: the bands sum to
-one, so theta falling mechanically pushes the others up, and four "effects" can
-be one. Absolute power breaks that coupling and is reported alongside, z-scored
-within session so it can still be pooled.
-
-SPEED MATCHING is the control that matters. Theta power scales steeply with
-running speed, and the two anchoring states differ slightly in speed (35.0 vs
-34.2 cm/s across the dataset). Without matching, a speed effect would arrive
-wearing an anchoring label. Trials are matched by subsampling within speed
-deciles so the two states have the same speed distribution, and every statistic
-is computed before and after.
-
-The trial is the independent unit throughout.
+"""Calculate LFP band power by depth and anchoring state across sessions.
+Requires LFP signals; theta-phase files alone cannot provide power.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -69,10 +40,7 @@ def run_session(mo, dy, rng):
     bp, cp = vr_paths(mo, dy)
     beh = nap.load_file(bp); clusters = nap.load_file(cp)
     trials, orig = clip_trials(beh['trials'].as_dataframe(), clusters)
-    # Canonical labels from the population-state build, not the eye table. The
-    # eye table was only ever the state source because it happened to carry
-    # frac_anch; this keeps the LFP analyses on the same labels as every figure
-    # and stops them going stale unnoticed when the classifier changes.
+    # Use current population-state labels independently of eye-data availability.
     T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('population_state_anchoring_trials_csv_2'))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):

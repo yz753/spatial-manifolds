@@ -1,23 +1,4 @@
-"""LFP depth profiles across the visual cortex - MEC boundary.
-
-For a session, every LFP channel (each the mean of 8 neighbouring contacts,
-~60 um) is placed at its contacts' mean dorsoventral depth and majority atlas
-region (anatomy_M*_D*.csv). Over running samples only (>= 3 cm/s), per channel:
-
-  power     Welch spectrum (2 s windows) relative to 1-200 Hz total, in
-            delta 1-4, theta 6-10, slow gamma 30-50, fast gamma 60-100 Hz and
-            a high band 200-400 Hz (spiking leaks into it: a multi-unit proxy)
-  coh       theta-band (6-10 Hz) magnitude-squared coherence with a reference
-            channel in MEC (the MEC channel with most theta power)
-  phase     theta phase lag to that reference (circular mean of the
-            Hilbert-phase difference on 6-10 Hz filtered signals)
-
-Each profile is fitted with one step (two-segment least squares, each segment
->= 3 channels) and the step depth compared with the atlas VIS-MEC border
-(midway between the deepest VIS and shallowest MEC channel).
-
-Writes data/lfp/boundary/M{mo}D{dy}.npz
-"""
+"""Build depth-resolved LFP spectral profiles across the visual cortex-MEC boundary."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

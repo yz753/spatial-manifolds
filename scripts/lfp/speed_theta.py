@@ -1,28 +1,4 @@
-"""Does the speed-theta relationship break down between anchoring states?
-
-Theta amplitude and frequency both track running speed, so a state difference in
-theta could be nothing more than a state difference in speed. Two separable
-questions:
-
-  1. OFFSET  -- at matched speed, is theta smaller when the population is
-     anchored? (the intercept / main effect of state)
-  2. GAIN    -- is theta's *sensitivity* to speed different between states, i.e.
-     does the coupling itself break down? (the speed x state interaction)
-
-Per session: Pearson r of speed against theta within each state, and an OLS
-amp ~ speed * anch whose interaction term is the gain test. Sessions are then
-combined by Fisher-z on the correlations and by a sign test / Wilcoxon on the
-per-session interaction, so no session dominates.
-
-Speed is genuinely less variable inside anchored epochs (SD 6.4 vs 8.4 cm/s,
-p = 1e-8), which attenuates a correlation on its own. The slope is therefore the
-primary measure -- it is unaffected by range restriction -- and the r panels are
-shown alongside it. Controls in speed_theta_controls.py: the slope difference survives
-trimming both states to their common 5-95% speed support (0.12 vs 0.34,
-p = 0.008), the per-session dr does not track the per-session dSD
-(rho = -0.01, p = 0.92), and a circular-shift null on the state vector, which
-preserves run structure and any within-session drift, gives p = 0.005.
-"""
+"""Compare theta amplitude/frequency coupling to speed across anchoring states."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -39,12 +15,7 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
 MINTR = 15                      # trials per state before a within-state r means anything
-# The scatter panel's session is chosen from the data, not hardcoded. A fixed
-# choice silently breaks when the labels change: M21 D22 was the example until
-# the gated classifier made it single-state, at which point the panel crashed on
-# an empty vector. The session picked is the one closest to the MEDIAN change in
-# coupling among those with enough trials in both states, so the panel cannot be
-# a flattering outlier either.
+# Choose the eligible two-state session nearest the median coupling change.
 MO, DY = None, None
 
 T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('lfp_theta_frequency_csv'))
@@ -107,10 +78,7 @@ for y, lab in (('amp', 'theta amplitude'), ('inst_hz', 'theta frequency')):
 R.to_csv(str(_paths.DATA_ROOT) + _configured_file('lfp_speed_theta_coupling_csv'),
          index=False)
 
-# ---------------------------------------------------------------- figure
-# common speed support: trim both states to their overlapping 5-95% range, so
-# the slopes are compared over the same speeds rather than over whatever range
-# each state happened to occupy.
+# Compare slopes over the states' overlapping 5th-95th percentile speed range.
 trim = []
 for (mo, dy), d in T.groupby(['mouse', 'day']):
     a, n = d[d.anch], d[~d.anch]

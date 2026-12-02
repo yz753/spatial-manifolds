@@ -1,52 +1,5 @@
-"""Does the anchored manifold come apart into a grid ring and a track ring?
-
-Reads data/manifold/M{mo}D{dy}.npz (manifold_build.py).
-
-THE MANIFOLD. For one session and one group of cells, the anchored manifold is
-the ring of population vectors traced over the track on ANCHORED trials: A[y] =
-mean over anchored trials of the group's population vector at track bin y (sqrt
-rates, each cell z-scored over the session). A trial scored against it never
-contributes to it (leave-one-trial-out for anchored trials).
-
-ONE MATRIX PER TRIAL AND GROUP. C[x, y] = correlation across the group's cells
-between the trial's population vector at track position x and the manifold at
-y. Read from it:
-
-  r0      mean_x C[x, x]              on the ring, at the right place
-  shift   max_s mean_x C[x, x+s]      on the ring, displaced by one offset s
-  warp    max_{s,g} mean_x C[x, s+gx] displaced and traversed at gain g
-  free    mean_x max_y C[x, y]        on the ring anywhere, in any order
-
-Each grows with freedom on noise alone, so each is also computed with the
-group's cell identities permuted (same statistics, no ring: the floor).
-
-GROUPS. Grid cells (open-field GC) and non-grid spatial cells (NGS), each on its
-own ring. Because each group's vectors are standardised separately, the joint
-correlation is the cell-weighted mean of the group correlations, which makes
-the comparison between models exact:
-
-  one ring    max_s [w_gc C_gc(s) + w_ng C_ng(s)]      one shared offset
-  two rings   w_gc max C_gc + w_ng max C_ng             independent offsets
-
-In the anchored state the two should coincide (both offsets ~0). If anchoring is
-the locking of the grid ring to the track, non-anchored trials need two.
-
-WHO FOLLOWS WHOM. On non-anchored trials, each cell's own map is read against
-its anchored template at zero offset, at the grid population's offset for that
-lap (from the OTHER grid cells when the cell is a grid cell), and against the
-grid offset of a different non-anchored lap (the null: the same distribution of
-offsets, nothing shared). follow_grid = r(at grid offset) - r(at another lap's
-grid offset); follow_track = r(0) - r(at another lap's grid offset).
-
-WHERE IN THE LAP. The grid ring's local offset in a 40 cm window slid along the
-track: flat for a rigid displacement, a slope for a gain error.
-
-BEHAVIOUR. Offsets estimated from the track BEFORE the stop only (start to 20
-cm short of it), for each ring; if the animal stops where a ring says reward is,
-stop error = -offset.
-
-Writes data/manifold/results/M{mo}D{dy}_trials.csv, _cells.csv, _session.json,
-_profiles.npz
+"""Compare shared and independent grid/non-grid manifold offsets, warps and stop errors.
+Reads trial maps and uses held-out templates and cell-shuffle controls.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

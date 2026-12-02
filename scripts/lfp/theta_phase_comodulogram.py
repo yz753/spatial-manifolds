@@ -1,31 +1,4 @@
-"""Where in the theta cycle does each frequency peak, and does it move with state?
-
-gamma_theta_phase.py showed that slow and fast gamma reach their amplitude peaks
-at different points in the theta cycle: +94 and +48 degrees, a within-session
-difference of +45 degrees (R = 0.87, Rayleigh p = 5e-15 over 44 sessions). That
-test used two bands fixed in advance. This computes the same thing as a
-CONTINUOUS function of frequency, which is the form that can show whether the
-separation is a property of two bands or of a gradient running through them --
-and whether the picture differs between anchoring states.
-
-For each MEC channel group the theta phase comes from a 6-10 Hz Hilbert, and the
-amplitude envelope of every frequency from 20 to 120 Hz from its own narrow
-band. Mean envelope is binned by theta phase and each frequency row is
-normalised to sum to one, so the map shows WHERE in the cycle a frequency peaks
-and not how much power it carries -- otherwise the 1/f background would dominate
-every row and the panel would show the spectrum rather than the coupling.
-
-FILTERING IS DONE IN THE FREQUENCY DOMAIN, once. A filtfilt-plus-Hilbert per
-band costs about forty bands' worth of full-length transforms per channel; here
-the signal is Fourier transformed once and each band is an inverse transform of
-the positive-frequency components inside it, which gives the analytic signal
-directly. Lengths are padded to a fast FFT size -- a session is ~1.8M samples
-and that length factors badly enough to dominate the runtime otherwise.
-
-Running samples only, trials speed-matched between states as elsewhere.
-
-Writes data/lfp/theta_phase_comodulogram.npz
-"""
+"""Measure amplitude across frequency and theta phase, separately by anchoring state."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

@@ -1,42 +1,5 @@
-"""Per-theta-cycle time-frequency maps, for theta-nested spectral components.
-
-The method is Lopes-dos-Santos et al. 2018 (Neuron), as reviewed by Esparza et
-al. 2023: every theta cycle is described by its own frequency x theta-phase
-amplitude map, and an unsupervised decomposition across cycles (theta_spectral_components.py)
-finds the recurring kinds of cycle -- theta-nested spectral components, tSCs.
-Here the question is whether anchored and non-anchored trials are made of
-different kinds of theta cycle, which band power averaged over a trial cannot
-ask.
-
-ONE MEC GROUP PER SESSION, the superficial (L2/3) group with the most theta
-power, falling back to the MEC group with the most theta if no superficial
-group exists. Maps change through the layers, so mixing layers across sessions
-would make the decomposition find layer rather than cycle type; the chosen
-layer is stored so it can be checked.
-
-THETA is the 6-10 Hz Hilbert phase of the same group, as in the comodulogram.
-Cycles run trough to trough (phase +-pi). A cycle is kept if it lasts 1/12 to
-1/5 s (5-12 Hz) and every sample in it is running (>= 3 cm/s) inside a trial
-with a state label.
-
-TWO MAPS PER CYCLE, and this is the control the decomposition cannot do
-without. Theta here is not sinusoidal, so its harmonics (16, 24, 32, 40, 48 Hz)
-are phase-locked to theta by construction and land in exactly the slow-gamma
-range; an unsupervised method will happily return them as a 'slow gamma'
-component. RAW maps are computed on the LFP. INDUCED maps are computed after
-subtracting each cycle's share of the session's theta-locked average waveform
-(the mean waveform as a function of theta phase, scaled by the cycle's theta
-amplitude). Harmonics vanish from the induced maps; genuine gamma, whose phase
-is not locked to theta's, survives. A component present only in the raw maps is
-waveform shape, not gamma.
-
-Per cycle, amplitude is AVERAGED within NPH theta-phase bins for each of NF
-log-spaced frequencies (complex Morlet, N_CYC cycles). Sums and counts are
-stored, not normalised maps, so the normalisation is a choice made -- and
-reportable -- at analysis time.
-
-Usage:  python theta_cycle_spectra.py [worker n_workers]
-Writes  data/lfp/tsc/M{mo}D{dy}.npz
+"""Build frequency-by-phase amplitude maps for individual theta cycles.
+Retain raw and cycle-average-subtracted maps to control for theta waveform harmonics.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

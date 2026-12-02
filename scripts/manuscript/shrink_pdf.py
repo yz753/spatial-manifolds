@@ -1,20 +1,5 @@
-"""Make the mock-up PDFs smaller without touching their vector content.
-
-The figures are embedded as vector PDFs, but many carry raster images
-(rasterised heatmaps, sheet frames, rate maps) saved at 250-1400 dpi as
-placed on the page. Each image is resampled down to `dpi` at its largest
-placement (Lanczos, alpha premultiplied, so masked edges keep their colour)
-and stored losslessly again; JPEG is never used, since MuPDF's own
-rewrite_images turned some colour scatter rasters black. Each page's many
-content streams are merged into one (a third of the file was their overhead),
-and objects are packed into compressed object streams. Text, lines and
-markers stay vector.
-
-  python shrink_pdf.py IN.pdf OUT.pdf [dpi]      (default 300)
-
-build_cell_pdf.py and build_nature_pdf.py call fit() on their output: the PDF
-in place at 300 dpi (250 or 200 if that is still over 25 MB), and a
-*_small.pdf at 150 dpi beside it.
+"""Reduce PDF size by resampling raster images while retaining vector graphics.
+Manuscript builders compress their output in place and also create a smaller copy.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

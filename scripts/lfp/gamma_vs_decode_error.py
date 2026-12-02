@@ -1,34 +1,4 @@
-"""Does fast gamma track the positional mismatch, within non-anchored trials?
-
-THE PREDICTION. can_gate_model.py has the fast-gamma generator driven by the
-error between where the landmark says the animal is and where the attractor
-says it is, with the gate controlling whether that error is ACTED ON rather
-than whether it is transmitted. The sharp consequence is that inside the
-non-anchored state, where the error is never corrected, fast-gamma amplitude
-should rise and fall with the instantaneous size of that error. A model in
-which landmarks are simply not transmitted when non-anchored predicts no such
-relationship.
-
-HOW THE MISMATCH IS MEASURED. A Bayesian decoder is trained on ANCHORED trials
-only, so its tuning curves define the task frame, and then applied to every
-200 ms bin of every non-anchored trial. The circular distance between decoded
-and true position is the mismatch: how far the code is from the frame it was
-anchored to.
-
-THE CONFOUNDS, and they are serious. Gamma power varies with running speed and
-with position on the track; decode error does too. A raw correlation between
-them would be carried by both. Each session's gamma envelope and |error| are
-therefore residualised on speed and on position -- position entering as the
-sine and cosine of track phase plus a 10-bin indicator, so a profile of any
-shape is removed -- and the partial correlation taken on the residuals.
-Sessions are the unit of analysis, as everywhere else in this paper.
-
-SLOW GAMMA IS THE SPECIFICITY CONTROL. The account says the mismatch drives
-the fast band only. If slow gamma tracks the error just as well, the result is
-about arousal or engagement rather than about an error signal.
-
-Writes data/lfp/gamma_vs_decode_error.csv, one row per session.
-"""
+"""Relate fast-gamma amplitude to position-decoding error within non-anchored trials."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

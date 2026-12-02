@@ -1,32 +1,4 @@
-"""If feedforward drive is what unpins the grid code, a usable landmark should
-rescue it. This tests that, and it is the prediction that separates the two-loop
-account from every rate- or arousal-based alternative.
-
-The account says the non-anchored state is one of HIGH feedforward gain, and
-that high gain hurts here only because the visual scene is aliased: a repeating
-corridor supplies a position estimate that is multimodal, so pulling the grid
-phase toward it scatters the phase instead of fixing it. The corollary is sharp
-and counter-intuitive. On BEACONED trials the reward zone carries a visual
-marker, so the sensory estimate is no longer ambiguous, and the same high gain
-should now be CORRECTIVE:
-
-    non-anchored trials should hold their spatial correspondence better when
-    the trial is cued than when it is not
-
-An account in which the non-anchored state is loss of spatial tuning, or a rate
-change, or generic disengagement, predicts no such interaction: those make the
-code worse regardless of what is on the screen.
-
-The control is the anchored state, where gain is already low and the cue should
-therefore buy much less.
-
-Measure: r0, each trial's smoothed rate map against the cell's own anchored
-template at zero offset -- the same quantity the classifier's decision rests on.
-Compared within session and within cell, so neither session quality nor cell
-identity can carry the effect.
-
-Writes data/population_state/cue_rescue.csv
-"""
+"""Test whether the reward-zone cue improves neural anchoring on non-anchored trials."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

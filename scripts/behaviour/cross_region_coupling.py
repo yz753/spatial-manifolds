@@ -1,65 +1,5 @@
-"""Which regions predict which? The cross-region coupling matrix.
-
-Every target cell is modelled twice with xgboost: a BASELINE using position
-(sin/cos, the track is a ring), speed and the cell's own spike history, and a
-FULL model that adds the binned spiking of a 10-cell partner pool. Coupling is
-the gain, dpR2 = pR2(full) - pR2(base), so it is what those ten other cells add
-ON TOP OF everything the animal's own behaviour already explains.
-
-    A   the 4x4 matrix: rows = the region being predicted, columns = the region
-        the partner pool was drawn from
-    B   the controls that make the matrix readable: within > cross > time-shifted
-    C   the within-session paired tests, which are the actual statistics
-    D   is coupling symmetric? MEC<-VIS against VIS<-MEC in the same session
-    E   does coupling depend on the anchoring state? (it does not)
-
-Coupling also does not depend on how strongly the target cell follows the
-population anchoring axis: dpR2 against the target's PC1-following rank gives
-rho = +0.02, p = 0.34. That null has no panel because there is nothing to see;
-it is printed by the script.
-
-WHAT EACH CELL OF THE MATRIX IS. Pool size is fixed at 10 cells everywhere, so
-no cell of the matrix is advantaged by having more partners available. The
-DIAGONAL is a same-region pool drawn from cells at least 100 um away on the same
-shank, or on a different shank entirely, which keeps spike-sorting bleed between
-neighbouring contacts out of the ceiling. Two random pool draws are averaged.
-Targets are one cell per decile of PC1-following, so each region's rank axis is
-covered by construction rather than by luck.
-
-EVERY VALUE IS FLOOR-SUBTRACTED. The `shift` condition re-runs each cross-region
-pool with every partner's spike train circularly rolled by a random offset: same
-cells, same rates, same history structure, timing destroyed. That floor is
-+-0.003 everywhere (panel B), so subtraction barely moves the matrix -- but it
-is what licenses reading the matrix as coupling rather than as a covariate-count
-effect, and it is not optional off-diagonal in the state analysis, where a
-baseline that generalises badly across states makes ANY added covariate look
-helpful. The diagonal has no shift condition of its own and is shown raw; its
-floor is assumed to match the cross-region floors measured in the same session.
-
-THE MATRIX CANNOT BE READ ACROSS ROWS. Each cell rests on a different set of
-sessions -- 27 have enough MEC cells, 16 VIS, 7 SUB, 1 LEC -- and sessions
-differ enormously in overall coupling. MEC<-MEC is +0.066 among the 12 sessions
-that also carry subiculum and +0.021 among the 21 that carry visual cortex: the
-same quantity, three times apart, because of which sessions contribute. So the
-matrix is the descriptive summary and panel C carries the claims, every
-comparison paired within session.
-
-WHAT IT SHOWS. Subicular pools predict MEC cells as well as other MEC cells do
-(+0.067 vs +0.066, n = 12 sessions, p = 1.0), while visual pools predict them
-clearly worse (+0.013 vs +0.021, n = 21, p = 0.001). Coupling is not detectably
-asymmetric in either direction tested. And it does not depend on the anchoring
-state: dpR2 in anchored and non-anchored trials is the same to three decimals in
-every region (E), which is a real negative result for the idea that anchoring is
-a change in how strongly cells are coupled to each other.
-
-CAVEATS THE PANELS CARRY THEMSELVES. LEC is one session -- it is in the matrix
-because the matrix is 4x4, and its row and column should not be read as a test.
-Cerebellum appears only as a partner (no session has enough cerebellar cells to
-supply targets), so it cannot be a row; it is the distant negative control and
-is reported in B. dpR2 rises with a target's spike count (rho = +0.20), which is
-why comparisons are paired on the same target cells wherever possible.
-
-Reads the shards written by cross_region/xr_full.py.
+"""Summarise cross-region XGBoost prediction gains over behaviour and spike-history baselines.
+Reads fitted-model shards; it does not fit the encoding models.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -92,16 +32,9 @@ FIG = f'{_paths.WORK_ROOT}'
 SHARDS = ([_configured_file('cross_region_xgboost_xr_full2_w_csv', root=_paths.DATA_ROOT)]
           if glob.glob(_configured_file('cross_region_xgboost_xr_full2_w_csv', root=_paths.DATA_ROOT))
           else [_configured_file('cross_region_xgboost_xr_full_w_csv', root=_paths.DATA_ROOT)])
-# Square matrix: every region that serves as BOTH target and partner.
-# CEREBELLUM IS THE DISTANT NEGATIVE CONTROL and is the reason the fourth slot
-# is worth having: it is the one region with no anatomical business predicting
-# entorhinal spiking. Its column comes from the main run; its row needed a
-# separate pass (cross_region/xr_cb_targets.py) because the main run's target
-# threshold of 20 same-region cells is never met by cerebellum after the
-# PC1-following merge. Ten cells is enough to fill the deciles, and the pool is
-# ten cells wherever it is drawn from.
-# LEC is NOT here: it is a single session, so its row and column were one
-# session's noise wearing the same colours as the tested cells.
+# Use regions available as both targets and partners. CB is the distant
+# control; its targets use a separate run with a 10-cell threshold.
+# Exclude LEC, represented by only one session.
 REGIONS = ['MEC', 'SUB', 'VIS', 'CB']
 RCOL = {'MEC': '#7b4173', 'VIS': '#3f9b4f', 'SUB': '#c0723a', 'CB': '#4c72b0',
         'LEC': '#8c6d31'}

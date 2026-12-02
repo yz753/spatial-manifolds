@@ -1,14 +1,4 @@
-"""Trial type (cued / uncued) for each trial row of the attractor cache.
-
-The cache's position maps have one row per trial inside the ephys window
-(attractor_coherence.session_maps keeps those rows, in order). This lists the
-VR trial number and type of each row: 'b' beaconed (cued), 'nb' non-beaconed
-(uncued), and any other type the task used.
-
-Reads the VR behaviour files (attractor_coherence.vr_paths) for the sessions in
-data/population_state/attractor_cache/
-Writes data/population_state/attractor_trial_types.csv
-"""
+"""Match each attractor-cache trial row to its original VR trial number and cue type."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

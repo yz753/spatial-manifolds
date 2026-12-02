@@ -1,42 +1,5 @@
-"""Detect head-movement artifacts in the pupil centroid trace.
-
-Two artifacts, needing different treatment:
-
-TRANSIENT SPIKES -- the centroid jumps and comes back within a few frames.
-Tracking glitches, partial occlusion by a whisker or the lid. Dropped outright.
-
-SUSTAINED STEPS -- the centroid jumps and STAYS at the new baseline: the head has
-shifted in the headplate, so the whole eye translates in the camera frame. Two
-signatures are required together, and both matter:
-
-  1. the displacement happens in a single frame (a real head slip is fast), and
-  2. the baseline 2 s after differs from the baseline 2 s before.
-
-Requiring (1) is what makes this work. An earlier version tested only (2), which
-also fires continuously during smooth gaze drift; accumulating a correction from
-those false events inflated one session's gaze range from 8 px to 219 px.
-
-The pupil RADIUS must also be unchanged across the step, which is what separates a
-head slip (the eye translates) from a genuine gaze shift with dilation.
-
-A step cannot just be dropped -- everything after it is referenced to a baseline
-that no longer applies -- so the cumulative step offset is subtracted, removing
-the staircase while leaving real drift intact.
-
-Thresholds scale with each session's own median pupil radius, because camera
-distance and zoom differ between sessions (median radius 7.8-12.7 px here), so a
-fixed pixel threshold is a different physical displacement in each.
-
-STEP_R was calibrated, not assumed. The whole gaze excursion of a session spans
-only ~4-10 px (2.5-97.5 pct), i.e. about one pupil radius, so a threshold of half
-a radius sits inside the range of ordinary eye movement: at STEP_R=0.5 the
-detector fired 0-29 times per session and the accumulated correction INFLATED one
-session's gaze range from 9.7 px to 72 px, which is proof the events were real
-gaze rather than slips. At STEP_R=1.0 it fires 0-6 times, removes <0.8% of frames,
-and the corrected range matches the raw range (61.4 -> 61.2 px summed over nine
-sessions) -- the signature of removing a few genuine discontinuities and nothing
-else. A displacement of a full pupil radius within one 33 ms frame is not an eye
-movement.
+"""Diagnose pupil-centroid artifacts: remove transient spikes and correct sustained steps
+when the pupil radius remains stable.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

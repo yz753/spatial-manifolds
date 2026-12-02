@@ -1,33 +1,5 @@
-"""Do the cells the search selects carry the bump beyond what position gives?
-
-attractor_population_search.py selects, per session and fold, the non-module
-cells whose addition makes the held-out bump more coherent. On a track any
-place-tuned cell reports the bump's phase whenever the bump is tied to
-position, so agreement between the bump read from those cells and the grid
-module's bump is not by itself evidence that they carry the attractor. Three
-comparisons separate the two, on every held-out fold:
-
-  RAW       agreement (mean cos of the phase difference, both axes) between the
-            bump read from the selected cells alone and the module's bump.
-  POSITION  the same for the bump predicted from position alone: the module's
-            mean phase at each 5 cm of track in each state, from the training
-            folds. What position can give, per state.
-  RESIDUAL  every cell's position map (per state, 5 cm bins, training folds)
-            subtracted from its rate before either bump is read. Agreement that
-            survives is a shared coordinate that position does not carry.
-
-Each against the same quantity for two disjoint random halves of the grid
-module (20 splits), the reference for how well grid cells agree with each
-other, and against the selected cells with random phases (chance). Because the
-selected cells are compared with the whole module but a grid half only with
-the other half, the matched comparison is against half B in both cases:
-agreement(selected, B) beside agreement(A, B). And because the selected cells'
-phases are fitted to the bump on the training folds while the module's come
-from the position domain, the control for fitting is the same number of
-UNSELECTED non-module cells given phases the same way, against B.
-
-Reads the cache and attractor_search_cells{,_null}.csv
-Writes data/population_state/attractor_search_eval{,_null}.csv
+"""Test whether selected cells carry grid-bump phase beyond position tuning on held-out trials.
+Set NULL=1 for the corresponding shuffled-search control.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

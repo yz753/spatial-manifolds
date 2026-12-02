@@ -1,15 +1,4 @@
-"""Cache 2D open-field rate maps for a handful of net7 units.
-
-fig1_supp_classifier needs them for the panel that shows the 1D track as a slice
-through the 2D environment -- the point being that a grid unit's periodic firing
-along the track is a chord through its hexagonal field arrangement, not a
-separately specified 1D property. The simulation cache (sim_cache.npz) stores the
-1D trial x position tuning curves and the grid scores but not the 2D maps, so
-they are recomputed here once and cached, keeping torch out of the figure script.
-
-Units cached: the top grid-score units (the ones the slice was chosen to cross
-~3 fields of) plus a few near-zero-grid-score units for contrast.
-"""
+"""Cache two-dimensional open-field rate maps from the trained net7 RNN."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -60,18 +49,9 @@ tg = TrajectoryGenerator(o, pc)
 
 gs = np.load(_configured_file('net_multiscale_scores_npz', NET=NET))['grid_scores']
 grid_order = np.argsort(gs)[::-1]
-# The slice was chosen against the top-4 grid units, so those are the ones whose
-# fields it actually crosses -- cache them, plus near-zero-score units for
-# contrast, plus WALKTHROUGH_CANDIDATES.
-#
-# The walkthrough candidates matter. The top-scoring units (23, 290, 318, 596)
-# go nearly silent during the blind condition, so their C-block trials fall below
-# the classifier's activity floor and are force-labelled non-anchored before the
-# correlation step is reached. They classify perfectly, but they classify for the
-# wrong reason to illustrate with: the trial x trial correlation, the 2-means
-# split and the null gate never decide anything. The candidates below keep firing
-# through the blind block and are decided by decorrelation, which is the
-# mechanism the figure is meant to show.
+# Cache top-grid and near-zero-score units for contrast. Walkthrough units
+# keep firing in the blind block, illustrating decorrelation rather than
+# classification by the activity floor.
 WALKTHROUGH_CANDIDATES = [413, 415, 403, 417, 865, 869]
 units = np.concatenate([grid_order[:4], np.argsort(np.abs(gs))[:4],
                         WALKTHROUGH_CANDIDATES]).astype(int)

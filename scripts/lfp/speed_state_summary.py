@@ -1,13 +1,5 @@
-"""Group summaries of speed_state_glm.py, the numbers quoted for Figure S17.
-
-Groups are defined entirely outside the task, as in the Results: open-field
-speed modulation (speed_p < 0.05, speed_r > 0 in the unit table) crossed with
-the waveform interneuron call. Each cell gives its speed gain when not anchored
-(b_n, log-rate per 10 cm/s) and the change when anchored (b_int). Per session
-the group's cells are averaged with inverse-variance weights; the change is
-then expressed as a percentage of the non-anchored gain, with a 95% interval
-from a hierarchical bootstrap (mice, then sessions within mice), and tested
-with a mixed model on the session values (mouse random intercept).
+"""Summarise speed-state GLM gains by open-field and waveform class.
+Use hierarchical mouse/session bootstrap intervals and mouse-intercept mixed models.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

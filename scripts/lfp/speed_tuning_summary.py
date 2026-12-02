@@ -1,20 +1,4 @@
-"""Speed tuning by anchoring state: does the velocity-gain account survive?
-
-Reads speed_tuning_cells.csv / speed_tuning_decode.csv (written by
-speed_tuning.py) and asks three things:
-
-  1. Do speed-tuned cells have flatter speed tuning when anchored?
-  2. Is any such change a change in SPEED SENSITIVITY or just in firing rate?
-     slope falls with rate even if tuning shape is untouched, so gain
-     (slope / mean rate) is the measure that separates them.
-  3. Is speed less decodable from the population when anchored, with bin count
-     and speed distribution matched between states?
-
-Sessions are the unit of analysis throughout -- cells within a session share a
-behavioural state and are not independent, so a cell-level test would count the
-same state change hundreds of times. Cell-level numbers are printed alongside
-for reference only.
-"""
+"""Summarise session-level speed tuning and decoding comparisons across anchoring states."""
 
 
 from spatial_manifolds.common.config import file_path as _configured_file

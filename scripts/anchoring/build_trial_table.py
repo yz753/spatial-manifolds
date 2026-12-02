@@ -1,35 +1,4 @@
-"""One trial table for the whole project: behaviour joined to the anchoring state.
-
-WHY THIS EXISTS. Figure 1's behavioural panels read `eye_anchoring_trials.csv`,
-which restricts them to the 58 sessions that have eye tracking -- a constraint
-with no scientific content here, since hit rates, trial types and the anchoring
-state need no eye data. The eye table was simply where `frac_anch` happened to
-live. The same accident had `theta_freq.py` and `lfp_batch.py` taking their
-state from it too.
-
-Figure 1 should depend on exactly two things: the anchoring labels (and the
-shuffle-derived thresholds behind them) and, if it is ever restricted by cell
-type, the classification datasheet. This table supplies both halves and nothing
-else, over all 62 sessions with labels.
-
-Columns are named to match the eye table (`ttype`, `perf`, `frac_anch`) so it is
-a drop-in replacement.
-
-    mouse, day, trial     trial numbering as in the label files (clip_trials,
-                          renumbered from 1 -- NOT the raw trial numbers)
-    ttype                 'b' cued / 'nb' uncued / 'p' probe
-    perf                  hit / try / run / slow
-    hit                   perf == 'hit'
-    speed                 mean speed over RUNNING samples (>= 3 cm/s)
-    frac_anch, pc1        population state, from the label build
-    n_cells               cells contributing to that state
-
-TRIAL NUMBERING IS THE TRAP. `clip_trials` renumbers surviving trials from 1 and
-keeps the original in `orig_number`. The label files store the renumbered ids, so
-behaviour must be taken through the same call; indexing the raw trials table by
-those ids silently pairs each trial with another trial's type and outcome, which
-is exactly the bug that made a supplement's trial-type agreement 0.52.
-"""
+"""Join behaviour and anchoring state into a trial table, without requiring eye tracking."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

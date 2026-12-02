@@ -1,12 +1,5 @@
-"""Do open-field speed cells change their speed coding between anchoring states?
-
-The numbers quoted in the Results for the four groups defined entirely outside
-the task -- open-field speed modulation (speed_p < 0.05, speed_r > 0 in the unit
-table) crossed with the waveform interneuron call -- on each state's common
-speed support (the cs_ columns of speed_tuning_cells.csv, from speed_tuning.py).
-Per session the median over the group's cells, then paired across sessions.
-The minimum detectable change is for 80% power at alpha 0.05, from the SD of
-the paired per-session log ratio.
+"""Summarise state-dependent speed tuning by open-field speed class and waveform class.
+Compare session summaries on common speed support.
 """
 
 

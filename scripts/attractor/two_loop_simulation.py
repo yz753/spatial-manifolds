@@ -1,32 +1,5 @@
-"""A dummy two-loop model: does loop LENGTH alone reproduce the gamma result?
-
-The v2 account says the two gamma bands are not two input streams but two loops
-of different length, so that conduction and synaptic delay set the frequency:
-
-    loop A   stellate -> PV basket -> stellate, inside layer II.
-             Monosynaptic, short delay  ->  fast gamma.
-             This is the Pastoll/Nolan feedback-inhibition circuit that
-             generates theta-nested gamma and grid fields.
-
-    loop B   LII/III -> hippocampus -> subiculum -> MEC deep -> LII.
-             Multisynaptic, tens of ms  ->  slow gamma.
-             Returns a position estimate already bound to the task frame.
-
-Nothing here is fitted to the data. The frequencies are not assumed: each loop
-is a delayed negative-feedback circuit and the band it produces EMERGES from its
-delay, which is the whole claim being checked. The state parameter changes the
-gain of loop B (engaged = return loop driving MEC) and of loop A independently.
-
-WHAT IS BEING TESTED. Three observables, and the model is allowed to fail each:
-
-  1. a difference spectrum that REVERSES SIGN across the gamma range
-  2. a zero crossing that sits BETWEEN the two peaks rather than at either --
-     the real data put it ~16 Hz below both, and a single sliding peak cannot
-     do that (tested: no peak shift, p = 0.57)
-  3. slow and fast band changes UNCORRELATED across sessions, which is the
-     fact that defeated both the seesaw and the sliding-peak accounts
-
-Writes fig8b_two_loop_dummy.pdf and prints the three checks.
+"""Simulate two feedback loops to test how delays affect gamma frequency and coupling.
+This illustrative model is not fitted to the recordings.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

@@ -1,88 +1,6 @@
-"""Where in the theta and gamma cycle do the detected synapses actually act?
-
-Figure 5 finds 8,834 putative monosynaptic connections and asks whether
-connected pairs share the anchoring state; they do not. That is a question
-about the state LABEL. This asks a different one: does the EFFICACY of those
-connections -- how much a presynaptic spike actually changes the target's
-firing -- depend on where in the theta cycle the presynaptic spike lands, on
-where in the gamma cycle it lands, and on the anchoring state.
-
-WHY IT IS WORTH ASKING. Figure 9's gate is a GAIN: it scales how much the
-error population is allowed to influence the attractor. Every measurement
-supporting that figure so far is a correlate of the state -- band power,
-theta-gamma coupling, spike-field locking, population rate against band
-amplitude -- and none of them measures a synaptic gain. This does. A state
-dependence of inhibitory efficacy would be the first direct measurement of the
-quantity the model posits; its absence constrains the model in a way another
-power comparison cannot.
-
-It also gives the theta-gamma nesting of Figure 8 and Figure S10 a cellular
-referent, which it presently lacks, and it tests the one surviving piece of
-the interneuron story from Figure S11 -- that interneurons fire a median 45
-degrees later than principal cells in 60-100 Hz gamma -- against a synaptic
-rather than a population observable.
-
-WHAT CANNOT BE TESTED HERE, stated up front. The PING direction the lag
-predicts is principal -> interneuron, and this dataset has 18 such excitatory
-pairs in 12 sessions with a median of 3,144 presynaptic spikes. That is not
-enough for a phase-resolved measurement, so the loop can only be probed from
-the inhibitory side: interneuron -> grid, which has 303 pairs in 41 sessions
-with a median of 47,342 presynaptic spikes.
-
-FOUR TRAPS, and they are most of the work.
-
-1. THE RATE CONFOUND IS THE NULL HERE, not a nuisance. The raw size of a CCG
-   trough scales with presynaptic and postsynaptic rate, and both are strongly
-   theta-modulated, so "efficacy varies with theta phase" falls out of firing
-   rate alone. Efficacy is therefore taken against the pair's own
-   hollow-Gaussian predictor computed WITHIN each phase bin, so the baseline
-   carries that bin's rate structure, and reported as a ratio to it.
-
-2. SPIKE COUNT. Any peak or trough estimate is count-biased, which is the same
-   class of bug as using MRL instead of PPC for phase locking. Presynaptic
-   spikes are subsampled to the smallest bin's count, so every bin's estimate
-   is made from the same number of spikes.
-
-3. GAMMA PHASE MUST NOT COME FROM THE CELL'S OWN CHANNEL. A fast-spiking
-   waveform leaks into the local field at gamma frequencies, so gamma phase is
-   read from a channel group at least MIN_SEP groups (~120 um) away. Theta is
-   exempt: spike energy is at ~1 kHz and contributes nothing at 6-10 Hz, so
-   theta phase is taken from the cell's own group, as in phase_locking.py.
-
-4. THE NULL, WHICH TOOK THREE ATTEMPTS AND IS THE WHOLE DIFFICULTY.
-   The postsynaptic cell has gamma rhythmicity of its own, and the predictor
-   cannot remove it (see efficacy()). Conditioning on the presynaptic spike's
-   gamma phase then rotates that residual with the conditioning phase, which
-   mimics phase-dependent synaptic gain exactly.
-
-   (a) A PERMUTATION of the phase labels fails: it destroys the co-oscillation
-       along with the synapse, so the artifact stays in the observed value and
-       never enters the null. Measured this way the modulation ran 1.07x the
-       null in theta, 1.48x in slow gamma and 2.27x in fast gamma -- the exact
-       inverse of the predictor's frequency response -- and scaled with the
-       postsynaptic cell's own gamma PPC (rho = +0.22 to +0.27).
-
-   (b) THE MIRROR WINDOW fails too, for a subtler reason. Co-oscillation
-       between two rhythmic cells is symmetric in lag only when averaged over
-       all phases. Conditioning on the presynaptic phase SHIFTS the
-       oscillation in lag by an amount that depends on the conditioning phase,
-       so the causal window and its reflection sample different points of it
-       and the asymmetry is built in. Subtracting the mirror left the PPC
-       correlation intact (+0.247 fast) and raised the ratio to 2.83x, which
-       is what adding variance without removing bias looks like.
-
-   (c) A ONE-CYCLE SHIFT is the control that separates them, and is what this
-       script uses. Each presynaptic spike is moved forward by exactly one
-       period of the band in question, found from the unwrapped analytic
-       phase, so its phase is unchanged while its 3 ms alignment with the
-       target is destroyed. The postsynaptic cell's gamma co-oscillation is
-       preserved in the shifted version, because shifting by a whole period
-       leaves the pre-post phase relationship alone; the synapse is not.
-       Whatever modulation survives the shift is the artifact, and the
-       difference is what can only be synaptic. Shifts of one, two and three
-       periods give three null samples per pair per band.
-
-Writes data/monosyn/monosyn_phase.csv
+"""Measure putative synaptic efficacy by theta/gamma phase and anchoring state.
+Uses rate/count controls, separated gamma channels and whole-cycle shift nulls;
+excitatory pairs are too sparse to resolve the full feedback loop.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -111,11 +29,8 @@ ROOT = str(_paths.REPO_ROOT)
 OUT = _configured_file('monosyn_monosyn_phase_csv', root=_paths.DATA_ROOT)
 
 BIN_S, MAX_LAG_S = 0.001, 0.025
-# monosyn.py uses +-50 ms because its rejection rules examine the
-# anticausal bins. Nothing is re-detected here, so the window only has to
-# carry the predictor: a 5 ms-sigma hollow Gaussian is fully supported
-# within +-25 ms, and mode='same' edge effects cannot reach a causal
-# window at +0.7 to +4.7 ms. Halving it halves the cost per CCG.
+# Pairs are already detected. This narrower CCG window still supports the
+# 5 ms hollow Gaussian without edge effects reaching the causal window.
 SIGMA_MS, HOLLOW_FRAC = 5.0, 0.60
 CAUSAL = (0.0007, 0.0047)      # English et al., as in monosyn.py
 ANTI = (-0.0047, -0.0007)      # the mirror of it; see efficacy()
@@ -347,10 +262,7 @@ def run_session(mo, dy, con, ident, state, rng):
             ph = (TH[pre_g[pre]] if bn == 'theta'
                   else GM[(bn, near(pre_g[pre]))])
             a = np.asarray(ph)[i_pre]
-            # The stored theta phase is on 0..2*pi and np.angle returns
-            # -pi..pi. Wrapping both to -pi..pi means the bin edges do not
-            # depend on which convention the band came from; without it every
-            # theta bin but the top three is empty and the band is skipped.
+            # Wrap all bands to [-pi, pi) so they use the same phase-bin convention.
             a = (a + np.pi) % (2 * np.pi) - np.pi
             good = np.isfinite(a)
             if good.sum() < MIN_PRE:
@@ -428,10 +340,7 @@ if __name__ == '__main__':
     D = pd.DataFrame(out)
     tag = '' if nw == 1 else f'_w{wk}'
     dest = OUT.replace('.csv', _configured_file('tag_csv', tag=tag))
-    # Write to a temporary name and move it into place only on success. The
-    # first version wrote straight to `dest`, so when the LFP volume
-    # unmounted mid-run every worker truncated its own good output to a
-    # header before failing, and two of three results were unrecoverable.
+    # Replace the output only after a successful write, preserving prior results on failure.
     if not len(D):
         print(f'\nNOTHING COLLECTED -- {dest} left untouched. Check that '
               f'{LFP_ROOT} is mounted.')

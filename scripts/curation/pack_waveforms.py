@@ -1,31 +1,5 @@
-"""
-Pack the waveform information from every VR and OF1 SortingAnalyzer (.zarr) into one
-small file, so units can be curated by eye on a laptop (templates that do not look like
-spikes but still pass bombcell).
-
-A full analyzer is ~170 MB and thousands of files per session, almost all of it dense
-templates (units x 90 samples x 384 channels, float64) and per-spike amplitudes and
-locations. Per unit this keeps only:
-  - average and std template on the N_CHAN channels nearest the peak channel (uV, float16)
-  - the peak channel, the positions of those channels, and the unit location
-  - up to N_SPK spikes, chosen at random: time (s), amplitude (uV) and depth (um), for
-    amplitude-over-time and drift plots; none for units bombcell labels noise, which
-    are never used (their templates and metrics are kept)
-  - the ISI histogram, quality metrics, template metrics, the bombcell label, and the
-    N_SIM most similar units by template
-Unit ids are the analyzer's unit_ids, which are the cluster_ids of the clusters.npz files
-and of data/cell_classifications_v2.csv.
-
-Usage (reads the analyzers in place on the mounted datastore; ~4.5 min a session over
-SMB, so run several workers):
-    python pack_waveforms.py w n          # worker w of n: one .npz per session in PARTS
-    python pack_waveforms.py --merge      # once every session is packed: PARTS -> OUT
-Packed sessions are skipped, so a stopped run resumes.
-
-SRC holds M*/D*/{VR,OF1}/*_analyzer.zarr. In OUT every key is
-'M25D16_VR/<field>'; np.load reads keys lazily, so one session loads without the rest:
-    W = np.load('clark2025_waveforms.npz')
-    W['M25D16_VR/unit_ids'], W['M25D16_VR/avg']           # avg: units x 90 x N_CHAN
+"""Pack waveform templates, spike samples and quality metrics from sorting analyzers.
+Run session workers first, then merge their completed outputs.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

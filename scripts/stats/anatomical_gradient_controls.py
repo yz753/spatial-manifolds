@@ -1,38 +1,5 @@
-"""Controls and extensions for Figure 4's mediolateral gradient in following.
-
-Four analyses, all on the cells and sessions behind Figure 4D-F: MEC cells
-(brain_region ENTm*) in the 27 sessions whose shanks span at least 200 um.
-
-1. LEAVE-ONE-SHANK-OUT. A cell's agreement is its correlation with the session's
-   PC1, built from the MEC population with the cell itself removed. That still
-   lets a shank dominate the axis: if the medial shanks contribute more cells,
-   or more reliable labels, PC1 leans toward them and lateral cells agree less
-   partly by construction. Here every cell is scored against a PC1 built only
-   from the OTHER shanks, so no cell's own shank helps define its axis. If the
-   gradient survives, it is not a construction of the axis.
-
-2. ONE MODEL. The identity confound is reported in the text only as a subset
-   test (non-grid cells, rho = -0.100, p = 0.111). Here agreement is modelled on
-   within-session mediolateral position together with identity, layer and log
-   firing rate, session as a random intercept, so position is tested beyond
-   what the other three explain and no cells are discarded. Firing rate is in
-   because more spikes make a cell's trial labels more reliable, which raises
-   its correlation with any axis. Run on raw agreement and on agreement above
-   chance (|r| minus the mean |r| of the cell's own circular-shift null).
-
-3. WHO SWITCHES FIRST. Each cell's lag relative to the population state is the
-   centroid of its positive cross-correlation with that state over +-LAG
-   trials, the state being the sign of the leave-one-shank-out PC1, so the cell
-   and its shank never define the state it is timed against. Negative = the
-   cell changes before the population. Within session, lag against position.
-   Only cells that follow (leave-shank-out r > R_MIN) have a lag worth reading.
-
-4. BY REGION. The shanks also sample parasubiculum and visual cortex, scored
-   against the same MEC axis. Per session, the mean agreement of each region,
-   compared within session.
-
-Writes data/population_state/fig4_controls_cells.csv (per cell),
-       data/population_state/fig4_controls_summary.json
+"""Test anatomical gradients in anchoring agreement with shank-held-out axes and mixed models.
+Also compare transition timing and regional agreement.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -196,10 +163,8 @@ if __name__ == '__main__':
     for y in ('r', 'excess', 'r_lso'):
         d = M.dropna(subset=[y, 'ml_c', 'identity', 'lrate'])
         d = d[d.identity.isin(['grid', 'non-grid spatial', 'non-spatial', 'putative interneuron'])]
-        # Position varies only BETWEEN shanks (3-4 values per session), so cells
-        # on one shank are not independent evidence about it. Shank is a
-        # random effect nested in session; without it the position p-value
-        # counts cells where it should count shanks.
+        # Position varies between shanks, not cells. Nest shank effects in session
+        # to account for cells sharing a shank.
         d = d.assign(shank_id=d.sess + '_' + d.shank.astype(int).astype(str))
         fit = smf.mixedlm(f'{y} ~ ml_c + C(identity, Treatment("non-grid spatial")) + sup + lrate',
                           d, groups=d['sess'], re_formula='1',

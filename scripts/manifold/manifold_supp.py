@@ -1,46 +1,5 @@
-"""The MEC population's state space, anchored and non-anchored.
-
-Reads data/manifold_supp/M{mo}D{dy}.npz (manifold_supp_build.py): every MEC
-cell, 100 ms bins, running only, sqrt and z-scored per cell.
-
-POINTS. Consecutive running bins of one lap are averaged in 0.5 s windows (time
-only; position is never used to build a point). Each window keeps its lap,
-track position and state.
-
-THREE EMBEDDINGS, each fitted once on both states together so that they share a
-space:
-  PCA        on the windows (10 components kept, 3 drawn)
-  UMAP       3D, on the 10 PCs of the windows
-  CEBRA      CEBRA-Time (unsupervised: positives are bins close in time; it is
-             never given position or state), 3D on the hypersphere, trained on
-             the 100 ms bins and averaged into the same windows. Because it
-             learns whatever changes slowly, and states come in blocks of laps,
-             its separation of the states may include slow drift; it is shown,
-             not tested.
-
-IS IT A RING? Persistent homology (ripser, H1) on each state SEPARATELY, in the
-6-PC space, with equal numbers of windows per state: each window replaced by the
-mean of its K_DENOISE nearest neighbours, then FPS_N points by furthest-point
-sampling. A ring gives one long H1 bar and short others. The null shifts each
-cell's whole time series by its own random offset (breaking co-activity, keeping
-every cell's statistics) and reruns the identical pipeline N_SHUF times.
-Each state's statistic is the mean over N_SUB random subsamples. Reported per
-state: the longest bar against the null's 95th percentile, and its dominance over
-the second bar. Lifetimes are divided by the cloud's extent
-(95th percentile of pairwise distances), so a more spread-out cloud does not
-win on scale alone.
-
-POSITIVE CONTROL. The same windows rebuilt as a ring: each replaced by the
-anchored track template at its position plus the residual of another window of
-the same state, so the noise is the data's own. If the pipeline finds one
-dominant loop there and not in the data, the data are not a single ring.
-
-IS THE MANIFOLD STILL ORGANISED BY THE TRACK? Position decoded from each
-embedding within each state by k-nearest neighbours on (cos, sin) of track phase,
-5-fold cross-validated with whole laps held out; median circular error, against
-the same with each lap's positions circularly shifted by its own random offset.
-
-Writes data/manifold_supp/results/M{mo}D{dy}.npz
+"""Analyse MEC state-space embeddings, persistent loops and position decoding.
+CEBRA state separation is illustrative and may include slow drift.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

@@ -1,46 +1,4 @@
-"""Where do the mice stop? The behavioural test of whether rz2 is ever learned.
-
-Hit rate is too coarse to answer this. On CUED trials the reward zone is marked,
-so an animal succeeds in a brand-new context without knowing anything -- 0.74 on
-first exposure -- and pooling trial types hides that. The memory-dependent
-question is where an animal chooses to stop on UNCUED trials, when nothing marks
-the zone.
-
-The two zones are 30 cm apart on a 230 cm track: rz1 at 92 cm, rz2 at 122 cm.
-That separation makes the diagnostic sharp. An animal that has not learned rz2
-should carry its rz1 habit into the novel context and stop near 92 cm on rz2
-trials; one that has learned should stop near 122 cm. So:
-
-  first-stop position   per trial, the first stop past the start box
-  error                 signed distance from that trial's OWN reward zone
-  perseveration         is the first stop ON the other context's zone?
-
-Perseveration is the measure that matters. Hit rate conflates "did not know
-where to stop" with "did not stop at all", whereas a first stop sitting on the
-wrong zone is positive evidence of a specific wrong belief -- and its decline
-over blocks and days is what learning looks like.
-
-BUT ONLY IF IT MEANS THE WRONG ZONE. Scoring perseveration as "closer to the
-other zone than to its own" -- the obvious definition -- is wrong, and visibly
-so in the third block of training day 1, where the median first stop falls to
-42-72 cm in five of six sessions. Those stops are nowhere near either zone
-(92 and 122 cm); the animals are disengaging late in a long first session and
-stopping early. The permissive rule scores every one of them as perseveration,
-so the measure rises exactly where engagement collapses and reads as the animal
-reverting to its old belief.
-
-So a stop counts as being AT a zone only within +- ZONE_WIN cm of it, leaving a
-gap around the 107 cm midpoint that belongs to neither:
-
-  at_own / at_other     first stop within ZONE_WIN of that zone
-  off_zone              within ZONE_WIN of neither -- the disengagement channel,
-                        which has to be reported alongside, since a fall in
-                        perseveration is only learning if off_zone is not what
-                        absorbed it
-
-Stops are contiguous runs below STOP_SPEED, reduced to one position each, so a
-long pause counts once rather than in proportion to its duration.
-"""
+"""Measure stop locations in familiar and novel VR contexts to assess reward-zone learning."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

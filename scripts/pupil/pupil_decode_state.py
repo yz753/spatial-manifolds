@@ -1,34 +1,5 @@
-"""Can the anchoring state be read out from the pupil, trial by trial?
-
-The paper shows the pupil is smaller when the MEC population is anchored. That
-is a difference of means. A reviewer-style question is the harder one: given the
-pupil alone, could the state -- and the moments it CHANGES -- be recovered?
-
-Three things are measured, per session, and pooled over sessions:
-
-1. DISCRIMINATION. Single-trial AUC for the neural state from the trial's mean
-   pupil radius. Track luminance is NOT a confound for this: the measure is a
-   trial mean, and every trial covers the same track, so the position-dependent
-   component of pupil size is common to all trials and cancels. Luminance would
-   only confound a within-trial, time-resolved readout.
-
-2. STATE RECOVERY. The SAME two-state classifier the neural side uses -- median
-   filter of 5, then 2-means -- applied to the trial series of pupil radius, and
-   scored against the neural labels. Using the same estimator on both sides is
-   what makes the comparison fair.
-
-3. CHANGE DETECTION, which is what Matt asked about: the distance from each
-   neural state switch to the nearest switch the pupil gives.
-
-THE NULL MATTERS MORE THAN THE STATISTIC. Two-means applied to any smooth series
-returns two states, and both the pupil and the neural state drift in long blocks,
-so chance agreement is far above 0.5. The null here is a PHASE-RANDOMISED
-surrogate of the pupil series, which preserves its autocorrelation exactly while
-destroying its alignment to the neural state -- a circular shift preserves
-autocorrelation too but samples only n distinct surrogates and leaves the
-original's block structure intact at some shifts.
-
-Writes data/eye_anchoring/pupil_decode_state.csv, one row per session.
+"""Test pupil-based anchoring-state discrimination, state recovery and switch detection.
+Compare with phase-randomised pupil surrogates that preserve autocorrelation.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

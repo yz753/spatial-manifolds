@@ -1,18 +1,4 @@
-"""Time-binned activity of every MEC cell, for the manifold supplement.
-
-Usage:  python manifold_supp_build.py [worker n_workers]
-
-For every session with anchoring labels: all curated MEC clusters (brain_region
-ENTm*, any open-field class -- grid, non-grid spatial and non-spatial alike),
-spike counts in DT bins, smoothed with a Gaussian of SMOOTH_S, square-rooted
-(variance-stabilising) and z-scored per cell. Only bins in which the animal
-runs (>= 3 cm/s, the task's own threshold) are kept, so stopping -- which
-changes every cell's rate -- cannot itself make a structure. Each bin carries
-its track position, lap (clipped numbering, as the labels), running speed and
-the lap's population state (PC1 of the labels > 0).
-
-Writes data/manifold_supp/M{mo}D{dy}.npz
-"""
+"""Cache standardised running-epoch firing rates for MEC state-space analyses."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

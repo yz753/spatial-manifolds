@@ -1,32 +1,4 @@
-"""Does theta track UNEXPECTED speed rather than speed?
-
-The speed->theta slope halves when the population is anchored, while the cells'
-speed coding is untouched. One premise reproduces that whole dissociation
-without any change in gain: if theta is driven by the UNPREDICTED component of
-self-motion, then when running becomes stereotyped -- and it does, speed is 4.5x
-more predictable from position when anchored -- a regression of theta on TOTAL
-speed must flatten in proportion, while cells that track total speed show
-nothing.
-
-The test, per state, is the spiking analysis pointed at the LFP. Cyclic position
-is partialled out of both theta amplitude and speed, and the two residuals are
-regressed on one another:
-
-    slope_total      theta on speed                 expected to FALL when anchored
-    slope_unexpected theta residual on speed residual
-    slope_expected   theta on position-predicted speed
-
-PREDICTION. If theta tracks unexpected speed, slope_unexpected is the SAME in
-both states and the fall in slope_total is carried entirely by there being less
-unexpected speed. If slope_unexpected halves too, the hypothesis is dead and the
-entrainment gain really does change.
-
-Theta amplitude is the Hilbert envelope of the 6-10 Hz signal, computed per MEC
-channel group and z-scored within group before averaging, because amplitude
-varies by an order of magnitude across layers. The LFP is decimated 1000 -> 250
-Hz first: theta is 6-10 Hz, so 250 Hz is far above Nyquist, and the envelope is
-only needed at 250 ms resolution.
-"""
+"""Compare theta coupling to speed after removing position-predictable components."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

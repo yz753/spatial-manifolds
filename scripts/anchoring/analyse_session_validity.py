@@ -96,15 +96,8 @@ def block_3():
 
     validity_df = pd.DataFrame(rows)
 
-    # The empirical p-value above is exact but floored at 1/(N_SHUFFLES+1) ~ 0.001 --
-    # with 1000 shuffles it simply can't resolve anything smaller, which would make
-    # the Bonferroni comparison below look like a measurement-resolution artifact
-    # for any session whose true p is far below that floor (several sessions here
-    # have z in the hundreds, i.e. real PC1 is hundreds of null-standard-deviations
-    # above the null mean -- not a borderline case). A parametric normal-
-    # approximation p-value from the z-score has no such floor and is used for the
-    # Bonferroni comparison; the empirical p (exact but floor-limited) is kept for
-    # the uncorrected comparison, where the floor rarely binds.
+    # Use a normal approximation for Bonferroni tests; empirical p-values
+    # cannot fall below 1/(N_SHUFFLES + 1). Keep both estimates.
     from scipy.stats import norm
     validity_df['p_parametric'] = norm.sf(validity_df['z'])
 

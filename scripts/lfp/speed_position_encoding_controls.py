@@ -1,17 +1,4 @@
-"""Two checks on the dpR2(speed | position) result.
-
-1. BEHAVIOURAL REDUNDANCY. dpR2(speed | position) falls if the NETWORK codes
-   speed less independently -- but also, trivially, if SPEED ITSELF becomes more
-   predictable from position. Anchored running is more stereotyped (speed SD 6.4
-   vs 8.4 cm/s), so speed may simply be more redundant with position when
-   anchored, which would shrink its unique contribution with no change in the
-   neurons at all. Fit speed from cyclic position per state and compare R2.
-
-2. OVERFITTING. Every single-covariate CV pR2 came out NEGATIVE, meaning 200
-   rounds at depth 5 generalise worse than the mean on one or two features. The
-   deltas are then differences between two badly fit models. Refit a subset with
-   a much smaller model and check the direction is stable.
-"""
+"""Check whether speed-position redundancy or model overfitting explains encoding gains."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

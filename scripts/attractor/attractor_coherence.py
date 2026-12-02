@@ -1,42 +1,4 @@
-"""Does the grid attractor collapse in the non-anchored state, or only unpin?
-
-THE DISTINCTION THAT MATTERS. Figure 9 and the simulation in Figure S13 say
-the non-anchored state is an attractor that is still running and simply not
-being corrected to the task frame. The alternative is that the attractor comes
-apart -- the population stops holding a single coherent bump, and there is no
-state left to be uncorrected. The two make opposite predictions about one
-quantity, and nothing else in the paper measures it. The simulation puts a
-number on its own side of the question: the bump's population vector is 0.700
-with the gate open and 0.683 with it shut, essentially unchanged.
-
-THE MEASURE. The module and each cell's phase offsets on the torus come from
-spectral_analysis(), the same routine the toroidal figures use. It returns
-three offsets per cell, but a bump on a 2D sheet has only two degrees of
-freedom, so the two axes whose phases are most consistent across windows are
-kept and the third, which is their beat, is dropped. The
-attractor's state at one moment is then read off the population exactly as
-FIGURE1_PLOT_TORUS_ANIMATION does it, by projecting the instantaneous rates
-onto those offsets: the complex sum of each cell's rate times exp(i phi)
-gives the bump's position on that axis, and its length relative to the
-population's own norm gives how concentrated the activity is -- 1 if every
-cell is firing in register with one bump, 0 if the activity bears no relation
-to the lattice. Rates are the z-scored 100 ms spike counts, so this is a
-moment-to-moment quantity, not a trial average.
-
-WHY A PHASE SHUFFLE IS THE RIGHT NULL. The population vector grows with the
-number of cells and with how uneven the firing rates happen to be, and firing
-rates differ between the two states. Shuffling which phase offset belongs to
-which cell leaves every rate in the session untouched and destroys only the
-lattice organisation, so the difference between the real projection and the
-shuffled one isolates the part of the bump that is the attractor's doing.
-
-BLIND TO THE THING THAT IS NOT IN QUESTION. Where the bump sits is not asked
-about. A bump that has come loose from the track still has a population
-vector; one that has dissolved does not. So the measure separates "running
-but uncorrected" from "not running", which is the distinction the model needs.
-
-Writes data/population_state/attractor_coherence.csv
-"""
+"""Measure grid-module bump coherence and speed by anchoring state against shuffled offsets."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -241,12 +203,8 @@ def main():
             Ba, Na, be = bump_map(R, phi, a, rng)
             Bn, Nn, _ = bump_map(R, phi, n, rng)
             P = np.stack([S['pos'][c] for c in mod])
-            # The sheet displays use the two lattice axes that ADVANCE
-            # along the track, which need not be the two best resolved: one
-            # axis of a hexagonal lattice can lie nearly perpendicular to a
-            # linear track, and then it carries no positional signal and only
-            # adds noise to the sheet coordinates. The measure above keeps
-            # the two best-resolved axes; the choice barely moves it.
+            # Display the two lattice axes that advance most along the track.
+            # The coherence measure above uses the two best-resolved axes.
             psi_all = np.stack([np.angle(np.exp(1j * q) @ P)
                                 for q in phi_all])
             adv = [abs(np.median([np.unwrap(r)[-1] - np.unwrap(r)[0]

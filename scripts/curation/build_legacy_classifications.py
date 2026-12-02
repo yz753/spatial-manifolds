@@ -1,8 +1,5 @@
-"""Build the original paper classification tables from newly computed session scores.
-
-Preserves the original cohort, OF1/OF2 union, regional variants and module settings.
-VR ramp/HD annotations retain the original optional-input handling and are logged.
-No v2 substitution or archived CSV import is performed.
+"""Build regional and no-region legacy classifications from supplied session tuning scores.
+Preserve the original cohort and module rules; log missing optional annotations.
 """
 
 import os
@@ -231,10 +228,7 @@ def build_session(mouse, day, use_brain_regions, source_path):
         combined["classified_by"] = pd.NA
     combined.loc[combined["cell_type"] == "Other", "classified_by"] = "neither"
 
-    # --- Head direction cell classification ─────────────────────────────
-    # HD information has no expected optimal spatial shift, so we
-    # always use travel=0 (no lag) for classification, comparing
-    # hd_information(travel=0) > null_hd_information(travel=0).
+    # Classify head-direction cells against their null at travel=0 (no spatial lag).
     hd_passes = {}  # cluster_id → {'OF1': bool, 'OF2': bool}
     for session in ["OF1", "OF2"]:
         hd_path = file_path("legacy_hd_path", root=source_path, mouse=mouse, day=day, session=session)

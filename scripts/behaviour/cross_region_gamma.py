@@ -1,72 +1,6 @@
-"""Which structure does each gamma band cohere with, and does that change with
-the anchoring state?
-
-    *** READ THIS BEFORE USING ANY RESULT FROM THIS FILE (added 2026-10-07) ***
-
-    THE PREMISE IS UNSAFE. This script treats non-ENTm channels as recordings
-    of other structures. They are not independent recordings: they are channels
-    on the same probe, sharing a reference, often only a few hundred microns
-    from the entorhinal sites. That is almost certainly why magnitude-squared
-    coherence came out at 0.70-0.81 even between "MEC" and "visual cortex" --
-    a number no pair of genuinely separate structures produces.
-
-    So BOTH conclusions originally drawn here are withdrawn:
-
-      - "the fast-gamma reduction appears equally in MEC, PAR and VIS, so the
-        effect is global rather than entorhinal" -- those traces are not
-        independent samples of three structures, so their agreement is what
-        volume conduction predicts and carries no regional information.
-
-      - "no band-specific routing survives imaginary coherence" -- the
-        imaginary-coherence nulls stand as computed, but with sources this
-        close together the measure has little genuine lagged signal to detect
-        in the first place, so the null is uninformative rather than negative.
-
-    The two-loop account is therefore UNTESTED on the cross-region axis, not
-    refuted on it. Testing it needs LFP from genuinely separate probes in the
-    hippocampal formation, which this collection does not contain.
-
-    What does survive from this file: the per-region spectra are still a
-    reasonable description of what the probe sees along its length, and the
-    imaginary-vs-magnitude-squared contrast is a useful warning -- about 95% of
-    coherence here is zero-lag, so magnitude-squared coherence should never be
-    quoted for these data.
-
-This is the test that separates the two versions of the two-loop account, and
-they predict OPPOSITE things, so one analysis decides between them:
-
-    v1 (refuted on other grounds)  fast gamma is feedforward SENSORY drive, so
-                                   MEC-visual fast-gamma coherence should be
-                                   HIGHER in the non-anchored state
-
-    v2 (current)                   slow gamma is the long trans-hippocampal
-                                   return loop, so MEC-parasubicular SLOW-gamma
-                                   coherence should be HIGHER in the anchored
-                                   state, and nothing special should happen
-                                   between MEC and visual cortex
-
-It also settles the band assignment itself, which until now has been borrowed
-from hippocampal work (Colgin 2009, where fast gamma indexes entorhinal input to
-CA1 -- a definition that cannot be carried into MEC, since there the band cannot
-index its own input). Coherence with an identified partner structure earns the
-assignment in entorhinal cortex or refutes it.
-
-PARASUBICULUM IS THE AVAILABLE RETURN-PATH STRUCTURE. There is no subicular or
-CA1 LFP in this collection: of 44 sessions with anatomy, the labels present are
-ENTm, VIS*, PAR, a little HPF and a little cerebellum. PAR appears in 20, which
-is the one structure on the hippocampal side of the loop with enough sessions to
-test. It projects to MEC layer II, so it is on the return path, but it is NOT
-the subiculum and the test is correspondingly weaker than the one proposed.
-
-THE SECOND QUESTION, asked at the same time because it needs the same data: is
-the band swap entorhinal at all? If visual cortex and cerebellum show the same
-state difference, the whole circuit account is unnecessary and this is a global
-brain-state signature. Per-region spectra are computed alongside the coherence.
-
-Controls: running only, speed-matched trials between states, and coherence
-computed on equal numbers of samples per state.
-
-Writes data/lfp/cross_region_gamma.csv  and  data/lfp/region_spectra.csv
+"""Measure gamma coherence and spectra across anatomical groups on the same probe.
+Shared reference and volume conduction prevent interpreting coherence as inter-region
+communication; the previous regional conclusions were withdrawn.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -162,10 +96,8 @@ def run_session(mo, dy, rng):
                                .clip(0, len(S) - 1)]
     run = spd >= 3.0
     cols = sorted(fam_of)
-    # Read FULL-WIDTH row blocks and subset columns in memory. The dataset is
-    # gzip-chunked at (26041, all-channels), so asking h5py for a subset of
-    # columns decompresses every chunk once per column and never finishes on an
-    # SD card; reading whole chunks is effectively free by comparison.
+    # Read full-width HDF5 chunks, then select channels in memory to avoid
+    # repeated decompression for each column.
     nT = d.shape[0]
     blk = (d.chunks[0] if d.chunks else 26041) * 8
     D = np.empty((nT, len(cols)), np.float32)
@@ -213,12 +145,8 @@ def run_session(mo, dy, rng):
         for i, a in enumerate(fams):
             for b in fams[i + 1:]:
                 fr, C = coherence(X[a][idx], X[b][idx], FS, nperseg=NPERSEG)
-                # Magnitude-squared coherence alone is not interpretable here:
-                # it runs at 0.70-0.81 even between MEC and visual cortex, which
-                # a shared reference and volume conduction produce regardless of
-                # any real interaction. IMAGINARY coherence discards the
-                # zero-lag component those create and keeps only genuinely
-                # lagged coupling, so it is the number to read.
+                # Shared reference and volume conduction can inflate ordinary coherence.
+                # Imaginary coherence drops zero lag but does not establish communication.
                 from scipy.signal import csd
                 _, Pxy = csd(X[a][idx], X[b][idx], FS, nperseg=NPERSEG)
                 _, Pxx = welch(X[a][idx], FS, nperseg=NPERSEG)

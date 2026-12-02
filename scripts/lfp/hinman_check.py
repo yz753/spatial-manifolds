@@ -1,34 +1,4 @@
-"""Is the anchored pR2(speed) advantage a firing-RATE effect?
-
-Usage:  python3 hinman_check.py [n_sessions]
-
-THE PROBLEM. A Poisson pseudo-R2 is not rate-invariant. The same underlying
-rate-speed relationship yields a larger pR2 when the cell fires more, because
-the Poisson variance that the null model must absorb grows only as the mean
-while the explained signal grows as the mean squared. So if MEC cells fire at
-different rates in the anchored and non-anchored states -- and the population
-rate is exactly the kind of thing an anchoring state might change -- then a
-higher pR2 when anchored could be nothing but a higher rate.
-
-Decile-matching the SPEED, which hinman_speed.py does, is no defence against
-this: it equalises the predictor, not the response.
-
-THE CONTROL. Poisson thinning. A Poisson process of rate L, each of whose
-events is kept independently with probability p, is a Poisson process of rate
-pL: thinning a spike train produces exactly the train a lower-firing cell would
-have produced with the same speed dependence. So the state with the higher mean
-count is thinned, bin by bin, to the other state's mean, and both pR2 values are
-recomputed on the thinned data.
-
-  counts_thinned[b] ~ Binomial(counts[b], p),  p = target_mean / observed_mean
-
-If the pR2 advantage survives thinning, it is about how reliably speed predicts
-firing and Hinman's dissociation holds. If it vanishes, the anchored state
-simply fires faster and the result is an artefact of the measure.
-
-Thinning is repeated N_THIN times and averaged, since a single draw adds noise
-of its own.
-"""
+"""Test whether firing-rate differences explain state differences in speed-model predictivity."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

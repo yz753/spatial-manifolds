@@ -1,62 +1,5 @@
-"""Do fast-spiking interneurons lock to gamma, and does it move with the state?
-
-The model in Figure 9 has interneurons generating the gamma rhythm that nests
-in theta, and Figure 2 has interneurons among the cells that follow the
-anchoring state. Those two claims only meet if the interneurons in THIS dataset
-are actually coupled to the gamma in this LFP. That is what this measures.
-
-TWO THINGS DECIDE WHETHER THE ANSWER MEANS ANYTHING.
-
-SPIKE COUNT. Fast-spiking cells fire several times more than principal cells,
-and the mean resultant length rises as spike count falls, so an MRL comparison
-between the two is mostly a comparison of firing rate -- in the direction that
-makes interneurons look WORSE. Pairwise phase consistency is unbiased by count
-(Vinck et al. 2010) and is used throughout here.
-
-SPIKE CONTAMINATION, which is the trap specific to this question. A fast-spiking
-cell's own waveform leaks into the local field at exactly the frequencies being
-tested, so measuring a cell against the channel it was recorded on manufactures
-the result: the cell is partly correlating with itself. Every number reported
-here uses an LFP channel group at least MIN_SEP groups away from the cell's own.
-The own-channel value is computed as well, purely to show the size of the
-artifact that would otherwise be reported.
-
-Bands are Figure 8's: slow gamma 30-48 Hz and 60-100 Hz, which the CA1
-literature would call mid gamma. Trials are speed-matched between states as
-everywhere else, and running samples only.
-
-WHAT IT FOUND, over 4,308 entorhinal cells in 32 sessions.
-
-There IS spike-field coupling to gamma here, and it is real rather than leak:
-PPC falls from the cell's own group to a group 120 um away and then to near
-zero at 1.2 mm, which is a local field, not a waveform.
-
-But it does not single out the fast-spiking cells. Interneurons are no more
-locked than principal cells in either band (per session, p = 0.60 slow and
-p = 0.92 fast), and GRID cells are the most locked of the four identities --
-about twice any other class in both bands. Firing rate does not explain this;
-PPC is uncorrelated with spike count within every class.
-
-The one result that does support the model: in 60-100 Hz gamma, interneurons
-fire 32 degrees LATER in the cycle than principal cells (p = 9.6e-5, later in
-25 of 31 sessions), which is the direction PING predicts, with the pyramidal
-population leading and the fast-spiking cells following. There is no such lag
-in 30-48 Hz gamma (p = 0.77), and in that band the interneurons have no
-consistent preferred phase across cells at all (R = 0.05, against 0.22-0.28
-for the principal classes) while in fast gamma every class is consistent
-(R = 0.47-0.59).
-
-The coupling does not change with the anchoring state. Four comparisons --
-two bands by two cell classes -- give Holm-corrected p >= 0.17, the smallest
-being principal cells locking slightly less to fast gamma when anchored
-(0.0028 against 0.0042, raw p = 0.043), which is the same direction as the
-theta-fast-gamma uncoupling in Figure 8G but does not survive correction.
-
-So the interneuron-gamma link in the Figure 9 model is partly supported --
-the phase lag is there -- but the privileged coupling it assumes is not, and
-nothing here ties that coupling to the anchoring state.
-
-Writes data/lfp/gamma_locking.csv
+"""Measure spike-gamma phase locking by cell identity and anchoring state.
+Use spatially separated LFP channels to limit spike-waveform contamination.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -139,13 +82,9 @@ def run_session(mo, dy, state, ident, rng):
     if not cells:
         fh.close(); return []
 
-    # Each cell's own group, the NEAREST group at least MIN_SEP away, and the
-    # furthest one. Nearest-beyond-the-leak is the number to report: gamma is
-    # local, with a coherence length of a few hundred microns, so scoring a
-    # cell against the far end of the entorhinal span would manufacture a null
-    # as surely as scoring it against its own channel manufactures a result.
-    # The three separations together show whether coupling decays like a leak
-    # or plateaus like a field.
+    # Compare the cell's own, nearest (>= MIN_SEP) and furthest groups to assess
+    # distance dependence. Own-group locking can reflect spike leakage;
+    # distant groups may miss local gamma.
     def near(g):
         cand = [h for h in ent_groups if abs(h - g) >= MIN_SEP]
         return min(cand, key=lambda h: abs(h - g)) if cand else -1

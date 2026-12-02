@@ -1,40 +1,4 @@
-"""Does the grid network keep its attractor structure on non-anchored trials,
-measured WITHOUT reference to track position?
-
-torus_persistence.py matched population vectors against a dictionary built from
-anchored trials, and found the fit roughly halved on non-anchored trials. That
-result is ambiguous by construction: the dictionary is the ANCHORED repertoire,
-so a network that is perfectly intact but occupying different states would score
-just as badly as one that had fallen apart. Two of its other measures -- decode
-step and decoded-vs-actual velocity -- turned out to be unusable, because grid
-cells on a 1D track alias (templates one grid period apart are near-identical),
-so the position argmax jumps between aliases: decoded displacement ran at 14 cm
-per 100 ms against 3 cm of actual running.
-
-This script asks the question in a way that needs no position and no anchored
-dictionary. In a continuous attractor, two cells with similar grid phase are
-co-active WHEREVER the bump is, and two cells in antiphase are anti-correlated,
-because both facts follow from the connectivity rather than from the location
-being represented. So:
-
-    pairwise correlation should depend on pairwise PHASE OFFSET,
-    and that dependence should survive wherever the attractor does,
-    whether or not the bump is pinned to the track.
-
-Phase offset for each pair is read from the two cells' anchored rate maps (the
-circular cross-correlation peak). Correlations are then computed from TIME-binned
-spike counts separately within each state. The statistic is the phase-structure
-index: mean correlation among near-phase pairs minus mean among antiphase pairs.
-
-    attractor intact, merely unpinned  ->  index preserved in both states
-    attractor degraded                 ->  index falls with the state
-
-The null shuffles the phase-offset assignment across pairs, which destroys the
-relationship while keeping every pair's own correlation, so the index is judged
-against what this set of correlations would give by chance.
-
-Writes data/population_state/attractor_phase_structure.csv
-"""
+"""Measure grid-network phase structure across anchoring states without track-position templates."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

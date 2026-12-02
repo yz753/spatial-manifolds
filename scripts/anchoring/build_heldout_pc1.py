@@ -1,29 +1,4 @@
-"""Per-cell agreement with the entorhinal axis, scored OUT-OF-SAMPLE for every cell.
-
-Why this exists. `build_per_cell_pc1.py` builds the axis from all MEC cells and
-removes only the scored cell itself (leave-one-out). That is the right correction
-for the cell's own contribution, but it leaves a confound that is fatal to any
-REGIONAL comparison: an MEC cell is still scored against an axis built from its
-own correlated network, while a subicular or visual cell was never in the axis at
-all. Part of any MEC > VIS gap is therefore built into the construction rather
-than into the brain, and the one contrast free of it -- SUB/PARA vs VIS -- rests
-on 15 sessions and is underpowered.
-
-The fix is to put every scored cell in the same position. MEC cells are split at
-random into two halves; the axis is built by SVD from half A, and half B, SUB,
-VIS and CB cells are all scored against it. Nobody scored is in the axis, so the
-comparison is between regions rather than between degrees of membership. The
-split is repeated N_SPLIT times and the per-cell results averaged, because a
-single split is a coin toss over which cells define the axis.
-
-Chance for the signed correlation is ZERO -- see build_per_cell_pc1.py's
-docstring for the measurement showing that the circular-shift null is centred at
-zero and that the familiar "+0.15 chance level" is just E|x| = 0.798*sd of that
-null. `r` is the effect size; `p` is the two-sided per-cell permutation
-significance.
-
-Writes data/population_state/pc1_heldout.csv
-"""
+"""Measure cell agreement with an MEC axis built from separate cells using population splits."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

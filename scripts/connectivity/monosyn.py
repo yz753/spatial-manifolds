@@ -1,37 +1,5 @@
-"""Putative monosynaptic connections, with the multiple-comparison bug fixed.
-
-Usage:  python3 monosyn.py [worker n_workers]
-
-The original uncorrected implementation applies the English et al. /
-Stark & Abeles criteria and finds ZERO connections in 17,366 tested pairs. That
-is not biology, it is the two rejection rules:
-
-    R1  reject if ANY non-peak bin exceeds 2.5 SD of the corrected CCG
-    R2  reject if ANY anticausal bin has Poisson p < 0.01
-
-Both are applied per-bin and uncorrected, across a +-50 ms window holding 101
-bins. Under the null, 2.5 SD one-sided is p = 0.006, so R1 alone fires on about
-45% of pairs by chance; R2 tests ~50 anticausal bins at 0.01 and fires on ~39%.
-Together they reject roughly two thirds of ALL pairs regardless of what the CCG
-contains. The original analysis's top-ranked pair shows it: cell 102 -> 83 has a
-z = 10.4 peak at +1 ms that passes every positive criterion and is thrown out by
-R1 and R2.
-
-So the rejection rules get the same correction the detection does. A violation
-must survive Sidak correction across the number of bins actually examined, which
-is what makes "no anticausal structure" a statement about the pair rather than
-about how many bins were looked at.
-
-WHAT IS UNCHANGED. 1 ms bins, +-50 ms, hollow-Gaussian predictor (sigma = 5 ms,
-60% hollow), the 0.7-4.7 ms causal window, Poisson tests with continuity
-correction, minimum spike counts, and the zero-lag exclusion.
-
-VALIDATION IS NOT OPTIONAL HERE. Loosening a rejection rule can only increase
-the count, so a higher number is not evidence the fix is right. `jitter_null`
-reruns the whole detector on spike trains jittered within +-JITTER_MS, which
-destroys millisecond timing while preserving firing rate, slow co-modulation and
-the coarse CCG shape. A correct detector finds essentially nothing there. The
-false-positive rate it returns is the number that licenses the real count.
+"""Detect putative monosynaptic connections from spike cross-correlograms with Sidak correction.
+Validate connection counts against the detector's spike-jitter null.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

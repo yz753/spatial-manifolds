@@ -1,38 +1,4 @@
-"""Does MEC track UNEXPECTED speed differently when anchored?
-
-dpR2(speed | position) fell when anchored, but it cannot be read as reduced
-speed coding: anchored running is stereotyped, so speed is 4.5x more
-predictable from position (R2 0.22 vs 0.05), and a covariate that carries less
-independent information must contribute less. The redundancy is behavioural.
-
-This asks the question redundancy cannot answer. Within each state, position is
-partialled out of BOTH sides:
-
-    speed residual  = speed - E[speed | position]
-    rate residual   = rate  - E[rate  | position]
-
-and the two residuals are related to each other. The speed residual is
-orthogonal to position by construction, so a difference between states cannot
-come from position standing in for speed. It is the quantity a velocity
-integration account cares about: whether the network registers departures from
-the expected speed profile.
-
-E[. | position] is fit within state, cross-validated, from cyclic position
-(sin, cos), with the SMALL model -- 50 rounds at depth 3 -- because the 200
-round depth 5 model drove every single-covariate pR2 negative.
-
-TWO SCALES, because they answer different questions:
-
-  slope per cm/s      physical gain: Hz per cm/s of unexpected speed
-  slope per z         gain relative to how much unexpected speed there IS in
-                      that state
-
-The second matters because anchored epochs have less residual speed to begin
-with. If the network registered unexpected speed identically, the per-cm/s
-slope would match across states while the per-z slope would be smaller when
-anchored purely because a z unit is smaller. Reporting one without the other
-would manufacture a result either way.
-"""
+"""Measure rate-speed coupling after removing position predictions from both variables."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

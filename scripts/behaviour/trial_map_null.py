@@ -1,28 +1,4 @@
-"""Chance level for the best-offset correlation used in supplement S1.
-
-Usage:  python3 trial_map_null.py [n_sessions]
-
-S1 asks whether a non-anchored trial has a DISPLACED field or NO field, by
-correlating each trial's map against the cell's anchored template at every
-circular offset and keeping the best. That statistic is a maximum over 100
-offsets, so it is high even for unrelated maps, and the raw value cannot
-distinguish "coherent field somewhere else" from "noise that happens to align".
-
-Two nulls, both keeping everything about the trial except the thing in question:
-
-  BIN SHUFFLE   position bins of the trial map are permuted, destroying spatial
-                structure while preserving the cell's rate distribution exactly.
-                This is the floor for "no field at all".
-  OTHER CELL    the trial map is matched against a DIFFERENT cell's template
-                from the same session. This keeps real spatial structure on both
-                sides and asks how well two unrelated real maps align -- the
-                stricter and more realistic floor.
-
-Run on a subset of sessions: this is a calibration constant, not a per-cell
-quantity, so it does not need every session.
-
-Writes data/population_state/trial_map_null.csv.
-"""
+"""Estimate chance best-offset rate-map correlations on a diagnostic subset of sessions."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

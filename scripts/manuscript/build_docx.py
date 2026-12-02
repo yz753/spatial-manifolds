@@ -1,22 +1,4 @@
-"""The manuscript as an editable Word file, for co-authors to edit in Google Docs.
-
-Same content as the Cell mock-up (build_cell_pdf.py), taken from the same
-sources so the two cannot drift: title matter, Highlights and In brief, the
-MANUSCRIPT.md body, STAR Methods from PAPER.md, the AI declaration, references,
-and every main and supplemental figure with its caption. Layout is left to the
-word processor: one column, plain styles, so it converts cleanly on upload.
-
-Google Docs cannot hold a vector figure, so each figure is rendered to PNG at
-DPI. A main figure is placed after the paragraph that first cites it (at the
-end of the Results if nothing does); supplemental figures follow the references.
-The PNGs and the vector PDFs are also written to google_doc/figures, for a
-Drive folder beside the document.
-
-  python build_docx.py
-
-Writes google_doc/AnchorDynamics2026_manuscript.docx and google_doc/figures/.
-Keep it under Google's 50 MB conversion limit.
-"""
+"""Build an editable Word manuscript with rasterised figures and accompanying figure files."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

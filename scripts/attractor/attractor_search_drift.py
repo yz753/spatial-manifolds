@@ -1,17 +1,5 @@
-"""Is the chosen cells' agreement with the grid module slow drift?
-
-attractor_search_eval.py removes each cell's position map (per state) before
-comparing the bump read from the chosen cells with the one read from half of
-the grid module. A rate that drifts slowly through the session in many cells
-at once would survive that and still pull both bumps together. Here each
-cell's position-removed rate is also high-passed (minus a Gaussian running
-mean of sd 60, 20 or 5 s; 0 = not high-passed) before either bump is read,
-and the chosen cells' phases are fitted on high-passed training data. The
-comparison is as in the eval: chosen cells against grid half B beside grid
-half A, and the same number of unchosen cells (10 splits per fold).
-
-Reads the cache and attractor_search_cells{,_null}.csv
-Writes data/population_state/attractor_search_drift{,_null}.csv
+"""Test selected-cell bump agreement after removing position tuning and slow rate drift.
+Set NULL=1 for the corresponding shuffled-search control.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file

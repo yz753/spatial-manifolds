@@ -1,25 +1,4 @@
-"""At which theta phase does each gamma band reach its amplitude peak?
-
-An early version of Figure 9 drew slow and fast gamma nested at DIFFERENT
-points in the theta cycle -- slow on one flank, fast on the other. That is a specific empirical
-claim and nothing in this collection had tested it: lfp_spectrum_pac.py stores
-the modulation index, which says HOW STRONGLY a band is nested, and discards the
-phase, which says WHERE. The schematic was drawn from the two-loop account
-rather than from the data, which is the wrong way round.
-
-This measures it. For each MEC channel group, theta phase comes from a 6-10 Hz
-Hilbert transform and each gamma band's amplitude envelope from its own
-band-pass; the preferred phase is the circular mean of theta phase weighted by
-that envelope. Running samples only, as everywhere else.
-
-Two things are reported. The preferred phase of each band, pooled across
-sessions; and the within-session DIFFERENCE between them, which is the quantity
-the figure asserts is non-zero. A paired circular test on that difference is the
-test -- comparing two pooled means would not be, because preferred phase varies
-between sessions with electrode position and reference.
-
-Writes data/lfp/gamma_theta_phase.csv
-"""
+"""Estimate each gamma band's preferred theta phase and compare it across anchoring states."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

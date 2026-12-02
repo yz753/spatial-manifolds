@@ -1,36 +1,4 @@
-"""Does the non-anchored bump split into more than one bump?
-
-Figure S14F draws the module's activity on the unit cell of the sheet, frame by
-frame, and the non-anchored frames often show two or more blobs where the
-anchored ones show one. Three readings predict different things:
-
-  NOISE      a weaker single bump. Each frame is scaled to its own range for
-             display, so when the bump is weak the kernel-smoothed noise of a
-             few dozen cells is stretched to the same contrast and draws extra
-             blobs. Predicts: the second peak is no higher than in the same
-             frames with the cells' phases shuffled (which keeps every rate),
-             and the two states do not differ at matched bump strength.
-  SPLIT      the module carries two bumps at once (for instance part of it
-             still held at the anchored phase). Predicts: a second peak above
-             the shuffle, higher in the non-anchored state at matched
-             strength, and, if one bump is the anchored one, the second peak
-             nearer the phase position predicts than chance.
-  FAST       one bump moving fast enough to be in two places within a 100 ms
-             bin, which smears it rather than splitting it.
-
-Per session (the Figure S14 sessions), per running 100 ms bin of each state:
-the module's activity on the sheet as Figure S14F draws it (kernel sigma 0.62
-rad, the pair of lattice axes whose phases are least locked in time), scaled
-0-1; the peaks are the local maxima (3 x 3 neighbourhood, wrapped), and
-P2 is the height of the highest peak at least pi/2 (sheet distance) from the
-top one. The same on the same frames with the module's phases permuted among
-its cells (NPERM times). The bump strength is the population vector above
-shuffle of Figure S14 (pv - sh), averaged over the two axes.
-
-Reads data/population_state/attractor_cache/
-Writes data/population_state/attractor_multibump.csv (per session and state)
-       data/population_state/attractor_multibump_frames.npz (per frame, pooled)
-"""
+"""Test for multiple activity bumps on the grid sheet, by state, against shuffled offsets."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

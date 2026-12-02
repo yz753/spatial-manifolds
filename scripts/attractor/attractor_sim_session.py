@@ -1,30 +1,5 @@
-"""A simulated session for Figure S15: 36 grid cells of one gated attractor module.
-
-The two-dimensional gated attractor (can_gate_model_2d.py) is run on the
-virtual track for about 150 trials, with a simulated mouse that slows and
-stops where its own bump, decoded against the landmarks' phase along the
-track, says the reward zone (90-110 cm) is (behave=True), with the attentional gate opened and shut
-in blocks of trials, so the gate alone decides when the population is
-anchored. 36 units are sampled at random from the 36 x 36 sheet, as a
-recording samples a module, and turned into spikes with a recorded grid cell's
-mean rate and over-Poisson variability; path integration carries noise too.
-Everything after that is the recordings' own pipeline, so the simulated
-example is drawn and measured exactly as the recorded ones are:
-
-  rates     100 ms counts, Gaussian-smoothed (sigma 2.5 bins) and z-scored,
-            as attractor_coherence.session_maps builds them
-  maps      each trial's rate in 2 cm bins of the track, unrolled, smoothed
-            and z-scored the same way
-  phases    attractor_coherence.torus_offsets (the spectral method) on those
-            maps -- the model's own sheet coordinates are not used
-  state     the anchoring classifier on each unit's trial-by-position map and
-            PC1 of the unit-by-trial labels (can_gate_model.population_state),
-            positive PC1 taken as anchored, as for the recordings
-  open field  the same 36 units while the model forages in a 150 cm arena
-            with the gate open, as rate maps
-
-Writes data/population_state/attractor_sim/sim.npz in the attractor cache's
-format, plus labels, PC1, the gate schedule and the open-field maps.
+"""Simulate a gated-attractor VR session with recorded-cell noise and bump-guided stopping.
+Process the simulated spikes with the same anchoring and bump readouts as recordings.
 """
 
 from spatial_manifolds.common.config import file_path as _configured_file
@@ -43,14 +18,9 @@ from spatial_manifolds.attractor import sheet_model as M2                       
 
 OUT = _configured_file('ac_ps_attractor_sim', AC_PS=AC.PS)
 NCELL, PEAK, SEED = 36, 20.0, 0
-# NOISE, made as biological as the recordings say (attractor_noise_calibration.py):
-#  - path integration is noisy: a random walk on the sheet alongside the velocity
-#    shift (can_gate_model_2d.PI_DIFF, rad per 0.5 ms step; 0.005 is about 0.6 rad
-#    per trial when the gate is shut, and about 0.08 rad held by the gate when open)
-#  - each sampled unit takes the mean rate and the over-Poisson variability (Fano
-#    factor about the place-and-state expectation) of a recorded grid cell drawn
-#    at random, and its 100 ms counts are gamma-Poisson with that Fano factor
-#  - shared noise is left out: recorded modules have almost none (median r 0.017)
+# Noise calibration: path-integration diffusion and gamma-Poisson counts
+# with recorded-cell rates and Fano factors; no shared noise is added.
+# PI_NOISE is in radians per model step (0.5 ms).
 PI_NOISE = 0.005
 BIN = 0.1                                   # s, the 100 ms bins
 # the gate, trial by trial: anchored, lost, anchored again, lost again

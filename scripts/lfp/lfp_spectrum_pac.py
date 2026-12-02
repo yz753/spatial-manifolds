@@ -1,41 +1,4 @@
-"""Which frequencies change with the anchoring state, and is theta-nested gamma affected?
-
-Two questions the band analysis in Results §7 cannot answer as it stands.
-
-1. WHICH BANDS. The existing analysis integrates five fixed bands, and reported
-   that the change is BROADBAND -- 80-200 Hz falls more than theta does -- which
-   is flagged in the paper as a problem, because a weakening confined to theta
-   would be the cleaner claim and a general amplitude change is the obvious
-   alternative. Five numbers cannot distinguish "theta-specific" from "every
-   frequency falls by the same factor". The whole spectrum can: if the log ratio
-   between states is flat across frequency, it is a gain change; if it has a
-   trough at theta, theta is doing something of its own.
-
-2. THETA-NESTED GAMMA. Never computed. Gamma amplitude in MEC is organised by
-   theta phase, and that coupling can change while band powers do not -- it is a
-   statement about the TIMING of fast activity within the slow rhythm, not about
-   how much of either there is. Tort's modulation index over 18 theta-phase bins,
-   for slow (30-48 Hz) and fast (60-100 Hz) gamma.
-
-CONTROLS, all three load-bearing.
-
-  SPEED MATCHING -- theta and gamma both scale with running speed and the states
-    differ slightly in speed, so trials are matched within speed deciles.
-  EQUAL SAMPLES -- the modulation index is biased upward at small n, and
-    anchored trials are not equally numerous, so each state is subsampled to the
-    same number of running samples before MI is computed.
-  A PHASE-SHUFFLE NULL -- gamma envelopes are rolled by a large random offset
-    against theta phase, which destroys the coupling while preserving both
-    signals' own statistics. MI minus its null is the quantity reported; raw MI
-    is not comparable between states with different signal-to-noise.
-
-Spectra are z-scored within session and channel group before pooling, as
-elsewhere, because absolute microvolts depend on impedance and reference.
-
-Usage:  python lfp_spectrum_pac.py [worker n_workers]
-Writes  data/lfp/spectrum_by_anchoring.csv   session x frequency x state
-        data/lfp/pac_by_anchoring.csv        session x group x state
-"""
+"""Compare LFP spectra and theta-gamma phase-amplitude coupling across anchoring states."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 

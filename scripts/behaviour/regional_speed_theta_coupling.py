@@ -1,37 +1,4 @@
-"""Is the speed-theta decoupling specific to MEC, and does it have a laminar profile?
-
-Three mechanistic accounts of the decoupling have failed (velocity gain,
-prediction error, entrainment). What survives is that LFP theta amplitude and
-its scaling with speed both fall while the spiking does not, which points at the
-magnitude of speed-scaled synaptic drive reaching MEC. That cannot be confirmed
-with this dataset -- the prime suspect, the septal/supramammillary input, is not
-recorded -- but it can be narrowed, and it can be falsified.
-
-TEST 1, REGIONAL SPECIFICITY. The probes pass through visual cortex, the
-pre/para/postsubicular complex and cerebellum on their way to MEC, and every
-channel group carries an anatomical assignment. The speed->theta slope is
-therefore computed for EVERY group, MEC or not, with the anchoring state still
-defined by MEC cells. If the decoupling is confined to entorhinal groups, a
-localised change in drive to MEC survives. If visual cortex and cerebellum show
-it equally, the account is dead and this is a global brain state.
-
-  Note the asymmetry when reading the result. Theta recorded near MEC can be
-  partly MEC theta by volume conduction, so a SHARED effect is ambiguous while a
-  DIVERGENT one is informative. A negative result here is much more conclusive
-  than a positive one.
-
-TEST 2, LAMINAR PROFILE. Same extraction, no extra cost. Entorhinal afferents
-are layer-specific, so a change concentrated in one lamina narrows the candidate
-pathway while a flat profile argues against pathway-specific drive. This is a
-different quantity from the theta AMPLITUDE effect already known to peak in
-ENTm1, and the two need not co-localise.
-
-MEASURE. Per group and state, theta amplitude per trial (RMS of the 6-10 Hz
-signal over running samples) regressed on trial mean speed, on the states'
-common 5-95% speed support. The normalised slope (slope / mean amplitude) is
-primary because absolute LFP amplitude varies by an order of magnitude across
-regions and depths, which would otherwise dominate any cross-region comparison.
-"""
+"""Compare speed-theta coupling across brain regions and cortical layers by anchoring state."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -45,11 +12,7 @@ from scipy.stats import wilcoxon
 import pynapple as nap
 from spatial_manifolds.lfp.session import LFP_ROOT, FS, vr_paths, clip_trials
 
-# Read from the local microSD copy when it exists. Three attempts to run this
-# straight off the lab volume were each killed partway through by the mount
-# dropping (25, 11 and 14 of 59 sessions); this analysis reads all 48 channel
-# groups per session, several times the I/O of the other LFP work here.
-# Behaviour and clusters still come from the local clark2025 copy via vr_paths.
+# Use the configured LFP location when available.
 SD_ROOT = str(_paths.LFP_ROOT)
 if os.path.isdir(SD_ROOT):
     LFP_ROOT = SD_ROOT
@@ -194,11 +157,7 @@ if __name__ == '__main__':
                 if os.path.exists(LFP_ROOT):
                     break
             else:
-                # ABORT rather than continue. Carrying on silently consumes the
-                # rest of the session list and prints a summary over whichever
-                # arbitrary subset the mount allowed -- which is exactly how two
-                # earlier runs produced plausible-looking but meaningless numbers
-                # (MEC -39.5% p=0.29 on 24 sessions, +4.8% p=0.85 on 10).
+                # Stop on a lost volume to avoid reporting an incomplete cohort.
                 raise SystemExit(f'volume gone; stopped after {len(done)} sessions '
                                  f'-- rerun to resume from the saved CSV')
             continue
@@ -249,9 +208,7 @@ if __name__ == '__main__':
         print(f'  {lay:8s} {g.median():+.5f}  p = {wilcoxon(g).pvalue:.3g}  '
               f'({len(g)} sessions, {len(d)} groups)')
     from scipy.stats import kruskal
-    # one value per session per layer: channel groups within a session share a
-    # behavioural state and a probe, so a per-group test counts the same session
-    # dozens of times (it gave p = 1e-17 where the session-level test is null)
+    # Summarise by session and layer; groups on one probe are not independent.
     med = E.groupby(['mouse', 'day', 'layer']).d.median().reset_index()
     grp = [g.d.values for _, g in med.groupby('layer') if len(g) >= 5]
     if len(grp) > 2:

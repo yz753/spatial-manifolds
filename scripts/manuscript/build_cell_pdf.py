@@ -1,22 +1,4 @@
-"""Compile MANUSCRIPT.md + figures + captions into a Cell-style PDF mock-up.
-
-No LaTeX, pandoc or HTML-to-PDF engine is available on this machine, so the
-document is composed directly with PyMuPDF: a small line-breaking layout engine
-over the base-14 fonts, with the existing figure PDFs embedded as vector content
-via show_pdf_page (so figures stay vector, not rasterised).
-
-Cell Press conventions approximated here: running title block, author line and
-affiliations, Summary, Highlights, two-column body, figures placed in-flow with
-captions set beneath them in small type, and STAR Methods as a trailing section.
-
-WHAT IS AND IS NOT REAL. The text and every number come from MANUSCRIPT.md
-(and the STAR Methods from PAPER.md). Citations are author-year in the text;
-the reference list is REFS, keyed by first author and year, and holds exactly
-the works cited in the text, Methods and legends (check_citations fails the
-build otherwise), set alphabetically as Cell does.
-
-Writes AnchorDynamics2026_Cell_mockup.pdf
-"""
+"""Compile manuscript text, captions, references and figures into a Cell-style PDF mock-up."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
@@ -39,15 +21,7 @@ COLW = (PW - 2 * MARGIN_X - GUTTER) / 2
 BODY, BODY_LEAD = 8.6, 11.0
 CAP, CAP_LEAD = 7.2, 9.0
 H1, H2 = 11.5, 9.2
-# AVENIR NEXT for every display element -- title, authors, section heads, figure
-# caption titles, highlights, running head. Cell Press set display matter in a
-# humanist geometric sans, which Helvetica/Arial is not; Avenir Next is much
-# closer. Faces are split out of the macOS TrueType Collection by
-# extract_avenir.py, because PyMuPDF loads ONE face from a file and a .ttc gives
-# it only face 0 -- ask it for Regular and you silently get Bold.
-#
-# BODY STAYS SERIF. Cell research articles set running text in a serif; an
-# all-Avenir body would read as a different template, not a closer one.
+# Load separate Avenir Next font files; PyMuPDF reads only the first TTC face.
 _FD = os.path.join(FIG, 'fonts')
 AVR, AVD, AVB, AVI = 'avr', 'avd', 'avb', 'avi'
 _FONTFILES = {AVR: os.path.join(_FD, _configured_file("avenirnext_regular_ttf")),
@@ -58,11 +32,7 @@ _HAVE_AV = all(os.path.exists(f) for f in _FONTFILES.values())
 if not _HAVE_AV:
     AVR, AVD, AVB, AVI = 'helv', 'hebo', 'hebo', 'heit'
 
-# EVERYTHING is Avenir Next -- body included, not just display. (An earlier
-# version kept the body in Times on the reasoning that Cell sets running text in
-# a serif; the brief here is to use the one face throughout the document, with
-# the figure PDFs deliberately left in their own Arial.) The SERIF names are
-# retained so existing call sites keep working.
+# Use Avenir for body and display text when available; figure fonts stay unchanged.
 SERIF, SERIF_I, SERIF_B = ((AVR, AVI, AVD) if _HAVE_AV
                            else ('tiro', 'tiit', 'tibo'))
 SANS, SANS_B = (AVR, AVD) if _HAVE_AV else ('helv', 'hebo')
@@ -111,13 +81,7 @@ CITATION = [
     'Style mock-up compiled from MANUSCRIPT.md - not a published article',
 ]
 
-# Cell allows four bullets of at most 85 characters. The previous list ran to
-# five, two of them over the limit, and one -- "grid cells and fast-spiking
-# interneurons follow it; spatial coding in general does not" -- stated the
-# claim the signed-null correction retired. Dropped to make room: the
-# connectivity null and the cerebellum. Both are in the In brief and the
-# abstract; neither fits in 85 characters without losing its qualifier, and a
-# highlight that drops the qualifier on a null is worse than no highlight.
+# Cell allows four highlights, each at most 85 characters.
 HIGHLIGHTS = [
     'Anchoring of entorhinal firing to the task frame is a population state',
     'Grid cells and fast-spiking interneurons follow it most strongly',
@@ -133,11 +97,8 @@ FIGURES = _json.loads((_paths.REPO_ROOT / _configured_file('paper_manuscript_cap
 # Supplemental figures, in the order their main figure appears.
 SUPPLEMENTS = _json.loads((_paths.REPO_ROOT / _configured_file('paper_manuscript_captions_json')).read_text())['SUPPLEMENTS']
 
-# Every work cited in the text, keyed by first author's surname + year, which
-# is what cite_keys() reads out of an author-year citation. Each entry was
-# checked against the published record (the PDF where the authors' library has
-# it). check_citations() fails the build on a citation with no entry here, and
-# warns on an entry nothing cites, so the list cannot drift from the text again.
+# References use author-year keys. check_citations() rejects missing entries
+# and warns about uncited ones.
 REFS = _json.loads((_paths.REPO_ROOT / _configured_file('paper_manuscript_references_json')).read_text())
 
 # one author-year citation: 'Kropff et al., 2015', 'Clark and Nolan, 2024',
@@ -666,12 +627,8 @@ def main():
     doc.y = top_of_cols
     seen_summary = False
     figs = list(FIGURES)
-    # Figures otherwise drip one per section heading, in order. That is right for
-    # the Results but wrong for the speculative model figure, which argues a
-    # hypothesis and has to sit with the section that states it rather than
-    # landing mid-Results wherever the drip reaches. PINNED holds a figure back
-    # until its heading appears; if that heading never appears it falls through
-    # to the end-of-document placement below rather than being dropped.
+    # Hold the model figure for its discussion section; if the heading is absent,
+    # place it at the document end.
     PINNED = {'Figure 10': 'ideas and speculation'}
     for kind, text in blocks:
         if kind == 'p' and not seen_summary and text == summary:

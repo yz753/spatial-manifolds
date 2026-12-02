@@ -1,29 +1,4 @@
-"""The recruited bump on held-out data: maps, frames and speed, every session.
-
-attractor_population_search.py chooses, per session and fold, the non-module
-MEC cells that make the held-out bump more coherent. This script rebuilds the
-bump those choices give, on held-out trials only, in the forms Figure S14
-draws the grid module's bump, so the two can be put side by side:
-
-  MAPS    the bump's phase on all three lattice axes, trial by trial and
-          position by position (S14 B, C), from the position-binned rates of
-          each held-out trial: the module alone, the module with the cells
-          chosen for that trial's fold, and the chosen cells alone.
-  TIME    the same three phases in 100 ms bins, for the frame strips (S14 F)
-          and the bump's speed.
-  SPEED   the bump's speed against the animal's (S14 J), module alone and
-          module plus chosen cells, with the same phase shuffle as S14 (each
-          set's phases permuted among its own cells), per state.
-
-Every chosen cell's phases on the three axes come from the training folds:
-angle(sum_t r(t) exp(i psi_j(t))), psi the module's bump on those folds. The
-module keeps its own position-domain phases, as in S14. Nothing about a
-held-out trial is used to choose or place the cells that read it.
-
-Reads the cache and attractor_search_cells.csv
-Writes data/population_state/attractor_recruit_speed.csv and
-       data/population_state/attractor_recruit/M{mo}D{dy}.npz
-"""
+"""Reconstruct held-out bump maps and speed using cells selected by the population search."""
 
 from spatial_manifolds.common.config import file_path as _configured_file
 
