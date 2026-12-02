@@ -204,7 +204,7 @@ def session(mouse, day):
     is_n = np.array([v is False for v in state])
 
     moving = spd > SPEED_THR
-    in_bb = pos < BLACK_BOX
+    # in_bb = pos < BLACK_BOX
     in_rz = (pos >= RZ[0]) & (pos <= RZ[1])
 
     # --- stops, split by whether the animal licked in them ------------------
@@ -237,7 +237,7 @@ def session(mouse, day):
         """Mean within-position-bin difference a - b, over bins holding at least
         MIN_FR frames of each. Holding position fixed holds luminance fixed."""
         b = np.floor(pos / POS_BIN).astype(int)
-        keep = (pos >= lo) & good
+        keep = (pos >= lo) & good & (pos < TL-lo)
         if drop_rz:
             keep &= ~in_rz
         ds = []
@@ -265,7 +265,7 @@ def session(mouse, day):
     d_dis_move, nb1 = matched(dis, moving)
     d_dis_move_lit, nb2 = matched(dis, moving, lo=BLACK_BOX)
     d_dis_eng, nb3 = matched(dis, eng)
-    d_eng_move, nb4 = matched(eng, moving)
+    d_eng_move, nb4 = matched(eng, moving, lo=BLACK_BOX)
     d_dislong_move, nb5 = matched(dis_long, moving, lo=BLACK_BOX)
 
     # disengagement within each anchoring state, and the state contrast within

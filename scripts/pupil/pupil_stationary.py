@@ -35,7 +35,7 @@ warnings.filterwarnings('ignore')
 import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
-from spatial_manifolds.pupil.measurements import SOURCE_PATH, RZ, vr_paths, clip_trials, LM, LIK_MIN, head_movement
+from spatial_manifolds.pupil.measurements import SOURCE_PATH, RZ, vr_paths, clip_trials, LM, LIK_MIN, head_movement, TL
 
 OUT = _configured_file('eye_anchoring_pupil_stationary_csv', root=_paths.DATA_ROOT)
 STATE = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
@@ -124,7 +124,7 @@ def session(mouse, day):
     stat_long = np.zeros(len(t), bool)
     for ix in runs(spd <= SPEED_THR, t, LONG_STAT_S):
         stat_long[ix] = True
-    in_bb = pos < BLACK_BOX
+    in_bb = (pos < BLACK_BOX) | (pos >= TL - BLACK_BOX)
     in_rz = (pos >= RZ[0]) & (pos <= RZ[1])
 
     def m(sel, v=z):
@@ -144,7 +144,7 @@ def session(mouse, day):
         alone does not remove.
         """
         b = np.floor(pos / POS_BIN).astype(int)
-        keep = pos >= lo
+        keep = (pos >= lo) & (pos < TL - lo)
         if drop_rz:
             keep = keep & ~in_rz
         ds = []
