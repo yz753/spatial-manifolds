@@ -41,6 +41,9 @@ Rates use RUNNING samples only, and a trial's duration is its running duration,
 so a trial where the animal stopped a lot is not scored as low rate for that.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -65,7 +68,7 @@ def merged_or_shards(stem):
     runs every step unsharded, so old shards beside it are stale)."""
     if os.path.exists(stem + '.csv'):
         return [stem + '.csv']
-    return sorted(glob.glob(stem + '_w*.csv'))
+    return sorted(glob.glob(stem + _configured_file('w_csv')))
 
 plt.rcParams['font.family'] = 'Arial'
 # mathtext must resolve to Arial, not the DejaVu default, or rho/times and any
@@ -99,17 +102,17 @@ def _lp(ax, s, dx=-.16, dy=1.0):
             va='bottom', ha='right')
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 ORDER = ['grid', 'non-grid spatial', 'non-spatial', 'putative interneuron']
 SHORT = ['grid', 'NGS', 'NS', 'int']
 ICOL = {'grid': '#c04744', 'non-grid spatial': '#3171ae',
         'non-spatial': '#888888', 'putative interneuron': '#d95f02'}
 
-D = pd.concat([pd.read_csv(f) for f in merged_or_shards(f'{PS}/trial_map_stats')],
+D = pd.concat([pd.read_csv(f) for f in merged_or_shards(_configured_file('trial_map_stats', root=PS))],
               ignore_index=True)
-R = pd.concat([pd.read_csv(f) for f in merged_or_shards(f'{PS}/trial_rate_speed')],
+R = pd.concat([pd.read_csv(f) for f in merged_or_shards(_configured_file('trial_rate_speed', root=PS))],
               ignore_index=True)
-U = pd.read_csv(f'{PS}/unit_table.csv')
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
 M = (D.merge(R, on=['mouse', 'day', 'cluster_id'])
      .merge(U[['mouse', 'day', 'cluster_id', 'identity', 'in_population']],
             on=['mouse', 'day', 'cluster_id']).query('in_population'))
@@ -278,7 +281,7 @@ ax.text(0, .46,
         'Anchoring is about WHERE cells fire,\n'
         'not how much.', fontsize=6.8, va='top', color='0.2', linespacing=1.5)
 
-out = f'{FIG}/fig2_supp_rate.pdf'
+out = _configured_file("fig2_supp_rate_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print('\nBY IDENTITY, sessions as the unit '
       f'(classes with >= {MIN_CELLS_CLASS} cells in a session):')

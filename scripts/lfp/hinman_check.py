@@ -30,6 +30,9 @@ Thinning is repeated N_THIN times and averaged, since a single draw adds noise
 of its own.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -45,7 +48,7 @@ from scipy.stats import wilcoxon
 from spatial_manifolds.anchoring.classifier import load_session_labels
 
 N_THIN = 5
-OUT = str(_paths.DATA_ROOT) + '/lfp/hinman_thinned.csv'
+OUT = str(_paths.DATA_ROOT) + _configured_file('lfp_hinman_thinned_csv')
 
 
 def thinned_pr2(speed_a, cnt_a, speed_n, cnt_n, rng):
@@ -97,7 +100,7 @@ def run_session(mo, dy, rng):
 
 if __name__ == '__main__':
     n_max = int(sys.argv[1]) if len(sys.argv) > 1 else 20
-    d = (str(_paths.DATA_ROOT) + '/population_state/labels')
+    d = (str(_paths.DATA_ROOT) + _configured_file('population_state_labels_2'))
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
                    for f in os.listdir(d) if f.endswith('.npz')})

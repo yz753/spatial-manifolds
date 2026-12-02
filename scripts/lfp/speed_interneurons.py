@@ -38,6 +38,9 @@ would be attenuated by that alone.
 Writes data/population_state/speed_interneurons.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -51,7 +54,7 @@ import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
 SOURCE = str(_paths.NWB_ROOT)
-OUT = f'{_paths.DATA_ROOT}/population_state/speed_interneurons.csv'
+OUT = _configured_file('population_state_speed_interneurons_csv', root=_paths.DATA_ROOT)
 
 BIN_S = 0.250
 RUN_SPEED = 3.0
@@ -60,9 +63,9 @@ TRIM = (5, 95)
 
 
 def vr_paths(mo, dy):
-    d = f'{SOURCE}/M{mo}/D{dy}/VR/'
+    d = _configured_file('m_mouse_d_day_vr', root=SOURCE, mouse=mo, day=dy)
     s = f'sub-M{mo}_ses-D{dy}_typ-VR'
-    return d + s + '_beh.nwb', d + s + '_srt-kilosort4_clusters.npz'
+    return d + s + _configured_file('beh_nwb'), d + s + _configured_file('srt_kilosort4_clusters_npz')
 
 
 def fit(rate, spd):
@@ -133,7 +136,7 @@ def run_session(mo, dy, UT, state):
 
 
 def main():
-    U = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/unit_table.csv')
+    U = pd.read_csv(_configured_file('population_state_unit_table_csv', root=_paths.DATA_ROOT))
     U = U[U.brain_region.astype(str).str.startswith('ENTm')].copy()
     U['speed_cell'] = (U.speed_p < 0.05) & (U.speed_r > 0)
     U = U.dropna(subset=['speed_p', 'speed_r', 'putative_int'])
@@ -145,7 +148,7 @@ def main():
     print('cells by group (open-field defined):')
     print(U.group.value_counts().to_string(), '\n')
 
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     state = {(int(r.mouse), int(r.day), int(r.trial)): float(r.frac_anch > .5)
              for r in T.itertuples()}
 

@@ -1,11 +1,14 @@
 """Reusable curation anatomy methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, numpy as np, pandas as pd
 from spatial_manifolds.curation import boundaries as BU
 from scipy.ndimage import uniform_filter1d
 
-PS = f"{_paths.DATA_ROOT}/population_state"
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 GAP_UM = 300.0
 BAND = (6.0, 60.0)
 EDGE_BAND = (10.0, 44.0)
@@ -21,11 +24,11 @@ from functools import lru_cache
 @lru_cache(maxsize=1)
 def _tables():
     """Load anatomy inputs only when an anatomy calculation needs them."""
-    CX = pd.read_csv(f"{_paths.DATA_ROOT}/cell_classifications_v2.csv")
+    CX = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
     if "brain_region_atlas" in CX:
         CX["brain_region"] = CX.brain_region_atlas
     CUR = CX[CX.cell_class_of1.isin(["GC", "NGS", "NS"])].dropna(subset=["coord_SCs_y", "coord_SCs_x"])
-    DC = pd.read_csv(f"{_paths.DATA_ROOT}/device_contact_id_annotations.csv")
+    DC = pd.read_csv(_configured_file('device_contact_id_annotations_csv_2', root=_paths.DATA_ROOT))
     SH = DC.groupby(["mouse", "shank_id"]).coord_SCs_x.mean().abs()
     return dict(CX=CX, CUR=CUR, DC=DC, SH=SH)
 
@@ -43,7 +46,7 @@ def shank_of(mo, ml):
 
 def cell_column(cc):
     """Column for each curated cell: 0 grid, 1 non-grid spatial, 2 non-spatial, 3 putative interneuron."""
-    _U = pd.read_csv(f"{PS}/unit_table.csv")
+    _U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
     INT = set(
         zip(
             _U[_U.identity == "putative interneuron"].mouse,
@@ -64,7 +67,7 @@ def vr_rates(mo, dy):
     if (mo, dy) not in _RATE:
         import pynapple as nap
 
-        p = f"{_paths.NWB_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_srt-kilosort4_clusters.npz"
+        p = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_srt_kilosort4_clusters_npz', root=_paths.NWB_ROOT, mouse=mo, day=dy)
         m = nap.load_file(p).metadata
         _RATE[(mo, dy)] = dict(zip(m.index.astype(int), m.firing_rate.astype(float)))
     return _RATE[(mo, dy)]
@@ -79,11 +82,11 @@ def rate_size(rates, s_min=1.5, s_max=34.0, r_max=100.0):
 
 
 def load_spectra(mo, dy):
-    cf = f"{BU.OUTD}/spectra_M{mo}D{dy}.npz"
+    cf = _configured_file('bu_outd_spectra_m_mouse_d_day_npz', BU_OUTD=BU.OUTD, mouse=mo, day=dy)
     if os.path.exists(cf):
         z = np.load(cf, allow_pickle=True)
         return pd.DataFrame(z["C"]), z["f"], z["LP"]
-    if not os.path.exists(f"{BU.LFP}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb"):
+    if not os.path.exists(_configured_file('bu_lfp_m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', BU_LFP=BU.LFP, mouse=mo, day=dy)):
         return None
     C, f, LP = BU.spectra(mo, dy)
     np.savez_compressed(cf, C=C.to_records(index=False), f=f, LP=LP)

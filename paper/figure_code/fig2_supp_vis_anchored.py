@@ -37,6 +37,9 @@ that the visual scene, rather than position, is what the cells follow.
 Writes fig2_supp_vis_anchored.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import warnings
@@ -63,9 +66,9 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{FIG}/fig2_supp_vis_anchored.pdf'
-CACHE = f'{PS}/vis_anchored_maps.npz'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file("fig2_supp_vis_anchored_pdf", root=FIG)
+CACHE = _configured_file('vis_anchored_maps_npz', root=PS)
 SIGMA = 2.0
 RZ = (90., 110.)          # reward zone
 CMAP = 'viridis'          # rate maps are viridis throughout the paper
@@ -98,7 +101,7 @@ def _macro(r):
     return 'other'
 
 
-_CXYZ = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+_CXYZ = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
 _CXYZ['macro'] = _CXYZ.brain_region.map(_macro)
 CELLXYZ = _CXYZ.dropna(subset=['coord_SCs_x', 'coord_SCs_y', 'coord_SCs_z'])
 
@@ -141,8 +144,8 @@ def _lp(ax, s, dx=-.16, dy=1.0):
 
 
 def target_cells():
-    u = pd.read_csv(f'{PS}/unit_table.csv')
-    reg = pd.read_csv(f'{PS}/pc1_by_region.csv')[['mouse', 'day', 'cluster_id',
+    u = pd.read_csv(_configured_file('unit_table_csv', root=PS))
+    reg = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))[['mouse', 'day', 'cluster_id',
                                                   'brain_region']]
     d = u.merge(reg, on=['mouse', 'day', 'cluster_id'], how='left',
                 suffixes=('', '_r'))
@@ -162,7 +165,7 @@ def target_cells():
 
 def build_cache():
     vis, ent = target_cells()
-    tt = pd.read_csv(f'{PS}/trial_table.csv')
+    tt = pd.read_csv(_configured_file('trial_table_csv', root=PS))
     want = pd.concat([vis.assign(grp='VIS'), ent.assign(grp='ENT')])
     rows = []
     for (mo, dy), g in want.groupby(['mouse', 'day']):
@@ -207,8 +210,8 @@ def build_cache():
     return rows
 
 
-EX_CACHE = f'{PS}/vis_anchored_mec_examples.npz'
-SPD_CACHE = f'{PS}/speed_profile.npz'
+EX_CACHE = _configured_file('vis_anchored_mec_examples_npz', root=PS)
+SPD_CACHE = _configured_file('speed_profile_npz', root=PS)
 
 
 def speed_profile(sessions, nb):
@@ -287,7 +290,6 @@ def load_rows():
     return build_cache()
 
 
-
 def mec_state(mo, dy, prefix='ENTm'):
     """That session's anchoring raster, its PC1, and the major transitions.
 
@@ -301,7 +303,7 @@ def mec_state(mo, dy, prefix='ENTm'):
     exactly the labels every other figure uses.
     """
     z = load_session_labels(int(mo), int(dy))
-    reg = pd.read_csv(f'{PS}/pc1_by_region.csv')
+    reg = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))
     reg = reg[(reg.mouse == mo) & (reg.day == dy)]
     mec_ids = set(reg[reg.brain_region.astype(str).str.startswith(prefix)]
                   .cluster_id.astype(int))
@@ -341,7 +343,7 @@ if __name__ == '__main__':
     # side of the speed split, so they are dropped rather than defaulted into
     # the untuned group -- doing that quietly added 29 visual cells and pulled
     # the luminance result from p = 0.014 to p = 0.082.
-    _sp = pd.read_csv(f'{PS}/unit_table.csv')[['mouse', 'day', 'cluster_id',
+    _sp = pd.read_csv(_configured_file('unit_table_csv', root=PS))[['mouse', 'day', 'cluster_id',
                                                'speed_p']]
     _spd = {(int(a), int(b), int(c)): d for a, b, c, d in
             _sp.itertuples(index=False)}
@@ -383,7 +385,7 @@ if __name__ == '__main__':
     # reward zone -- and most dilated near 22 cm, a swing of 2.2 z. The
     # position-locked component is the part that can reflect the scene; the
     # state-related component is tonic across position (Figure 8I).
-    _pz = np.load(f'{_paths.DATA_ROOT}/eye_anchoring/eye_position_profiles_gated.npz')
+    _pz = np.load(_configured_file('eye_anchoring_eye_position_profiles_gated_npz_2', root=_paths.DATA_ROOT))
     _pup = np.nanmean(np.concatenate([_pz['anch'], _pz['non']]), axis=0)
     _px = (np.arange(len(_pup)) + .5) * (TL / len(_pup))
     _pup_i = np.interp(x, _px, _pup)
@@ -688,8 +690,8 @@ if __name__ == '__main__':
                   f'p = {pv:.3f}')
 
     # ---- E: how lopsided each population is ---------------------------------
-    _u = pd.read_csv(f'{PS}/unit_table.csv')
-    _rg = pd.read_csv(f'{PS}/pc1_by_region.csv')[['mouse', 'day', 'cluster_id',
+    _u = pd.read_csv(_configured_file('unit_table_csv', root=PS))
+    _rg = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))[['mouse', 'day', 'cluster_id',
                                                   'brain_region']]
     _d = _u.merge(_rg, on=['mouse', 'day', 'cluster_id'], how='left',
                   suffixes=('', '_r'))

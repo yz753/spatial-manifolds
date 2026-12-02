@@ -103,6 +103,9 @@ the spike-timing invariances cannot be checked at all.
 Writes can_gate_model.pdf and prints every measured quantity.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import matplotlib
 import numpy as np
@@ -117,7 +120,7 @@ plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
 
-OUT = f'{FIG}/can_gate_model.pdf'
+OUT = _configured_file("can_gate_model_pdf", root=FIG)
 
 ANCH_C, NON_C = '#a8559e', '#3f9b8f'
 
@@ -234,7 +237,7 @@ if __name__ == '__main__':
     print(f'  within the SHUT state, r(|mismatch|, fast-gamma amplitude) '
           f'= {rho:+.3f}')
     print('  by decile: ' + ' '.join(f'{v:.3f}' for v in dec))
-    np.savez_compressed(f'{FIG}/can_gate_model.npz', f=f, d=d,
+    np.savez_compressed(_configured_file('can_gate_model_npz', root=FIG), f=f, d=d,
                         P_open=o['P'], P_shut=s_['P'],
                         map_open=S[True]['_map'], map_shut=S[False]['_map'],
                         mism=r['mism'], ampfast=af, dec=np.array(dec),
@@ -244,7 +247,7 @@ if __name__ == '__main__':
 
 def draw():
     """The figure, from the cached run."""
-    z = np.load(f'{FIG}/can_gate_model.npz')
+    z = np.load(_configured_file('can_gate_model_npz', root=FIG))
     fig = plt.figure(figsize=(8.6, 4.5))
     gs = fig.add_gridspec(2, 3, hspace=.62, wspace=.38, left=.07, right=.98,
                           top=.90, bottom=.11)

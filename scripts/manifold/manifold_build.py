@@ -14,6 +14,9 @@ dropped downstream rather than read as states.
 Writes data/manifold/M{mo}D{dy}.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -30,8 +33,8 @@ from spatial_manifolds.anchoring.classifier import load_session_labels, smooth_n
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUTD = f'{_paths.DATA_ROOT}/manifold'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUTD = _configured_file('manifold', root=_paths.DATA_ROOT)
 STOP_SPD = 3.0            # cm/s, the task's stop threshold
 STOP_MIN_S = 0.1          # a stop must last this long
 TRACK_LO, TRACK_HI = 30.0, 170.0     # outside the 30 cm black boxes
@@ -39,7 +42,7 @@ TRACK_LO, TRACK_HI = 30.0, 170.0     # outside the 30 cm black boxes
 from spatial_manifolds.data import session as _g
 vr_paths, clip_trials, spatial_cell_ids = _g.vr_paths, _g.clip_trials, _g.spatial_cell_ids
 TL, NBIN, CLS = _g.TL, _g.NBIN, _g.CLS
-T_ALL = pd.read_csv(f'{PS}/anchoring_trials.csv')
+T_ALL = pd.read_csv(_configured_file('anchoring_trials_csv', root=PS))
 
 
 def first_stop(P, S, t0, t1):
@@ -99,7 +102,7 @@ def session(mo, dy):
     stops = np.array([first_stop(P, S, a, b) for a, b in zip(tr.start, tr.end)])
     cl = CLS[(CLS.mouse == mo) & (CLS.day == dy)].set_index('cluster_id')
     np.savez_compressed(
-        f'{OUTD}/M{mo}D{dy}.npz', maps=M.astype(np.float16), ids=np.array(ids),
+        _configured_file('outd_m_mouse_d_day_npz', OUTD=OUTD, mouse=mo, day=dy), maps=M.astype(np.float16), ids=np.array(ids),
         cls=np.array([str(cl.cell_class_of1.get(c, '')) for c in ids]),
         region=np.array([str(cl.brain_region.get(c, '')) for c in ids]),
         trial=tr.number.values.astype(int), pc1=state, ttype=tr.type.values.astype(str),
@@ -111,11 +114,11 @@ def session(mo, dy):
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
     sess = sorted({(int(f.split('M')[1].split('D')[0]), int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     mine = [s for i, s in enumerate(sess) if i % nw == w]
     t0 = time.time()
     for mo, dy in mine:
-        if os.path.exists(f'{OUTD}/M{mo}D{dy}.npz'):
+        if os.path.exists(_configured_file('outd_m_mouse_d_day_npz', OUTD=OUTD, mouse=mo, day=dy)):
             continue
         try:
             r = session(mo, dy)

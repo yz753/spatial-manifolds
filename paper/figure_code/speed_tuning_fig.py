@@ -19,6 +19,9 @@ E  how much unexpected speed there is in each state
 Writes fig7_supp_speed_tuning.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, warnings
 import numpy as np, pandas as pd
@@ -43,7 +46,7 @@ GLAB = {'speed interneurons': 'speed\ninterneurons', 'speed principal': 'speed\n
         'non-speed interneurons': 'non-speed\ninterneurons', 'non-speed principal': 'non-speed\nprincipal'}
 
 D = load()
-SS = pd.read_csv(f'{OUT}/speed_state_glm_sessions.csv').dropna(subset=['dec_r_a', 'dec_r_n'])
+SS = pd.read_csv(_configured_file('speed_state_glm_sessions_csv', root=OUT)).dropna(subset=['dec_r_a', 'dec_r_n'])
 rng = np.random.default_rng(0)
 RES, RES0, PS_ = {}, {}, {}
 for g in GROUP_ORDER:
@@ -79,7 +82,7 @@ Q['chg'] = Q.b_int / Q.b_n
 med = (RES['speed interneurons']['pct']) / 100
 ex = Q.iloc[(Q.chg - med).abs().argsort()].iloc[0]
 MO, DY, CL = int(ex.mouse), int(ex.day), int(ex.cluster)
-T = pd.read_csv(f'{OUT}/theta_frequency.csv')
+T = pd.read_csv(_configured_file('theta_frequency_csv', root=OUT))
 st = T[(T.mouse == MO) & (T.day == DY)]
 Y, spd, pos, anch, ids = binned_full(MO, DY, dict(zip(st.trial.astype(int), st.anch.astype(bool))))
 cs = common_support(spd, anch)
@@ -169,7 +172,7 @@ pE = pairs(fig.add_subplot(gs[1, 2]), SS.sres_sd_a.values, SS.sres_sd_n.values,
            'SD of unexpected speed (cm/s)', 'how much unexpected speed there is', 'E')
 fig.suptitle('Speed interneurons keep their speed gain in both states; speed principal cells '
              'lose some of theirs once position is held', fontsize=9.5, x=.06, ha='left', y=.99)
-out = f'{FIG}/fig7_supp_speed_tuning.pdf'
+out = _configured_file("fig7_supp_speed_tuning_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print('saved', out)
 for g in GROUP_ORDER:

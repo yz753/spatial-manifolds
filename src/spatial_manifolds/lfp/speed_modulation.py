@@ -1,5 +1,6 @@
 """Reusable lfp speed_modulation methods; study execution lives in scripts/."""
 
+
 import numpy as np
 from spatial_manifolds.lfp.speed_tuning import (
     BIN,

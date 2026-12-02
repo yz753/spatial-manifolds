@@ -20,6 +20,9 @@ Writes pick_fig2_examples.pdf (the top N_SHOW of each structure, one page per
 structure, each drawn as Figure 2D-F would draw it) and prints the ranking.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import matplotlib
@@ -56,8 +59,8 @@ def pc1(X):
 
 
 def candidates():
-    S = pd.read_csv(f'{PS}/neighbour_sessions.csv')
-    T = pd.read_csv(f'{PS}/neighbour_test.csv')
+    S = pd.read_csv(_configured_file('neighbour_sessions_csv', root=PS))
+    T = pd.read_csv(_configured_file('neighbour_test_csv', root=PS))
     T['auc_bb'] = T.same_bb - T.same_bb_null
     D = S.merge(T[['mouse', 'day', 'region', 'auc_bb']], on=['mouse', 'day', 'region'])
     out = {}
@@ -68,7 +71,7 @@ def candidates():
         R['dist'] = np.hypot(R.p_r_bb - .5, R.p_auc_bb - .5)
         rows = []
         for _, r in R.iterrows():
-            z = np.load(f'{E.B.OUT}/M{r.mouse}D{r.day}.npz', allow_pickle=True)
+            z = np.load(_configured_file('e_b_out_m_r_mouse_d_r_day_npz', E_B_OUT=E.B.OUT, r_mouse=r.mouse, r_day=r.day), allow_pickle=True)
             L = z['labels_full'][z['region'] == region]
             n = (~np.isnan(L).all(1)).sum()
             lab = (np.isfinite(L).mean(1) >= .9).mean() if len(L) else 0
@@ -94,13 +97,13 @@ def draw(out):
     from matplotlib.backends.backend_pdf import PdfPages
     import fig2_example_panel
     name = {'MEC': 'MEC', 'SUB': 'subicular complex', 'VIS': 'visual cortex'}
-    with PdfPages(f'{FIG}/pick_fig2_examples.pdf') as pdf:
+    with PdfPages(_configured_file("pick_fig2_examples_pdf", root=FIG)) as pdf:
         for region, C in out.items():
             fig = plt.figure(figsize=(11.8, 10.5))
             gs = fig.add_gridspec(2, 3, wspace=.3, hspace=.35, left=.06, right=.98, top=.9, bottom=.04)
             for k, (_, r) in enumerate(C.iterrows()):
                 mo, dy = int(r.mouse), int(r.day)
-                z = np.load(f'{E.B.OUT}/M{mo}D{dy}.npz', allow_pickle=True)
+                z = np.load(_configured_file('e_b_out_m_mouse_d_day_npz', E_B_OUT=E.B.OUT, mouse=mo, day=dy), allow_pickle=True)
                 s = E.session_maps(region, mo, dy)
                 pick = E.choose_cells(s)
                 now = ' (in figure now)' if E.EXAMPLES[region] == (mo, dy) else ''
@@ -112,7 +115,7 @@ def draw(out):
                          f'black-box result', fontsize=10, y=.985)
             pdf.savefig(fig, dpi=150)
             plt.close(fig)
-    print(f'wrote {FIG}/pick_fig2_examples.pdf')
+    print(_configured_file("wrote_root_pick_fig2_examples_pdf", root=FIG))
 
 
 if __name__ == '__main__':

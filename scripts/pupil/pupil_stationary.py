@@ -25,6 +25,9 @@ The only thing that changes is the epoch it is evaluated on.
 Writes data/eye_anchoring/pupil_stationary.csv, one row per session.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, glob, re, time, warnings
 import numpy as np, pandas as pd
@@ -34,8 +37,8 @@ import pynapple as nap
 ROOT = str(_paths.REPO_ROOT)
 from spatial_manifolds.pupil.measurements import SOURCE_PATH, RZ, vr_paths, clip_trials, LM, LIK_MIN, head_movement
 
-OUT = f'{_paths.DATA_ROOT}/eye_anchoring/pupil_stationary.csv'
-STATE = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+OUT = _configured_file('eye_anchoring_pupil_stationary_csv', root=_paths.DATA_ROOT)
+STATE = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
 BLACK_BOX = 30.0           # cm; unlit, start of every lap
 SPEED_THR = 3.0            # cm/s, the paper's moving threshold
 MIN_STAT_S = 1.0           # a stationary epoch must last this long to count
@@ -77,7 +80,7 @@ def session(mouse, day):
     to_clipped = {int(o): int(n) for o, n in zip(_orig, _tr.number.astype(int))}
     # bool(), not the numpy bool_: `np.True_ is True` is False, which silently
     # left every frame unlabelled.
-    anch = {int(k): bool(v) for k, v in zip(st.trial, st.frac_anch > 0.5)}
+    anch = {int(k): bool(v) for k, v in zip(st.trial, st.frac_anch > .5)}
 
     # pupil radius at camera rate, same definition as the paper
     lik = np.nanmean([np.asarray(beh[f'eye_{k}_likelihood'].values) for k in LM], axis=0)
@@ -230,7 +233,7 @@ def session(mouse, day):
 
 if __name__ == '__main__':
     rows, t0 = [], time.time()
-    ds = sorted(glob.glob(f'{SOURCE_PATH}M*/D*/VR'))
+    ds = sorted(glob.glob(_configured_file('m_d_vr_2', root=SOURCE_PATH)))
     for i, d in enumerate(ds, 1):
         mo, dy = [int(x) for x in re.search(r'M(\d+)/D(\d+)/VR', d).groups()]
         try:

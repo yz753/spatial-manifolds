@@ -40,6 +40,9 @@ can be inspected at its weakest point, not because two sessions establish it.
 Writes fig6_supp_region_examples.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -57,7 +60,7 @@ plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig6_supp_region_examples.pdf'
+OUT = _configured_file("fig6_supp_region_examples_pdf", root=FIG)
 MIN_CELLS = 8          # lower than the main figure: cerebellum never reaches 20
 
 # (mouse, day, what makes this session worth showing)

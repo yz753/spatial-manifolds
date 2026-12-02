@@ -20,6 +20,9 @@ Reads data/population_state/attractor_cache/, labels/, anchoring_cells.csv
 Writes fig8_supp_attractor_examples.pdf (one page per ROWS sessions)
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 
@@ -38,8 +41,8 @@ plt.rcParams['mathtext.rm'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
-PS = str(_paths.DATA_ROOT) + '/population_state'
-OUT = f'{FIG}/fig8_supp_attractor_examples.pdf'
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
+OUT = _configured_file("fig8_supp_attractor_examples_pdf", root=FIG)
 ANCH, NON = '#a8559e', '#3f9b8f'
 TA = ListedColormap([NON, ANCH])
 NORM = BoundaryNorm([-0.5, 0.5, 1.5], TA.N)
@@ -69,8 +72,8 @@ def session(f):
 
 
 def strip(mo, dy):
-    Z = np.load(f'{PS}/labels/M{mo}D{dy}.npz', allow_pickle=True)
-    C = pd.read_csv(f'{PS}/anchoring_cells.csv')
+    Z = np.load(_configured_file('labels_m_mouse_d_day_npz_2', root=PS, mouse=mo, day=dy), allow_pickle=True)
+    C = pd.read_csv(_configured_file('anchoring_cells_csv', root=PS))
     C = C[(C.mouse == mo) & (C.day == dy)]
     sel = np.isin(Z['cluster_id'], C.cluster_id[C.in_population].values)
     L, load = Z['labels'][sel], Z['pc1_load'][sel]
@@ -79,7 +82,7 @@ def strip(mo, dy):
     return L[np.where(varies)[0][np.argsort(load[varies])[::-1]]], np.asarray(Z['pc1'])
 
 
-S = [session(f) for f in sorted(glob.glob(f'{PS}/attractor_cache/M*D*.npz'))]
+S = [session(f) for f in sorted(glob.glob(_configured_file('attractor_cache_m_d_npz', root=PS)))]
 S = sorted([s for s in S if s['n'] >= MIN_GRID], key=lambda s: -s['n'])
 print(f'{len(S)} sessions with >= {MIN_GRID} grid cells')
 

@@ -14,6 +14,9 @@ attractor is a model of these recordings at all.
 Writes fig8_supp_attractor_state.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 
@@ -34,19 +37,19 @@ plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
 ROOT = str(_paths.REPO_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{FIG}/fig8_supp_attractor_state.pdf'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file("fig8_supp_attractor_state_pdf", root=FIG)
 
 ANCH, NON = '#a8559e', '#3f9b8f'
 TA = ListedColormap([NON, ANCH])
 NORM = BoundaryNorm([-0.5, 0.5, 1.5], TA.N)
 
-D = pd.read_csv(f'{PS}/attractor_coherence.csv')
-D1 = pd.read_csv(f'{PS}/attractor_coherence_s1.csv')
-D0 = pd.read_csv(f'{PS}/attractor_coherence_s0.01.csv')
-E = np.load(f'{PS}/attractor_example.npz')
-BT = pd.read_csv(f'{PS}/attractor_bump_by_trial.csv')
-M = np.load(f'{FIG}/can_gate_model.npz')
+D = pd.read_csv(_configured_file('attractor_coherence_csv', root=PS))
+D1 = pd.read_csv(_configured_file('attractor_coherence_s1_csv', root=PS))
+D0 = pd.read_csv(_configured_file('attractor_coherence_s0_01_csv', root=PS))
+E = np.load(_configured_file('attractor_example_npz', root=PS))
+BT = pd.read_csv(_configured_file('attractor_bump_by_trial_csv', root=PS))
+M = np.load(_configured_file('can_gate_model_npz', root=FIG))
 
 fig = plt.figure(figsize=(9.6, 12.4))
 gs = fig.add_gridspec(4, 20, hspace=.72, wspace=2.6, left=.055, right=.985,
@@ -144,8 +147,8 @@ str_tr = E['strip_trial']
 TA0, TA1 = int(str_tr[0]), int(str_tr[-1])
 
 # ---- A: the population state that defines the two conditions ---------------
-Z = np.load(f'{PS}/labels/M{mo_}D{dy_}.npz', allow_pickle=True)
-C = pd.read_csv(f'{PS}/anchoring_cells.csv')
+Z = np.load(_configured_file('labels_m_mouse_d_day_npz_2', root=PS, mouse=mo_, day=dy_), allow_pickle=True)
+C = pd.read_csv(_configured_file('anchoring_cells_csv', root=PS))
 C = C[(C.mouse == mo_) & (C.day == dy_)]
 sel = np.isin(Z['cluster_id'], C.cluster_id[C.in_population].values)
 L, load = Z['labels'][sel], Z['pc1_load'][sel]
@@ -231,18 +234,18 @@ for k, (lab, pn, cols) in enumerate(
 # computes them, at the session's travel lag), ordered by the cell's phase on the
 # along-track axis so that the phase progression of B is visible across them.
 # Cached, so a rebuild does not need the raw open-field files.
-OF_CACHE = f'{PS}/attractor_example_of1.npz'
-Zc0 = np.load(f'{PS}/attractor_cache/M{mo_}D{dy_}.npz')
+OF_CACHE = _configured_file('attractor_example_of1_npz', root=PS)
+Zc0 = np.load(_configured_file('attractor_cache_m_mouse_d_day_npz', root=PS, mouse=mo_, day=dy_))
 _mod = [int(c) for c in Zc0['module']]
 if not os.path.exists(OF_CACHE):
     import pynapple as nap
     from spatial_manifolds.grid.detection import _fill_nans_from_neighbors, compute_travel_projected, gaussian_filter_nan
-    stem = (f'{_paths.NWB_ROOT}/M{mo_}/D{dy_}/OF1/sub-M{mo_}_ses-D{dy_}_typ-OF1')
-    beh = nap.load_file(f'{stem}_beh.nwb')
-    clu = nap.load_file(f'{stem}_srt-kilosort4_clusters.npz')
+    stem = (_configured_file('m_mouse_d_day_of1_sub_m_mouse_ses_d_day_typ_of1', root=_paths.NWB_ROOT, mouse=mo_, day=dy_))
+    beh = nap.load_file(_configured_file('stem_beh_nwb', stem=stem))
+    clu = nap.load_file(_configured_file('stem_srt_kilosort4_clusters_npz', stem=stem))
     # the travel lag is one value per session (cell_classifications.csv lists
     # it for only some of this session's cells, all with the same value)
-    cls = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications.csv')
+    cls = pd.read_csv(_configured_file('cell_classifications_csv_2', root=_paths.DATA_ROOT))
     lag = float(cls[(cls.mouse == mo_) & (cls.day == dy_)].travel.median())
     pos = np.stack([beh['P_x'], beh['P_y']], axis=1)
     maps = []
@@ -363,7 +366,7 @@ for r_, (v, col, lab) in enumerate((
 # 100 ms bin, so 24 frames span 4.8 s. Below each strip, the animal's speed and
 # the bump's own, z-scored over the session's running bins, for 30 s around
 # the snippet (shaded).
-Zc = np.load(f'{PS}/attractor_cache/M{mo_}D{dy_}.npz')
+Zc = np.load(_configured_file('attractor_cache_m_mouse_d_day_npz', root=PS, mouse=mo_, day=dy_))
 _cl = list(Zc['cells'])
 _mi = [_cl.index(c) for c in Zc['module']]
 _Rm = Zc['R'][_mi].astype(float)
@@ -425,7 +428,6 @@ for r_, (nm, col) in enumerate((('anchored', ANCH), ('non-anchored', NON))):
                   handlelength=1.0, columnspacing=.9, borderaxespad=.1)
     else:
         av.set_xlabel('time from the snippet (s)', fontsize=7.0)
-
 
 
 # ---- F: how concentrated the population is, moment by moment ---------------
@@ -579,7 +581,7 @@ p_sm = wilcoxon(RET[0] - RET[2]).pvalue
 # shuffle that keeps every rate; and the same with the two states' speed
 # distributions matched, since a narrower speed range lowers r by itself.
 import statsmodels.formula.api as smf
-SP = pd.read_csv(f'{PS}/attractor_speed.csv')
+SP = pd.read_csv(_configured_file('attractor_speed_csv', root=PS))
 ax = fig.add_subplot(gs[2, 15:20])
 lp(ax, 'J', x=-.30)
 for _, r in SP.iterrows():
@@ -625,7 +627,7 @@ print(f'  I bump-animal speed r: anchored {SP.r_a.median():.3f} (above shuffle '
 # attractor_reliability.py: the module split into two disjoint random halves of
 # k cells, the bump's phase read from each, and their moment-to-moment
 # agreement (mean cos of the difference, both axes, both states; 100 splits).
-RL = pd.read_csv(f'{PS}/attractor_reliability.csv')
+RL = pd.read_csv(_configured_file('attractor_reliability_csv', root=PS))
 AG = RL.dropna(subset=['agree_a']).assign(ag=lambda d: (d.agree_a + d.agree_n) / 2)
 ax = fig.add_subplot(gs[3, 0:9])
 lp(ax, 'K', x=-.13)

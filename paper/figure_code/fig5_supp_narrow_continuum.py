@@ -45,6 +45,9 @@ Caches data/monosyn/pairs_by_cell.csv (every tested pair's label correlation,
 probe distance and whether connected, with cell ids).
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -67,8 +70,8 @@ from spatial_manifolds.anchoring.classifier import load_session_labels          
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = f'{_paths.WORK_ROOT}'
-MS = f'{_paths.DATA_ROOT}/monosyn'
-PS = f'{_paths.DATA_ROOT}/population_state'
+MS = _configured_file('monosyn_2', root=_paths.DATA_ROOT)
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 NAR_C, BRD_C = '#d95f02', '0.45'
 EXC_C, INH_C = '#1b998b', '#6d2e9e'
 ICOL = {'grid': '#c04744', 'non-grid spatial': '#3171ae', 'non-spatial': '#888888',
@@ -101,13 +104,13 @@ def _ratex(ax, label='Firing rate (Hz)'):
 
 
 # ── cells ────────────────────────────────────────────────────────────────────
-U = pd.read_csv(f'{PS}/unit_table.csv')
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
 CUT = float(U.rate_threshold_hz.dropna().iloc[0])
 U['nar'] = U.narrow.astype(bool)
 U['cls5'] = np.where(U.nar, 'narrow', U.identity)
-C = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(f'{MS}/connections2_w*.csv'))],
+C = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(_configured_file('ms_connections2_w_csv', MS=MS)))],
               ignore_index=True)
-K = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(f'{MS}/cells2_w*.csv'))],
+K = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(_configured_file('ms_cells2_w_csv', MS=MS)))],
               ignore_index=True)
 K = K.merge(U[['mouse', 'day', 'cluster_id', 'nar', 'cls5', 'firing_rate']],
             on=['mouse', 'day', 'cluster_id'], how='inner')
@@ -338,7 +341,7 @@ print(f'G latency, narrow: slope {mL1.params["lr"]:+.2f} ms per log10 Hz (p {mL1
       f'step {mL.params["above"]:+.2f} ms {mL.conf_int().loc["above"].values.round(2)} (p {mL.pvalues["above"]:.2g})')
 
 # H: state following
-R = pd.read_csv(f'{PS}/pc1_by_region.csv')
+R = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))
 R = R[R.is_mec].dropna(subset=['excess']).merge(
     U[['mouse', 'day', 'cluster_id', 'nar', 'firing_rate', 'identity']],
     on=['mouse', 'day', 'cluster_id'])
@@ -381,7 +384,7 @@ print(f'H following, narrow ({len(Rn)} cells): slope {mH1.params["lr"]:+.3f} per
       f'{int(Rm.nar.sum())} narrow vs {int((~Rm.nar).sum())} broad)')
 
 # I: connected vs matched unconnected pairs containing a narrow cell
-PAIRS = f'{MS}/pairs_by_cell.csv'
+PAIRS = _configured_file('ms_pairs_by_cell_csv', MS=MS)
 if os.path.exists(PAIRS):
     P = pd.read_csv(PAIRS)
 else:
@@ -455,6 +458,6 @@ ax.set_title('pairs with a narrow cell: connected\n(orange) vs matched unconnect
              fontsize=7.5, loc='left')
 _lp(ax, 'I'); _style(ax)
 
-out = f'{FIG}/fig5_supp_narrow_continuum.pdf'
+out = _configured_file("fig5_supp_narrow_continuum_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')

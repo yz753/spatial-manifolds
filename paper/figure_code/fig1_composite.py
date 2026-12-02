@@ -15,17 +15,20 @@ with it instead of silently leaving it behind.
 Writes fig1_composite.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 
 import pymupdf
 
 FIG = str(_paths.WORK_ROOT)
-SCHEM = f'{FIG}/fig1_schem.pdf'
-DATA = f'{FIG}/fig1_v2_M26D18.pdf'
-OUT = f'{FIG}/fig1_composite.pdf'
+SCHEM = _configured_file("fig1_schem_pdf", root=FIG)
+DATA = _configured_file("fig1_v2_m26d18_pdf", root=FIG)
+OUT = _configured_file("fig1_composite_pdf", root=FIG)
 
-ARIAL_BOLD = '/System/Library/Fonts/Supplemental/Arial Bold.ttf'
+ARIAL_BOLD = _configured_file("system_library_fonts_supplemental_arial_bold_ttf")
 LETTER_PT = 10.0       # matches the matplotlib fontsize=10 used for every panel
                         # letter elsewhere -- both are PDF points, so this is a
                         # genuine like-for-like match, not just the same number

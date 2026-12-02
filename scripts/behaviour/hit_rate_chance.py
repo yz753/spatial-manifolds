@@ -20,6 +20,9 @@ observation and the null, because the figure's axis is a hit rate over trials.
 Writes data/population_state/hit_rate_chance.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import warnings
@@ -35,7 +38,7 @@ from spatial_manifolds.data.session import RZ, STOP_SPEED, TL, clip_trials, vr_p
 import pynapple as nap
 
 NDRAW = 500
-OUT = f'{_paths.DATA_ROOT}/population_state/hit_rate_chance.csv'
+OUT = _configured_file('population_state_hit_rate_chance_csv', root=_paths.DATA_ROOT)
 
 
 def session(mo, dy, rng):
@@ -67,7 +70,7 @@ def session(mo, dy, rng):
 
 
 def main():
-    A = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/trial_table.csv')
+    A = pd.read_csv(_configured_file('population_state_trial_table_csv', root=_paths.DATA_ROOT))
     rng = np.random.default_rng(0)
     out = []
     for mo, dy in A[['mouse', 'day']].drop_duplicates().values:

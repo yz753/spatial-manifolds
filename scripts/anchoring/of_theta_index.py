@@ -59,6 +59,9 @@ things, the band-contrast one is the more reliable of them (rho 0.865 against
 Writes data/population_state/of_theta_index.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -75,7 +78,7 @@ from spatial_manifolds.curation.paper_units import curate
 
 ROOT = str(_paths.REPO_ROOT)
 SRC = str(_paths.NWB_ROOT)
-OUT = f'{_paths.DATA_ROOT}/population_state/of_theta_index.csv'
+OUT = _configured_file('population_state_of_theta_index_csv', root=_paths.DATA_ROOT)
 RATE_BIN = 0.002        # s, 500 Hz
 SMOOTH_SD = 0.005       # s, Gaussian on the rate
 NPERSEG = 2048          # Welch segment, ~4.1 s, resolves 0.24 Hz
@@ -109,8 +112,7 @@ def theta_index(t):
 
 
 def session(mo, dy, of):
-    cp = (f'{SRC}/M{mo}/D{dy}/{of}/sub-M{mo}_ses-D{dy}_typ-{of}'
-          '_srt-kilosort4_clusters.npz')
+    cp = (_configured_file('_d_day_session_sub_m_mouse_ses_d_day_typ_session_srt_kilosort4_clusters_npz', root=SRC, mouse=mo, day=dy, session=of))
     if not os.path.exists(cp):
         return []
     cur = curate(nap.load_file(cp), mo, dy)
@@ -131,7 +133,7 @@ if __name__ == '__main__':
     # root is .../Downloads/..., which contains one
     sess = sorted({(int(_p.split(os.sep)[-3][1:]),
                     int(_p.split(os.sep)[-2][1:]))
-                   for _p in glob.glob(f'{SRC}/M*/D*/OF*')})
+                   for _p in glob.glob(_configured_file("m_d_of", root=SRC))})
     out, t0 = [], time.time()
     for k, (mo, dy) in enumerate(sess, 1):
         for of in ('OF1', 'OF2'):

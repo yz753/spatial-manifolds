@@ -1,12 +1,15 @@
 """Reusable attractor coherence methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import numpy as np
 from scipy.ndimage import gaussian_filter  # noqa: E402
 from spatial_manifolds.manifold.toroidal import spectral_analysis  # noqa: E402
 
-PS = f"{_paths.DATA_ROOT}/population_state"
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 from spatial_manifolds.data.session import NBIN, TL, clip_trials, vr_paths
 import pynapple as nap
 

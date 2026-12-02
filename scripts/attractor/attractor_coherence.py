@@ -38,6 +38,9 @@ but uncorrected" from "not running", which is the distinction the model needs.
 Writes data/population_state/attractor_coherence.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -56,11 +59,11 @@ FIG = str(_paths.WORK_ROOT)
 
 ROOT = str(_paths.REPO_ROOT)
 
-OUT_CSV = f'{PS}/attractor_coherence.csv'
+OUT_CSV = _configured_file('attractor_coherence_csv', root=PS)
 
-OUT_TRIAL = f'{PS}/attractor_bump_by_trial.csv'
+OUT_TRIAL = _configured_file('attractor_bump_by_trial_csv', root=PS)
 
-OUT_PHASE = f'{PS}/attractor_phase_by_trial.csv'
+OUT_PHASE = _configured_file('attractor_phase_by_trial_csv', root=PS)
 
 MIN_TRIAL = 20         # trials needed in each state
 
@@ -151,8 +154,8 @@ def transition_strip(P, phi, state, lo=5, hi=15, span=9):
             sheet_pixels(phi, np.zeros(P.shape[0]))[1])
 
 def main():
-    U = pd.read_csv(f'{PS}/unit_table.csv')
-    T = pd.read_csv(f'{PS}/anchoring_trials.csv')
+    U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
+    T = pd.read_csv(_configured_file('anchoring_trials_csv', root=PS))
     rng = np.random.default_rng(0)
     rows, tro, pho, only = [], [], [], os.environ.get('ONLY')
     spr, rng_s = [], np.random.default_rng(1)       # own stream: the others reproduce
@@ -218,6 +221,8 @@ def main():
             bsr = bump_speed(R, Ppos.reshape(len(mod), -1), phi_all, st, a, n,
                              S['spd'], rng_s)
         except Exception as e:
+            if os.environ.get("SPATIAL_STRICT") == "1":
+                raise
             print(f'    bump speed failed: {type(e).__name__}: {e}', flush=True)
             bsr = None
         if bsr is not None:
@@ -252,7 +257,7 @@ def main():
             ST = transition_strip(P.reshape(len(mod), -1, NBIN),  # noqa: F821
                                   phi_disp, st)
             ang = np.stack(sheet(psi))             # theta1, theta2
-            np.savez(f'{PS}/attractor_example.npz',
+            np.savez(_configured_file('attractor_example_npz', root=PS),
                      mouse=mo, day=dy, nbin=NBIN, n_grid=len(mod),  # noqa
                      state=st, pv=pv, sh=sh, anch=a, non=n,
                      spd=S['spd'], phi=phi,
@@ -283,12 +288,12 @@ def main():
     if only:
         print(D.to_string()); return
     sfx = '' if SIGMA == 2.5 else f'_s{SIGMA:g}'
-    D.to_csv(OUT_CSV.replace('.csv', f'{sfx}.csv'), index=False)
-    pd.DataFrame(tro).to_csv(OUT_TRIAL.replace('.csv', f'{sfx}.csv'),
+    D.to_csv(OUT_CSV.replace('.csv', _configured_file('sfx_csv', sfx=sfx)), index=False)
+    pd.DataFrame(tro).to_csv(OUT_TRIAL.replace('.csv', _configured_file('sfx_csv', sfx=sfx)),
                              index=False)
-    pd.DataFrame(pho).to_csv(OUT_PHASE.replace('.csv', f'{sfx}.csv'),
+    pd.DataFrame(pho).to_csv(OUT_PHASE.replace('.csv', _configured_file('sfx_csv', sfx=sfx)),
                              index=False)
-    pd.DataFrame(spr).to_csv(f'{PS}/attractor_speed{sfx}.csv', index=False)
+    pd.DataFrame(spr).to_csv(_configured_file('attractor_speed_sfx_csv', root=PS, sfx=sfx), index=False)
     print(f'\n{len(D)} sessions, {D.n_grid.sum()} grid cells in module')
     if len(D) > 5:
         def show(lab, v):

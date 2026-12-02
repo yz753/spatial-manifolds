@@ -62,6 +62,9 @@ structure filled a fifth of the colour range.
 Computed by theta_phase_comodulogram.py. Writes fig7_supp_comodulogram.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import matplotlib
@@ -79,7 +82,7 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig7_supp_comodulogram.pdf'
+OUT = _configured_file("fig7_supp_comodulogram_pdf", root=FIG)
 ANCH_COLOR, NONANCH_COLOR = '#a8559e', '#3f9b8f'
 
 
@@ -88,7 +91,7 @@ def lp(ax, s, x=-.20, y=1.0):
             va='bottom', ha='right')
 
 
-z = np.load(f'{_paths.DATA_ROOT}/lfp/theta_phase_comodulogram.npz')
+z = np.load(_configured_file('lfp_theta_phase_comodulogram_npz', root=_paths.DATA_ROOT))
 A, N, f = z['anch'], z['non'], z['freqs']
 NP = int(z['n_phase'])
 cent = np.linspace(-np.pi, np.pi, NP + 1)[:-1] + np.pi / NP
@@ -274,7 +277,7 @@ EXAMPLES = ['M21D21', 'M25D23', 'M28D19']
 LAYERS = ['ENTm1', 'ENTm2', 'ENTm3', 'ENTm5', 'ENTm6']
 REF_LAYER = 'ENTm2'            # present in 24 of 27 sessions; see below
 
-zd = np.load(f'{_paths.DATA_ROOT}/lfp/theta_depth_profile.npz', allow_pickle=True)
+zd = np.load(_configured_file('lfp_theta_depth_profile_npz', root=_paths.DATA_ROOT), allow_pickle=True)
 SESS = sorted({k.split('__')[0] for k in zd.files})
 tt = (np.arange(zd[f'{SESS[0]}__trig_anch'].shape[1])
       - zd[f'{SESS[0]}__trig_anch'].shape[1] // 2) / 1000.

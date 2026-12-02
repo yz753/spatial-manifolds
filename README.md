@@ -1,45 +1,40 @@
-# Spatial-manifolds paper
+# Spatial-manifolds
 
-Code for reproducing the paper from processed recordings or archived analysis results. Adapted from [spatial-manifolds, revision 7dac0e2](https://github.com/yz753/spatial-manifolds/tree/7dac0e2807cd44f126b13fb272136fce5516e4c6). The original repository is unchanged.
+Analysis code and publication materials for the spatial-manifolds study. Reusable methods are in `src/`; study programs are in `scripts/`. The same scientific programs run inside Eddie jobs or another institution's computing environment.
+
+# **TODO: Redo pupil engagement inverted U, there's no code doing the described analysis in original branch**
+
+# **TODO: Check the reconstructed gamma-event LMMs and validate their results against the manuscript.**
 
 ## Folders
 
-| Folder | What it contains |
-| --- | --- |
-| `scripts/` | User-facing commands and study programs grouped by topic. `analysis_steps.py` lists their execution order. |
-| `src/spatial_manifolds/` | Reusable scientific methods grouped by topic, plus shared loading and plotting helpers. `grid/` includes its original scoring licence. |
-| `configs/` | Local data paths and shared scientific settings. |
-| `paper/` | `figure_code/`, manuscript text/captions in `manuscript/`, drawings in `assets/`, and manuscript exporters in `build/`. `figure_manifest.json` maps figure IDs to scripts and panel boundaries. |
-| `results/` | Archived inputs in `reference/`; working outputs in `development/` or your chosen run. Excluded from Git. |
-| `tests/`, `.github/` | Synthetic tests and automatic checks on GitHub. |
-| `notebooks/exploratory/` | Two optional historical explorations, never required by the paper commands. |
+```text
+src/spatial_manifolds/    Reusable methods, grouped by scientific topic
+scripts/                 Analysis commands and study programs
+  encoding/, decoding/   Neural prediction and position decoding
+  curation/, ...         Classification and other study analyses
+  stats/                 Statistical analyses
+  eddie/                 Eddie-specific submission and transfer code
+  manuscript/            Manuscript builders
+configs/                 Input paths, filenames, shared parameters and command lists
+results/                 Generated numerical outputs; ignored by Git
+  analysis/              Tables and arrays, grouped by analysis topic
+  stats/                 Statistical reports and figure-program transcripts
+  logs/                  Execution logs and scheduler scripts
+paper/
+  figure_code/           Publication compositions and plotting helpers
+  assets/                Authored illustrations
+  figures/               Generated full figures and individual panels; ignored by Git
+  manuscript/            Manuscript text, captions and references
+    build/               Generated PDF/DOCX documents; ignored by Git
+tests/                   Fast tests and the refactor-comparison tool
+```
 
-Code follows three simple roles:
+There is no run-name subfolder. Temporary drawing/build files use `results/.work/`. Existing historical output directories are not moved or imported automatically.
 
-| Location | What belongs here |
-| --- | --- |
-| `src/spatial_manifolds/<topic>/` | Reusable calculations, models, per-session methods and data-loading helpers. No study-wide runs or command-line parsing. |
-| `scripts/<topic>/` | Study programs: choose sessions, call the methods, calculate the paper's summaries and write outputs. Use the entry-point commands below to run them. |
-| `paper/figure_code/` | Publication figure compositions and their figure-specific helpers. |
+## Setup and data
 
-Topics include anchoring, attractor models, behaviour, connectivity, curation,
-decoding, LFP, manifold and pupil. For example, the anchoring classifier lives in
-`src/spatial_manifolds/anchoring/classifier.py`; the program that applies it across
-the study lives in `scripts/anchoring/build_anchoring_labels.py`.
-`toroidal.py` remains in `src/spatial_manifolds/manifold/`.
-
-Within the library, `grid/`, `glms/` and `tuning_scores/` hold scoring and modelling
-methods; `data/` holds recording/session helpers; `plotting/` holds reusable panel
-export; and `common/` holds paths and general utilities. Only `__init__.py` sits at
-the package root. Scripts and figures import methods from the library; the library
-does not import study scripts. Command execution and archived-input preparation
-are shared through `scripts/_execution.py` and `scripts/_reference.py`.
-
-Each output run contains `analysis/` (results by topic), `figures/` (main, supplementary, extra and individual panels), `manuscript/`, `logs/`, and temporary files in `.work/`. `input_source.txt` says whether the run started from archived results or recordings. Recordings stay on DataStore. There is no separate data folder or checksum inventory in Git.
-
-## Setup
-
-From the repository root, with [uv](https://docs.astral.sh/uv/getting-started/installation/) installed:
+From the repository root:
 
 ```bash
 uv sync --locked --extra analysis --extra manuscript --extra dev
@@ -47,57 +42,64 @@ source .venv/bin/activate
 cp configs/paths.example.toml configs/paths.local.toml
 ```
 
-Edit `configs/paths.local.toml` for your DataStore and output paths. Add `--extra anatomy` to installation for atlas/3D figures.
+Edit `configs/paths.local.toml` for your processed NWB recordings, cluster files, LFP, anatomy and output locations. Local settings override `paths.example.toml`. Recordings stay outside Git. The supplied starting inputs include formatted NWB/sorted spikes, 1 kHz LFP/theta, per-session tuning-score tables and extracted eye landmarks. Their upstream generation is outside this workflow; downstream measurements and statistics are recomputed here.
 
-## Redraw figures from existing results
-
-**The current local copy is already prepared.** On another machine, import the archived inputs once:
+For anatomy figures, also install the anatomy dependencies and atlas:
 
 ```bash
-python scripts/prepare_data.py --download
-# Or read them from an existing original checkout:
-python scripts/prepare_data.py --source /path/to/spatial-manifolds
+uv sync --locked --extra analysis --extra manuscript --extra dev --extra anatomy
+brainglobe install -a allen_mouse_10um
 ```
 
-This copies archived analyses into the working run; it does not reanalyse recordings. Use `prepare_data.py` without either option if `results/reference/` already exists. It will refuse to overwrite existing working analyses.
+## Choose the workflow
+
+- **[Analysis pipeline to reproduce the paper](analysis_workflow_readme.md)** — the current main figures, supplementary figures, underlying data, tables, statistics, text-only reported analyses and manuscript. Start here to reproduce the paper. The supplied inputs, restored calculations and missing original implementations are listed explicitly.
+- **[Additional analyses not used by the paper](additional_analyses.md)** — the separate neural encoding assays, other unused analyses and extra figures E1–E4. These are not required to reproduce the paper. This guide includes the original Eddie jobs, an aims table and complete submission commands.
+
+Both guides give full commands in dependency order. Additional analyses that reuse paper classifications or labels link to those shared prerequisites. **Supplementary figures belong to the paper workflow; extra figures do not.** Despite its filename, `paper/manuscript/supplement.md` contains removed analyses for the separate extra document.
+
+## Run an analysis
+
+`run_analysis.py` runs **one explicit workload**. It never starts the whole paper or runs prerequisites automatically. `--list` displays available commands from both workflows; availability does not mean a command is used in the paper. The `steps` and `additional_steps` lists in [configs/analysis_steps.toml](configs/analysis_steps.toml) match the two guides.
 
 ```bash
+python scripts/run_analysis.py --list
+python scripts/run_analysis.py --analysis probe_contacts --check
+python scripts/run_analysis.py --analysis probe_contacts
+
+# One classification worker; run all indices 0–7 before merging:
+python scripts/run_analysis.py --analysis classify_cell_types --worker 0 --workers 8
+python scripts/run_analysis.py --analysis merge_cell_types
+```
+
+`--list` marks commands supporting workers. Follow the selected guide for all workers, collection steps and prerequisites; a single worker is not a full rerun. The original Eddie launchers are documented in the additional-analysis guide. `run_eddie.py` can also submit ordinary study commands; other institutions can schedule the same Python programs using their own scheduler. The scheduler does not change the scientific method.
+
+## Statistics, figures and manuscript
+
+Statistical programs use existing analysis results. For example:
+
+```bash
+python scripts/run_analysis.py --analysis speed_gain_summary
 python scripts/generate_figures.py --figure fig06 --full
 python scripts/generate_figures.py --figure fig06 --panel A C
 python scripts/generate_figures.py --figure fig06 --both
 python scripts/generate_figures.py --figure figs06 --both
-```
-
-Main IDs: `fig01`–`fig10`. Supplements: `figs01`–`figs19`, plus `figs15b`. Extras: `fige01`–`fige04`. `--panel` without letters exports all panels; S14 is unlettered, so use `--full`. Use `--figure all --list` to see the registry.
-
-Some figures also need recordings or additional caches. Add `--from-reference` to export an archived figure instead; these go into `reference_exports/`. Panels are crops of the same complete composition. The archived E1 source is raster-only.
-
-## Reanalyse recordings
-
-This requires processed NWB/LFP recordings, sorting-analyzer data and the archived first-pass classification table. Raw-acquisition preprocessing remains in the original repository.
-
-```bash
-python scripts/run_analysis.py --run reproduction
-```
-
-The full command needs a new, empty run. It executes `scripts/analysis_steps.py` in order and stops on errors. `--list` shows the steps; `--only labels` runs only that named step, assuming its earlier inputs already exist. There is no automatic dependency or build-cache engine. After changing scientific settings, use a new run so old analysis caches are not reused.
-
-To draw from those results, add `--run reproduction` to the figure or manuscript command. Otherwise commands use `development`.
-
-## Manuscript and tests
-
-```bash
 python scripts/build_manuscript.py --format cell
-python scripts/build_manuscript.py --format cell --from-reference
-python scripts/run_tests.py
 ```
 
-The first manuscript command needs the complete set of newly drawn figures; the second uses archived figures. Use `--format docx` for Word. Commands write ordinary logs; rerun the relevant analyses and figures after edits.
+Use the paper guide for the complete main/supplementary figure sequence and the additional guide for E1–E4. `--figure all` includes both sets, so it is not a paper-only build. `--format extra` builds the separate extra document; `cell`, `nature` and `docx` use the paper figure set.
 
-## Validation limits
+Figures go to `paper/figures/{main,supplementary,extra}/`; panels go to `paper/figures/panels/`. Main IDs are `fig01`–`fig10`, supplements `figs01`–`figs19` plus `figs15b`, and extras `fige01`–`fige04`. `--panel` without letters exports all panels; panels are crops of the full composition. Use `--format docx` for Word. Some figure programs still calculate statistics: their console reports are saved in `results/stats/`. Analysis diagnostics remain in their outputs/logs, not all statistical estimates have separate machine-readable tables.
 
-The fast tests cover scientific helpers, trial IDs, inclusion rules, command failures and panel export. `tests/fixtures/anchoring_reference.json` contains synthetic rate maps and the original implementation’s labels: it checks that refactoring preserves behaviour, not that the labels are biological ground truth. Figure 10 and reference exports were rechecked after simplifying the commands; full DataStore reanalysis remains unverified. Supplementary panel crops and final manuscript layouts still need visual review.
+## Validate the refactor
 
-The earlier migration corrected population inclusion (GC/NGS/NS), retained original trial IDs, made atlas/ISI curation order explicit, and stopped unexpected batch errors from silently dropping sessions. These changes still need comparison against the full dataset. Many scientific programs retain their original procedural structure. The simplification changes execution and organisation, not the calculations.
+```bash
+python scripts/run_tests.py
+python tests/compare_results.py --reference /path/to/original/analysis
+```
 
-Licensing and credits are in `LICENSE` and [THIRD_PARTY.md](THIRD_PARTY.md).
+The comparison reads original outputs without copying them into the new analysis. It matches unchanged relative paths and uniquely named moved files, and reports ambiguous/missing files. Tolerances in `configs/comparison.toml` cover numerical roundoff; they do not excuse stochastic differences. Keep original results separately and use fresh configured output locations when validating changed code. Batch outputs are protected unless explicitly resumed; other explicitly selected analysis commands may replace their own outputs.
+
+**Full-data equivalence is not yet verified.** The legacy classification tables and travel lags now have their original producer, and the state-pure pupil transitions are retained. The pupil–performance models remain to be implemented. Gamma-event LMMs are now explicitly reconstructed and await scientific/result validation, as marked above. The pupil calibration table is a supporting threshold check, not an input required by the pupil pipeline. Follow the paper guide for the supplied-input boundary and remaining manuscript discrepancies. Full-data reruns, numerical comparisons and final visual checks remain necessary; document builds do not update literal manuscript numbers.
+
+Licensing and credits: [LICENSE](LICENSE), [THIRD_PARTY.md](THIRD_PARTY.md).

@@ -1,5 +1,7 @@
 """Draw Figure 1 schematics, example-session panels and population summaries."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 
 def block_2():
     """Draw the layered cognitive-map schematic."""
@@ -172,7 +174,7 @@ def block_2():
     ax.set_title('A cognitive map is composed from feature representations,\nthen registered to the world',
                  fontsize=12,pad=-30)
 
-    p=str(_paths.WORK_ROOT) + '/fig1A_stack.pdf'
+    p=str(_paths.WORK_ROOT) + _configured_file("fig1a_stack_pdf")
     plt.savefig(p,dpi=200,bbox_inches='tight'); print('saved',p)
 
 
@@ -261,7 +263,7 @@ def block_4():
              fontsize=6.5,color='0.5',ha='right')
     fig.suptitle('On the linear track the goal is the only landmark —\n'
                  'and on uncued trials nothing marks it',fontsize=12,y=.955)
-    p=str(_paths.WORK_ROOT) + '/fig1B_stack_1D.pdf'
+    p=str(_paths.WORK_ROOT) + _configured_file("fig1b_stack_1d_pdf")
     plt.savefig(p,dpi=200,bbox_inches='tight'); print('saved',p)
 
 
@@ -353,7 +355,7 @@ def block_6():
     ax.set_title('On the linear track the goal is the only landmark —\n'
                  'and on uncued trials nothing marks it', fontsize=12, pad=12)
     plt.tight_layout()
-    _p = (str(_paths.WORK_ROOT) + '/fig1B_track_flat.pdf')
+    _p = (str(_paths.WORK_ROOT) + _configured_file("fig1b_track_flat_pdf"))
     plt.savefig(_p, dpi=200, bbox_inches='tight'); print('saved', _p)
 
 
@@ -483,7 +485,7 @@ def block_18():
     # structure intact.
     from scipy.ndimage import median_filter
     MAJOR_FILT = 9                      # trials; must be odd
-    _st = median_filter((frac > 0.5).astype(float), size=MAJOR_FILT,
+    _st = median_filter((frac > .5).astype(float), size=MAJOR_FILT,
                         mode='nearest') > 0.5
     _bounds = list(np.where(np.diff(_st.astype(int)) != 0)[0] + 1)
     TRANSITIONS = [T0 + b for b in _bounds]
@@ -701,7 +703,7 @@ def block_18():
     # Each cell was tested against its OWN circular-shift null, compared to a
     # leave-one-out population state (percell_pc1.py). The null line is therefore the
     # test's false-positive rate, 5%, not a fitted quantity.
-    PC = pd.read_csv(str(_paths.DATA_ROOT) + '/population_state/per_cell_pc1.csv')
+    PC = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('population_state_per_cell_pc1_csv'))
     _sess = set(HR.set_index(['mouse', 'day']).index)          # the same 46 sessions
     PCs = PC[PC.set_index(['mouse', 'day']).index.isin(_sess)]
     frac_follow = PCs.groupby(['mouse', 'day']).cls.apply(lambda v: (v == 'follows').mean())
@@ -769,7 +771,7 @@ def block_18():
     # chance: each trial's stops shifted rigidly around the track, which keeps
     # their number and spacing and destroys only their alignment to the reward
     # zone (hit_rate_chance.py). It is drawn per trial type because the two differ.
-    _CH = pd.read_csv(str(_paths.DATA_ROOT) + '/population_state/hit_rate_chance.csv')
+    _CH = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('population_state_hit_rate_chance_csv_2'))
     _CH = (_CH.groupby(['mouse', 'day', 'ttype']).chance.mean()
            .groupby('ttype').mean())
     for _x0, _x1, _tt in ((0, 0.80, 'b'), (2.1, 2.90, 'nb')):
@@ -811,8 +813,8 @@ def block_18():
     ax.spines[['top', 'right']].set_visible(False)
     ax.set_title(f'ADI = {A.ADI.median():+.3f}\n(n={len(A)} sessions)', fontsize=9, pad=4)
 
-    out = (f'{FIG}/fig1_v2_M{MOUSE}D{DAY}.pdf' if RATE_CMAP == 'viridis'
-           else f'{FIG}/fig1_v2_M{MOUSE}D{DAY}_{RATE_CMAP}.pdf')
+    out = (_configured_file("fig1_v2_m_mouse_d_day_pdf", root=FIG, MOUSE=MOUSE, DAY=DAY) if RATE_CMAP == 'viridis'
+           else _configured_file("fig1_v2_m_mouse_d_day_rate_cmap_pdf", root=FIG, MOUSE=MOUSE, DAY=DAY, RATE_CMAP=RATE_CMAP))
     plt.savefig(out, dpi=200, bbox_inches='tight')
     print('saved', out)
     plt.show()
@@ -851,7 +853,7 @@ def block_16():
     plt.rcParams['font.family'] = 'Arial'
 
     FIG = str(_paths.WORK_ROOT)
-    DATA = str(_paths.DATA_ROOT) + '/population_state'
+    DATA = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
     ANCH, NONANCH = '#9d5391', '#5f9ea0'
     MOUSE, DAY = 26, 18
     # 'unclassified' is included so the pie accounts for every cell -- cells whose
@@ -861,7 +863,7 @@ def block_16():
     COLS = {'follows': ANCH, 'independent': '0.78', 'opposes': NONANCH,
             'unclassified': '0.93'}
 
-    A = pd.read_csv(f'{DATA}/per_cell_pc1.csv')
+    A = pd.read_csv(_configured_file('per_cell_pc1_csv', root=DATA))
     E = A[(A.mouse == MOUSE) & (A.day == DAY)]
     print(f'{len(A)} cells, {A.groupby(["mouse","day"]).ngroups} sessions; '
           f'example {len(E)} cells')
@@ -890,7 +892,7 @@ def block_16():
                    fontsize=7.5, frameon=False, loc='upper center',
                    bbox_to_anchor=(.5, -.04), ncol=1)
     fig.suptitle('Cells following the MEC\npopulation anchoring state', fontsize=10, y=1.0)
-    out = f'{FIG}/population_state_pies.pdf'
+    out = _configured_file("population_state_pies_pdf", root=FIG)
     plt.savefig(out, dpi=200, bbox_inches='tight')
     print('saved', out)
     plt.show()

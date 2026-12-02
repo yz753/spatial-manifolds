@@ -30,6 +30,9 @@ session. The full-session reliability is higher, and the standard correction
 number is the one that applies to Figure 2 and the raw one is what was measured.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -55,14 +58,14 @@ def _lp(ax, s, dx=-.16, dy=1.0):
             va='bottom', ha='right')
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 ORDER = ['grid', 'non-grid spatial', 'non-spatial', 'putative interneuron']
 SHORT = ['grid', 'NGS', 'NS', 'int']
 ICOL = {'grid': '#c04744', 'non-grid spatial': '#3171ae',
         'non-spatial': '#888888', 'putative interneuron': '#d95f02'}
 MIN_HALF = 15
 
-U = pd.read_csv(f'{PS}/unit_table.csv')
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
 IDENT = {(m, d, c): i for m, d, c, i in
          zip(U.mouse, U.day, U.cluster_id, U.identity)}
 
@@ -152,6 +155,6 @@ ax.set_title('filled = measured\nopen = attenuation-corrected', fontsize=7.5,
              loc='left')
 ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 
-out = f'{FIG}/fig2_supp_reliability.pdf'
+out = _configured_file("fig2_supp_reliability_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'saved {out}')

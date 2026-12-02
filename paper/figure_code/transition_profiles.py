@@ -17,6 +17,9 @@ mixed models with and without an identity term gives p = 0.15, with the four
 means spanning 0.36 trials against a one-trial resolution.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -35,7 +38,7 @@ from spatial_manifolds.anchoring.classifier import load_session_labels
 plt.rcParams['font.family'] = 'Arial'
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 ORDER = ['grid', 'non-grid spatial', 'non-spatial', 'putative interneuron']
 SHORT = ['grid', 'NGS', 'NS', 'int']
 ICOL = {'grid': '#c04744', 'non-grid spatial': '#3171ae',
@@ -47,7 +50,7 @@ WIN, MIN_TRANS = 6, 2
 # lead at FILT=1, 55% at 5, 56% at 7.
 FILT = 1
 
-U = pd.read_csv(f'{PS}/unit_table.csv')
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
 IDENT = {(m, d, c): i for m, d, c, i in
          zip(U.mouse, U.day, U.cluster_id, U.identity)}
 

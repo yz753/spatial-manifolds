@@ -1,3 +1,4 @@
+"""Task-specific tuning-curve and GLM bins; decoder bins are defined separately."""
 
 import numpy as np
 

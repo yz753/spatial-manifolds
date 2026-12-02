@@ -22,7 +22,7 @@ Figure 2D values once did:
               they are uncorrected in Figure 6 and mark extent rather than test
               it, which is not a distinction a graphical abstract can carry.
 
-ga_build_cache.py writes ga_cache.npz and needs the lab volume; this script
+build_graphical_abstract_cache.py writes ga_cache.npz and needs the lab volume; this script
 does not.
 
 Set in Arial like every other figure -- the Avenir Next used for the document's
@@ -30,6 +30,9 @@ display type is deliberately NOT used inside figure PDFs.
 
 Writes graphical_abstract.pdf
 """
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 
 from spatial_manifolds.common import paths as _paths
 
@@ -49,7 +52,7 @@ plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{FIG}/graphical_abstract.pdf'
+OUT = _configured_file("graphical_abstract_pdf", root=FIG)
 
 ANCH = '#b53f8f'          # magenta, as in the figures
 NON = '#4f9d9d'           # teal
@@ -61,7 +64,7 @@ CUE_C = '#3f7d3f'
 TA = ListedColormap([NON, ANCH])
 NORM = BoundaryNorm([-0.5, 0.5, 1.5], TA.N)
 RZ = (90., 110.)
-Q = np.load(f'{FIG}/ga_cache.npz', allow_pickle=True)
+Q = np.load(_configured_file('ga_cache_npz', root=FIG), allow_pickle=True)
 
 fig = plt.figure(figsize=(3.55, 6.05))
 G = fig.add_gridspec(3, 1, height_ratios=[2.10, 1.28, 0.92],
@@ -135,10 +138,10 @@ ax.text(.2325, .370, 'one MEC spatial cell', ha='center', va='top',
         fontsize=5.0, color='0.4')
 
 # the state of the same trials, cell by cell and as PC1
-z = np.load(f'{_paths.DATA_ROOT}/population_state/labels/M{int(mo)}D{int(dy)}.npz',
+z = np.load(_configured_file('population_state_labels_m_int_mo_d_int_dy_npz', root=_paths.DATA_ROOT, int_mo=int(mo), int_dy=int(dy)),
             allow_pickle=True)
 L, load, pc1 = z['labels'], z['pc1_load'], z['pc1']
-C = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_cells.csv')
+C = pd.read_csv(_configured_file('population_state_anchoring_cells_csv', root=_paths.DATA_ROOT))
 C = C[(C.mouse == int(mo)) & (C.day == int(dy))]
 keep = np.isin(z['cluster_id'], C.cluster_id[C.in_population].values)
 L, load = L[keep], load[keep]
@@ -181,10 +184,10 @@ ax.text(.010, .65, f'M{int(mo)} D{int(dy)}', fontsize=5.0, color='0.45',
 
 # what the state buys the animal
 axh = ax.inset_axes([.105, .10, .30, .20])
-E = pd.read_csv(f'{_paths.DATA_ROOT}/eye_anchoring/eye_anchoring_trials.csv')
+E = pd.read_csv(_configured_file('eye_anchoring_eye_anchoring_trials_csv_2', root=_paths.DATA_ROOT))
 # the per-trial PC1 lives in the trial table; the eye table keeps the trials
 E = E.drop(columns=['pc1'], errors='ignore').merge(
-    pd.read_csv(f'{_paths.DATA_ROOT}/population_state/trial_table.csv')[['mouse', 'day', 'trial', 'pc1']],
+    pd.read_csv(_configured_file('population_state_trial_table_csv', root=_paths.DATA_ROOT))[['mouse', 'day', 'trial', 'pc1']],
     on=['mouse', 'day', 'trial'], how='left')
 E = E.dropna(subset=['pc1', 'perf', 'ttype'])
 E['hit'] = (E.perf == 'hit').astype(float)
@@ -246,12 +249,12 @@ ax.set_xlim(0, 1); ax.set_ylim(0, 1)
 banner(ax, 'Grid cells and fast-spiking interneurons follow it\n'
            'most strongly; the grid-cell state predicts behaviour')
 
-_adi = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/adi_by_identity.csv')
+_adi = pd.read_csv(_configured_file('population_state_adi_by_identity_csv', root=_paths.DATA_ROOT))
 COL4 = {'grid': GRID_C, 'putative interneuron': INT_C,
         'non-grid spatial': GREY, 'non-spatial': GREY}
-_nul = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/pc1_by_region.csv')[
+_nul = pd.read_csv(_configured_file('population_state_pc1_by_region_csv', root=_paths.DATA_ROOT))[
     ['mouse', 'day', 'cluster_id', 'excess']]
-_U = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/unit_table.csv').merge(
+_U = pd.read_csv(_configured_file('population_state_unit_table_csv', root=_paths.DATA_ROOT)).merge(
     _nul, on=['mouse', 'day', 'cluster_id'], how='left')
 _U = _U[_U.in_population & _U.r.notna()]
 _follow = _U.groupby(['identity', 'mouse', 'day']).excess.mean().groupby('identity').mean()
@@ -323,7 +326,7 @@ for k, (y0, key, col, lab) in enumerate(((.55, 'anch', ANCH, 'anchored'),
             fontsize=4.7, color=col, ha='center', va='top', linespacing=1.3)
 
 axp = ax.inset_axes([.27, .28, .25, .62])
-_z = np.load(f'{_paths.DATA_ROOT}/eye_anchoring/eye_position_profiles_gated.npz')
+_z = np.load(_configured_file('eye_anchoring_eye_position_profiles_gated_npz_2', root=_paths.DATA_ROOT))
 _A, _N = _z['anch'], _z['non']
 _x = (np.arange(_A.shape[1]) + .5) * (200.0 / _A.shape[1])
 axp.axvspan(*RZ, color='#d8e4d0', alpha=.55, lw=0, zorder=0)

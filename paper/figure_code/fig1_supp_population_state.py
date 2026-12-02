@@ -33,6 +33,9 @@ Reads data/classifier_sim/population_state_sim.npz, the unfiltered labels of
 build_neighbour_labels.py, and neighbour_test.csv (PC1) / neighbour_test_frac.csv.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 
@@ -50,8 +53,8 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR  # 
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.default'] = 'regular'
-SIM = str(_paths.DATA_ROOT) + '/classifier_sim/population_state_sim.npz'
-CACHE = str(_paths.DATA_ROOT) + '/classifier_sim/population_state_scores.csv'
+SIM = str(_paths.DATA_ROOT) + _configured_file('classifier_sim_population_state_sim_npz')
+CACHE = str(_paths.DATA_ROOT) + _configured_file('classifier_sim_population_state_scores_csv')
 Z = np.load(SIM)
 NS = int(Z['n_sess'])
 STR = ['whole', 'task', 'box']
@@ -300,7 +303,7 @@ clean(ax)
 
 # I: Figure 2I's black-box tests under each estimate
 ax = fig.add_subplot(gs[3])
-A_ = {'frac': pd.read_csv(f'{PS}/neighbour_test_frac.csv'), 'pc1': pd.read_csv(f'{PS}/neighbour_test.csv')}
+A_ = {'frac': pd.read_csv(_configured_file('neighbour_test_frac_csv', root=PS)), 'pc1': pd.read_csv(_configured_file('neighbour_test_csv', root=PS))}
 TESTS = [('same_bb', 'G box'), ('nbr_bb', 'H box'), ('res_bb', 'H box res.')]
 for j, r in enumerate(REGIONS):
     for i, (c, lab) in enumerate(TESTS):
@@ -331,7 +334,7 @@ for k in STR:
                   f'{g.r.mean()["pc1"]:.2f}; outcome share frac {g.share.mean()["frac"]:.2f}, '
                   f'pc1 {g.share.mean()["pc1"]:.2f}')
 print(REAL.groupby(['region', 'k']).r.median().round(2).unstack())
-out = f'{HERE}/fig1_supp_population_state.pdf'
+out = _configured_file("here_fig1_supp_population_state_pdf", HERE=HERE)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 plt.savefig(out.replace('.pdf', '.png'), dpi=110, bbox_inches='tight')
 print(f'saved {out}')

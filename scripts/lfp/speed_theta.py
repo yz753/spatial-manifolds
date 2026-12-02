@@ -17,12 +17,15 @@ per-session interaction, so no session dominates.
 Speed is genuinely less variable inside anchored epochs (SD 6.4 vs 8.4 cm/s,
 p = 1e-8), which attenuates a correlation on its own. The slope is therefore the
 primary measure -- it is unaffected by range restriction -- and the r panels are
-shown alongside it. Controls in st_check.py: the slope difference survives
+shown alongside it. Controls in speed_theta_controls.py: the slope difference survives
 trimming both states to their common 5-95% speed support (0.12 vs 0.34,
 p = 0.008), the per-session dr does not track the per-session dSD
 (rho = -0.01, p = 0.92), and a circular-shift null on the state vector, which
 preserves run structure and any within-session drift, gives p = 0.005.
 """
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 
 from spatial_manifolds.common import paths as _paths
 import warnings
@@ -44,7 +47,7 @@ MINTR = 15                      # trials per state before a within-state r means
 # a flattering outlier either.
 MO, DY = None, None
 
-T = pd.read_csv(str(_paths.DATA_ROOT) + '/lfp/theta_frequency.csv')
+T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('lfp_theta_frequency_csv'))
 T['anch'] = T.anch.astype(bool)
 
 
@@ -101,7 +104,7 @@ for y, lab in (('amp', 'theta amplitude'), ('inst_hz', 'theta frequency')):
           f't p = {ttest_1samp(R[f"state_{y}"], 0).pvalue:.3g}, '
           f'{(R[f"p_state_{y}"] < .05).sum()}/{len(R)} sessions individually p<.05\n')
 
-R.to_csv(str(_paths.DATA_ROOT) + '/lfp/speed_theta_coupling.csv',
+R.to_csv(str(_paths.DATA_ROOT) + _configured_file('lfp_speed_theta_coupling_csv'),
          index=False)
 
 # ---------------------------------------------------------------- figure
@@ -177,6 +180,6 @@ for ax in axes:
     ax.spines[['top', 'right']].set_visible(False)
     ax.tick_params(labelsize=7.5)
 plt.tight_layout()
-out = f'{FIG}/fig6_speed_theta_coupling.pdf'
+out = _configured_file("fig6_speed_theta_coupling_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print('saved', out)

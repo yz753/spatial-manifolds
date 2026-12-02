@@ -49,6 +49,9 @@ coupling is sample-count-matched and null-subtracted. See lfp_spectrum_pac.py.
 Writes fig7_theta_gamma.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -78,7 +81,7 @@ def merged_or_shards(stem):
     runs every step unsharded, so old shards beside it are stale)."""
     if os.path.exists(stem + '.csv'):
         return [stem + '.csv']
-    return sorted(glob.glob(stem + '_w*.csv'))
+    return sorted(glob.glob(stem + _configured_file('w_csv')))
 
 plt.rcParams['font.family'] = 'Arial'
 # mathtext must resolve to Arial, not the DejaVu/STIX default, or rho, times
@@ -91,7 +94,7 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig7_theta_gamma.pdf'
+OUT = _configured_file("fig7_theta_gamma_pdf", root=FIG)
 
 MOUSE, DAY = 26, 18
 NPERSEG, FLO, FHI = 1024, 1.9, 150.
@@ -121,7 +124,7 @@ def not_mains(f):
 
 
 # ============================ the example session ==============================
-lf = f'{LFP_ROOT}/M{MOUSE}/D{DAY}/VR/sub-M{MOUSE}_ses-D{DAY}_typ-VR_beh.nwb'
+lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb_2', root=LFP_ROOT, MOUSE=MOUSE, DAY=DAY)
 f_ = h5py.File(lf, 'r')
 names = [n.decode() for n in f_['general/extracellular_ephys/electrodes/channel_name'][:]]
 Mg = mec_groups(MOUSE, DAY, names)
@@ -134,7 +137,7 @@ f_.close()
 bp, cp = vr_paths(MOUSE, DAY)
 beh = nap.load_file(bp); clusters = nap.load_file(cp)
 trials, _ = clip_trials(beh['trials'].as_dataframe(), clusters)
-T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
 stx = T[(T.mouse == MOUSE) & (T.day == DAY)]
 frac = dict(zip(stx.trial.astype(int), stx.frac_anch))
 pc1d = dict(zip(stx.trial.astype(int), stx.pc1))
@@ -212,10 +215,10 @@ pac_v = {k: np.array(v) for k, v in pac_v.items()}
 
 # ============================ the population ===================================
 S = pd.concat([pd.read_csv(f) for f in
-               merged_or_shards(f'{_paths.DATA_ROOT}/lfp/spectrum_by_anchoring')],
+               merged_or_shards(_configured_file('lfp_spectrum_by_anchoring', root=_paths.DATA_ROOT))],
               ignore_index=True)
 P = pd.concat([pd.read_csv(f) for f in
-               merged_or_shards(f'{_paths.DATA_ROOT}/lfp/pac_by_anchoring')],
+               merged_or_shards(_configured_file('lfp_pac_by_anchoring', root=_paths.DATA_ROOT))],
               ignore_index=True)
 _n = S.drop_duplicates(['mouse', 'day', 'state']).pivot_table(
     index=['mouse', 'day'], columns='state', values='n_trials')

@@ -30,6 +30,9 @@ Reads the cache and attractor_search_cells{,_null}.csv
 Writes data/population_state/attractor_search_eval{,_null}.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -114,10 +117,10 @@ def run(f, CS, rng):
 
 if __name__ == '__main__':
     sfx = '_null' if NULL else ''
-    CS = pd.read_csv(f'{PS}/attractor_search_cells{sfx}.csv')
+    CS = pd.read_csv(_configured_file('attractor_search_cells_sfx_csv', root=PS, sfx=sfx))
     rng = np.random.default_rng(3)
     out = []
-    for f in sorted(glob.glob(f'{PS}/attractor_cache/M*D*.npz')):
+    for f in sorted(glob.glob(_configured_file('attractor_cache_m_d_npz', root=PS))):
         r = run(f, CS, rng)
         out += r
         if r:
@@ -129,5 +132,5 @@ if __name__ == '__main__':
                   f'removed {m.half_res_a:.3f}/{m.half_res_n:.3f}; vs half B, removed: selected '
                   f'{m.selB_res_a:.3f}/{m.selB_res_n:.3f}, unselected {m.unselB_res_a:.3f}/'
                   f'{m.unselB_res_n:.3f}', flush=True)
-    pd.DataFrame(out).to_csv(f'{PS}/attractor_search_eval{sfx}.csv', index=False)
-    print('wrote', f'attractor_search_eval{sfx}.csv')
+    pd.DataFrame(out).to_csv(_configured_file('attractor_search_eval_sfx_csv_2', root=PS, sfx=sfx), index=False)
+    print('wrote', _configured_file('attractor_search_eval_sfx_csv', sfx=sfx))

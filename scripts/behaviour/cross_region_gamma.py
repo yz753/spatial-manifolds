@@ -69,6 +69,9 @@ computed on equal numbers of samples per state.
 Writes data/lfp/cross_region_gamma.csv  and  data/lfp/region_spectra.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -85,8 +88,8 @@ from spatial_manifolds.lfp.session import FS, LFP_ROOT, clip_trials, speed_match
 import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
-OUT_C = f'{_paths.DATA_ROOT}/lfp/cross_region_gamma.csv'
-OUT_S = f'{_paths.DATA_ROOT}/lfp/region_spectra.csv'
+OUT_C = _configured_file('lfp_cross_region_gamma_csv', root=_paths.DATA_ROOT)
+OUT_S = _configured_file('lfp_region_spectra_csv', root=_paths.DATA_ROOT)
 SLOW = (30., 48.); FAST = (60., 100.)
 MIN_RUN_S = 1.0
 MIN_SAMP = int(20 * FS)
@@ -114,8 +117,8 @@ def band(f, C, lo, hi):
 
 
 def run_session(mo, dy, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
-    ana = f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
+    ana = _configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy)
     if not (os.path.exists(lf) and os.path.exists(ana)):
         return None, None
     A = pd.read_csv(ana)
@@ -142,7 +145,7 @@ def run_session(mo, dy, rng):
     if 'MEC' not in fams or len(fams) < 2:
         fh.close(); return None, None
 
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):
         fh.close(); return None, None
@@ -231,7 +234,7 @@ def run_session(mo, dy, rng):
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     sess = sorted(set(zip(T.mouse.astype(int), T.day.astype(int))))
     C, S, t0 = [], [], time.time()
     for mo, dy in sess:

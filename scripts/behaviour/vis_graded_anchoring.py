@@ -21,6 +21,9 @@ Writes data/population_state/vis_graded_anchoring.csv (per cell) and
        data/population_state/vis_graded_anchoring_trials.npz (per trial)
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -33,9 +36,9 @@ from spatial_manifolds.anchoring.classifier import load_session_labels, smooth_n
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{PS}/vis_graded_anchoring.csv'
-OUT_TR = f'{PS}/vis_graded_anchoring_trials.npz'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file('vis_graded_anchoring_csv', root=PS)
+OUT_TR = _configured_file('vis_graded_anchoring_trials_npz', root=PS)
 MIN_TEMPLATE = 8
 N_SHIFT = 20
 MIN_SHIFT_CM = 30.0
@@ -43,7 +46,7 @@ MIN_VIS = 5
 
 from spatial_manifolds.data import session as _g
 vr_paths, clip_trials, TL, NBIN = _g.vr_paths, _g.clip_trials, _g.TL, _g.NBIN
-REG = pd.read_csv(f'{PS}/pc1_by_region.csv')
+REG = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))
 
 
 def corr_rows(A, b):

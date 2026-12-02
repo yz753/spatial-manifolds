@@ -52,6 +52,9 @@ Reads data/population_state/attractor_cache/*.npz
 Writes data/population_state/attractor_search_{cells,sessions,curves}{_null}.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -61,7 +64,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = str(_paths.REPO_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 NULL = os.environ.get('NULL') == '1'
 NFOLD, BLOCK = 5, 8
 NSHIFT, MINSHIFT = 20, 600         # time-shift null, >= 60 s
@@ -245,7 +248,7 @@ if __name__ == '__main__':
     rng = np.random.default_rng(7 if NULL else 0)
     only, t0 = os.environ.get('ONLY'), time.time()
     C, S, K = [], [], []
-    for f in sorted(glob.glob(f'{PS}/attractor_cache/M*D*.npz')):
+    for f in sorted(glob.glob(_configured_file('attractor_cache_m_d_npz', root=PS))):
         if only and only not in f:
             continue
         c, s, k = run(f, rng)
@@ -259,7 +262,7 @@ if __name__ == '__main__':
     sfx = '_null' if NULL else ''
     if only:
         sfx += f'_{only}'
-    pd.concat(C).to_csv(f'{PS}/attractor_search_cells{sfx}.csv', index=False)
-    pd.concat(S).to_csv(f'{PS}/attractor_search_sessions{sfx}.csv', index=False)
-    pd.concat(K).to_csv(f'{PS}/attractor_search_curves{sfx}.csv', index=False)
+    pd.concat(C).to_csv(_configured_file('attractor_search_cells_sfx_csv', root=PS, sfx=sfx), index=False)
+    pd.concat(S).to_csv(_configured_file('attractor_search_sessions_sfx_csv', root=PS, sfx=sfx), index=False)
+    pd.concat(K).to_csv(_configured_file('attractor_search_curves_sfx_csv', root=PS, sfx=sfx), index=False)
     print('done')

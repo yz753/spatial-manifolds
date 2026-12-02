@@ -19,6 +19,9 @@ Each profile is fitted with one step (two-segment least squares, each segment
 Writes data/lfp/boundary/M{mo}D{dy}.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, warnings
 import h5py, numpy as np, pandas as pd
@@ -29,7 +32,7 @@ import pynapple as nap
 ROOT = str(_paths.REPO_ROOT)
 LFP = str(_paths.LFP_ROOT)
 SRC = str(_paths.NWB_ROOT)
-OUTD = f'{_paths.DATA_ROOT}/lfp/boundary'
+OUTD = _configured_file('lfp_boundary_2', root=_paths.DATA_ROOT)
 FS = 1000.
 BANDS = {'delta': (1, 4), 'theta': (6, 10), 'slow gamma': (30, 50), 'fast gamma': (60, 100), 'high 200-400': (200, 400)}
 MAX_S = 600          # s of running used (subsampled evenly), to bound memory/time
@@ -51,12 +54,12 @@ def step_fit(d, v, min_n=3):
 
 
 def session(mo, dy):
-    f = f'{LFP}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
-    A = pd.read_csv(f'{LFP}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv').set_index('channel_id')
+    f = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP, mouse=mo, day=dy)
+    A = pd.read_csv(_configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP, mouse=mo, day=dy)).set_index('channel_id')
     with h5py.File(f, 'r') as h:
         names = [n.decode() for n in h['general/extracellular_ephys/electrodes/channel_name'][:]]
         n_t = h['processing/ecephys/LFP/lfp/data'].shape[0]
-        beh = nap.load_file(f'{SRC}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb')
+        beh = nap.load_file(_configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=SRC, mouse=mo, day=dy))
         S = beh['S']
         t = np.arange(n_t) / FS
         spd = np.interp(t, np.asarray(S.index), np.asarray(S.values))
@@ -98,7 +101,7 @@ def session(mo, dy):
     for k in list(BANDS) + ['theta coherence', 'theta phase lag (deg)']:
         steps[k] = step_fit(C.dv.values, C[k].values.astype(float))
     os.makedirs(OUTD, exist_ok=True)
-    C.to_csv(f'{OUTD}/M{mo}D{dy}.csv', index=False)
+    C.to_csv(_configured_file('outd_m_mouse_d_day_csv', OUTD=OUTD, mouse=mo, day=dy), index=False)
     return C, border, steps, ref, len(starts) * 2
 
 

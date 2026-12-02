@@ -19,6 +19,9 @@ H     the same per session, for each structure recorded alongside MEC: within
       MEC, between MEC and the structure, and within the structure
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import os, warnings
@@ -29,11 +32,11 @@ import matplotlib.pyplot as plt
 from scipy.stats import wilcoxon
 from sklearn.metrics import roc_auc_score
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels
-from spatial_manifolds.decoding.open_field import fam
+from spatial_manifolds.encoding.open_field import fam
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
-PS = str(_paths.DATA_ROOT) + '/population_state'
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
 REGIONS = ['MEC', 'VIS', 'SUB', 'CB']
 RCOL = {'MEC': '#7b4173', 'VIS': '#3f9b4f', 'SUB': '#c0723a', 'CB': '#4c72b0'}
 # a session enters for a structure with >= MIN_PER_TYPE trials of each cue type and
@@ -43,7 +46,7 @@ RCOL = {'MEC': '#7b4173', 'VIS': '#3f9b4f', 'SUB': '#c0723a', 'CB': '#4c72b0'}
 MIN_PER_CELL, MIN_PER_TYPE = 10, 20
 N_Q, MIN_MATCHED = 10, 20
 
-D = pd.read_csv(f'{PS}/nonmec_population_state.csv')
+D = pd.read_csv(_configured_file('nonmec_population_state_csv', root=PS))
 
 
 def match(sub, state, rng, n_q=N_Q):
@@ -99,13 +102,13 @@ for (mo, dy), d in D.groupby(['mouse', 'day']):
         rows.append(rec)
 B = pd.DataFrame(rows)
 BM = B[B.matched]
-B.to_csv(f'{PS}/region_behaviour.csv', index=False)
+B.to_csv(_configured_file('region_behaviour_csv', root=PS), index=False)
 
 # K: agreement between structures, computed as Figure 2G (fig2_single_units.py)
 # with region family in place of identity. Units excluded since the labels were
 # built (ISI exclusion) are dropped here.
-U = pd.read_csv(f'{PS}/unit_table.csv')
-C = pd.read_csv(f'{os.path.dirname(PS)}/cell_classifications_v2.csv')
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
+C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=os.path.dirname(PS)))
 U = U.merge(C[['mouse', 'day', 'cluster_id', 'cell_class_of1']].rename(
     columns={'cell_class_of1': 'cls_now'}), on=['mouse', 'day', 'cluster_id'], how='left')
 U = U[U.cls_now != 'EXCL']
@@ -136,7 +139,7 @@ for (mo, dy), _ in U[U.sess_switches].groupby(['mouse', 'day']):
             rows.append(dict(mouse=mo, day=dy, a=a, b=b, n_a=len(ia), n_b=len(ib),
                              excess=float(np.nanmean(co) - np.nanmean(cn))))
 AG = pd.DataFrame(rows)
-AG.to_csv(f'{PS}/region_agreement.csv', index=False)
+AG.to_csv(_configured_file('region_agreement_csv', root=PS), index=False)
 
 print(f'{B.groupby(["mouse","day"]).ngroups} sessions, {BM.groupby(["mouse","day"]).ngroups} speed-matched')
 for r in REGIONS:
@@ -322,6 +325,6 @@ ax.set_title('within and between, same sessions', fontsize=7.5, loc='left')
 lp(ax, 'H', x=-.24, y=1.02)
 ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 
-out = f'{FIG}/fig1_supp_regions.pdf'
+out = _configured_file("fig1_supp_regions_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')

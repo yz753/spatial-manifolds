@@ -27,6 +27,9 @@ Running samples only, trials speed-matched between states as elsewhere.
 Writes data/lfp/theta_phase_comodulogram.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -44,7 +47,7 @@ from spatial_manifolds.lfp.session import FS, LFP_ROOT, clip_trials, mec_groups,
 import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{_paths.DATA_ROOT}/lfp/theta_phase_comodulogram.npz'
+OUT = _configured_file('lfp_theta_phase_comodulogram_npz', root=_paths.DATA_ROOT)
 
 THETA = (6., 10.)
 FREQS = np.arange(20., 121., 2.5)      # band centres
@@ -70,8 +73,8 @@ def analytic_bands(x, centres, bw):
 
 
 def run_session(mo, dy, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
-    ana = f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
+    ana = _configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy)
     if not (os.path.exists(lf) and os.path.exists(ana)):
         return None
     fh = h5py.File(lf, 'r')
@@ -88,7 +91,7 @@ def run_session(mo, dy, rng):
     bpth, cp = vr_paths(mo, dy)
     beh = nap.load_file(bpth); clusters = nap.load_file(cp)
     trials, _ = clip_trials(beh['trials'].as_dataframe(), clusters)
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):
         fh.close(); return None
@@ -153,7 +156,7 @@ def run_session(mo, dy, rng):
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     sess = sorted(set(zip(T.mouse.astype(int), T.day.astype(int))))
     A, N, keys, t0 = [], [], [], time.time()
     for mo, dy in sess:

@@ -28,7 +28,7 @@ class LibraryTests(unittest.TestCase):
                         any(
                             name == "scripts"
                             or name.startswith("scripts.")
-                            or name in {"_execution", "_reference"}
+                            or name in {"_execution", "_assets"}
                             for name in names
                         )
                     )
@@ -79,6 +79,7 @@ class LibraryTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
+            (folder / "classification").mkdir()
             pd.DataFrame(
                 {
                     "cell_class_of1": ["GC"],
@@ -87,14 +88,14 @@ class LibraryTests(unittest.TestCase):
                     "coord_SCs_x": [-3000],
                     "coord_SCs_y": [2000],
                 }
-            ).to_csv(folder / "cell_classifications_v2.csv", index=False)
+            ).to_csv(folder / "classification/cell_classifications_v2.csv", index=False)
             pd.DataFrame(
                 {
                     "mouse": [1],
                     "shank_id": [0],
                     "coord_SCs_x": [-3000],
                 }
-            ).to_csv(folder / "device_contact_id_annotations.csv", index=False)
+            ).to_csv(folder / "classification/device_contact_id_annotations.csv", index=False)
             anatomy._tables.cache_clear()
             try:
                 with patch.object(paths, "DATA_ROOT", folder):

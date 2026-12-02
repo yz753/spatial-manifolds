@@ -1,4 +1,7 @@
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 import numpy as np
@@ -25,7 +28,7 @@ from spatial_manifolds.anchoring.classifier import NONANCH_COLOR
 ANCH, NONANCH = ANCH_COLOR, NONANCH_COLOR
 
 FIG = str(_paths.WORK_ROOT)
-OUT = str(_paths.DATA_ROOT) + '/decoding'
+OUT = str(_paths.DATA_ROOT) + _configured_file('decoding')
 
 DT       = 0.200     # decoding time bin, s
 PBIN     = 2.0       # position bin, cm

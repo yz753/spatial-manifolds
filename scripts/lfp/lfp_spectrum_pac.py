@@ -37,6 +37,9 @@ Writes  data/lfp/spectrum_by_anchoring.csv   session x frequency x state
         data/lfp/pac_by_anchoring.csv        session x group x state
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -69,8 +72,8 @@ MAX_GROUPS = 8             # MEC channel groups per session, spread over depth
 MIN_SAMP_PAC = int(20 * FS)   # 20 s of running per state before MI is trusted
 
 def run_session(mo, dy, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
-    ana = f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
+    ana = _configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy)
     if not (os.path.exists(lf) and os.path.exists(ana)):
         return None, None
     f = h5py.File(lf, 'r')
@@ -90,7 +93,7 @@ def run_session(mo, dy, rng):
     bp, cp = vr_paths(mo, dy)
     beh = nap.load_file(bp); clusters = nap.load_file(cp)
     trials, _ = clip_trials(beh['trials'].as_dataframe(), clusters)
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):
         f.close(); return None, None
@@ -190,7 +193,7 @@ def run_session(mo, dy, rng):
 
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     sess = sorted(set(zip(T.mouse.astype(int), T.day.astype(int))))
     sess = [s for i, s in enumerate(sess) if i % nw == w]
     S_, P_ = [], []
@@ -211,8 +214,8 @@ if __name__ == '__main__':
     sfx = '' if nw == 1 else f'_w{w}'
     if S_:
         pd.concat(S_, ignore_index=True).to_csv(
-            f'{OUT}/spectrum_by_anchoring{sfx}.csv', index=False)
+            _configured_file('spectrum_by_anchoring_sfx_csv', root=OUT, sfx=sfx), index=False)
     if P_:
         pd.concat(P_, ignore_index=True).to_csv(
-            f'{OUT}/pac_by_anchoring{sfx}.csv', index=False)
+            _configured_file('pac_by_anchoring_sfx_csv', root=OUT, sfx=sfx), index=False)
     print(f'\nwrote {OUT}/spectrum_by_anchoring{sfx}.csv and pac_by_anchoring{sfx}.csv')

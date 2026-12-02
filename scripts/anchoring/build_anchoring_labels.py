@@ -34,6 +34,9 @@ fewer cells means fewer sessions carrying both states, changes which sessions
 survive the four-cell inclusion rule.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, sys, time, warnings
 import numpy as np, pandas as pd
@@ -43,8 +46,8 @@ from spatial_manifolds.anchoring.classifier import trial_cluster_labels, null_me
 
 from spatial_manifolds.data.session import CLS, NBIN, TL, clip_trials, spatial_cell_ids, trial_cluster_labels, vr_paths
 
-OUT = str(_paths.DATA_ROOT) + '/population_state'
-os.makedirs(f'{OUT}/labels', exist_ok=True)
+OUT = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
+os.makedirs(_configured_file('labels', root=OUT), exist_ok=True)
 
 
 def gate_action(mc, thr):
@@ -73,9 +76,9 @@ def build(mouse, day):
     n_tr = len(trials_all)
 
     pop_ids = set(spatial_cell_ids(mouse, day, clusters,
-                                   classes=tuple(_paths.parameter('population', 'classes', ['GC', 'NGS', 'NS']))))   # all ENTm
+                                   classes=tuple(_paths.parameter('population', 'classes'))))   # all ENTm
     all_ids = spatial_cell_ids(mouse, day, clusters, region=None,
-                               classes=tuple(_paths.parameter('population', 'classes', ['GC', 'NGS', 'NS'])))
+                               classes=tuple(_paths.parameter('population', 'classes')))
     if len(pop_ids) < 5 or not all_ids:
         return None
     tc = nap.compute_1d_tuning_curves(clusters[all_ids], dt, nb_bins=n_tr * NBIN,
@@ -106,7 +109,7 @@ def build(mouse, day):
 
     full_load = np.full(len(ids), np.nan)
     full_load[np.where(in_pop)[0][usable]] = load
-    np.savez_compressed(f'{OUT}/labels/M{mouse}D{day}.npz',
+    np.savez_compressed(_configured_file('labels_m_mouse_d_day_npz_2', root=OUT, mouse=mouse, day=day),
                         labels=L, cluster_id=ids,
                         trial=trials.number.values.astype(int), orig_trial=orig,
                         frac_anch=frac, pc1=pc1, pc1_load=full_load,
@@ -125,6 +128,9 @@ def build(mouse, day):
 
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
+    marker = _configured_file('anchoring_worker_complete', root=OUT, worker=w)
+    if os.path.exists(marker):
+        os.unlink(marker)
     sess = sorted({(int(m), int(d)) for m, d in
                    CLS[['mouse', 'day']].drop_duplicates().values})
     mine = [s for i, s in enumerate(sess) if i % nw == w]
@@ -141,9 +147,12 @@ if __name__ == '__main__':
         save_null_cache()
         print(f'[w{w} {k}/{len(mine)}] M{mo}D{dy}: {len(got[0])} cells, '
               f'{time.time()-t0:.0f}s', flush=True)
-    if C:
-        pd.concat(C, ignore_index=True).to_csv(f'{OUT}/anchoring_cells_w{w}.csv',
-                                               index=False)
-        pd.concat(T, ignore_index=True).to_csv(f'{OUT}/anchoring_trials_w{w}.csv',
-                                               index=False)
+    if not C:
+        raise RuntimeError(f'Worker {w}/{nw} produced no valid session tables.')
+    for frames, key in ((C, 'anchoring_cells_w_w_csv'), (T, 'anchoring_trials_w_w_csv')):
+        destination = _configured_file(key, root=OUT, w=w)
+        pd.concat(frames, ignore_index=True).to_csv(destination + '.tmp', index=False)
+        os.replace(destination + '.tmp', destination)
+    with open(marker, 'w') as stream:
+        stream.write(str(nw))
     print(f'worker {w} done in {time.time()-t0:.0f}s', flush=True)

@@ -40,6 +40,9 @@ Writes data/lfp/speed_state_glm_cells.csv, speed_state_glm_sessions.csv
 Usage:  python speed_state_glm.py
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import os, time, warnings
 import numpy as np, pandas as pd
 from spatial_manifolds.lfp.speed_deltapr2 import BIN, MINBIN, OUT, binned_full, common_support, matched_bins
@@ -88,7 +91,7 @@ def run_session(mo, dy, state, rng):
     return pd.DataFrame(rows), pd.DataFrame([sess])
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{OUT}/theta_frequency.csv')
+    T = pd.read_csv(_configured_file('theta_frequency_csv', root=OUT))
     sess = sorted(set(zip(T.mouse, T.day)))
     cells, sessions, t0 = [], [], time.time()
     for k, (mo, dy) in enumerate(sess, 1):
@@ -106,6 +109,6 @@ if __name__ == '__main__':
         cells.append(C); sessions.append(S)
         print(f'[{k}/{len(sess)}] M{mo}D{dy}: {len(C)} cells, {time.time() - t0:.0f}s', flush=True)
     sfx = '' if N_HARM == 4 else f'_h{N_HARM}'
-    pd.concat(cells, ignore_index=True).to_csv(f'{OUT}/speed_state_glm_cells{sfx}.csv', index=False)
-    pd.concat(sessions, ignore_index=True).to_csv(f'{OUT}/speed_state_glm_sessions{sfx}.csv', index=False)
+    pd.concat(cells, ignore_index=True).to_csv(_configured_file('speed_state_glm_cells_sfx_csv', root=OUT, sfx=sfx), index=False)
+    pd.concat(sessions, ignore_index=True).to_csv(_configured_file('speed_state_glm_sessions_sfx_csv', root=OUT, sfx=sfx), index=False)
     print('wrote speed_state_glm_cells.csv and speed_state_glm_sessions.csv')

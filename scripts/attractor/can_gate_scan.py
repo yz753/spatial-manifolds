@@ -15,6 +15,9 @@ the winner is re-run at full length.
 Writes can_gate_scan.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import itertools
 import time
@@ -108,7 +111,7 @@ def main():
               f' | score {r["score"]:.1f}  [{time.time() - t0:.0f}s]',
               flush=True)
     D = pd.DataFrame(rows).sort_values('score')
-    D.to_csv(f'{FIG}/can_gate_scan.csv', index=False)
+    D.to_csv(_configured_file('can_gate_scan_csv', root=FIG), index=False)
     print('\nbest ten:')
     cols = keys + ['d_theta', 'd_slow', 'd_fast', 'r_open', 'r_shut',
                    'mi_fast_pct', 'score']

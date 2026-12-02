@@ -31,6 +31,9 @@ original's block structure intact at some shifts.
 Writes data/eye_anchoring/pupil_decode_state.csv, one row per session.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 import numpy as np, pandas as pd
@@ -40,8 +43,8 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import roc_auc_score, cohen_kappa_score
 
 ROOT = str(_paths.REPO_ROOT)
-TRIALS = f'{_paths.DATA_ROOT}/eye_anchoring/eye_anchoring_trials.csv'
-OUT = f'{_paths.DATA_ROOT}/eye_anchoring/pupil_decode_state.csv'
+TRIALS = _configured_file('eye_anchoring_eye_anchoring_trials_csv_2', root=_paths.DATA_ROOT)
+OUT = _configured_file('eye_anchoring_pupil_decode_state_csv', root=_paths.DATA_ROOT)
 MEDFILT = 5          # the neural classifier's median filter, matched here
 N_NULL = 500
 RNG = np.random.default_rng(7)

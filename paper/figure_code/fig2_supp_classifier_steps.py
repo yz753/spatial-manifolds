@@ -23,6 +23,9 @@ the stored label file.
 Writes fig2_supp_classifier_steps.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -38,7 +41,7 @@ from sklearn.cluster import KMeans
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels, trial_cluster_labels
 
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig2_supp_classifier_steps.pdf'
+OUT = _configured_file("fig2_supp_classifier_steps_pdf", root=FIG)
 MO, DY = 26, 18
 MAPS = (109, 153)          # two cells whose split is kept (a grid and a non-grid spatial cell)
 MAIN = 109                 # the cell followed through B-D and F

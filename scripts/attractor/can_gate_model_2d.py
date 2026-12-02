@@ -27,6 +27,9 @@ gated correction -- is carried over unchanged from the ring.
 Writes can_gate_model_2d.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np
 from scipy.signal import hilbert, welch
@@ -34,8 +37,8 @@ from spatial_manifolds.attractor.sheet_model import DT, F_EE, G_OPEN, _NSC, _W, 
 
 FIG = str(_paths.WORK_ROOT)
 
-OUT = (f'{FIG}/can_gate_model_2d.npz' if _NSC == 1.0 else
-       f'{FIG}/can_gate_model_2d_noisy.npz')
+OUT = (_configured_file('can_gate_model_2d_npz', root=FIG) if _NSC == 1.0 else
+       _configured_file('can_gate_model_2d_noisy_npz', root=FIG))
 
 WF_F = np.fft.fft2(_W) * F_EE
 

@@ -35,6 +35,9 @@ null-subtracted; see lfp_spectrum_pac.py for why each of those is necessary.
 Writes fig7_spectrum_pac.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -58,14 +61,14 @@ def merged_or_shards(stem):
     runs every step unsharded, so old shards beside it are stale)."""
     if os.path.exists(stem + '.csv'):
         return [stem + '.csv']
-    return sorted(glob.glob(stem + '_w*.csv'))
+    return sorted(glob.glob(stem + _configured_file('w_csv')))
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig7_spectrum_pac.pdf'
+OUT = _configured_file("fig7_spectrum_pac_pdf", root=FIG)
 GRID_C = '#c04744'
 BANDS = [('delta', 1, 4), ('theta', 6, 10), ('beta', 12, 20),
          ('slow\ngamma', 30, 48), ('mid\ngamma', 60, 100),
@@ -85,10 +88,10 @@ def not_mains(f):
     return not any(lo <= f <= hi for lo, hi in LINE)
 
 S = pd.concat([pd.read_csv(f) for f in
-               merged_or_shards(f'{_paths.DATA_ROOT}/lfp/spectrum_by_anchoring')],
+               merged_or_shards(_configured_file('lfp_spectrum_by_anchoring', root=_paths.DATA_ROOT))],
               ignore_index=True)
 P = pd.concat([pd.read_csv(f) for f in
-               merged_or_shards(f'{_paths.DATA_ROOT}/lfp/pac_by_anchoring')],
+               merged_or_shards(_configured_file('lfp_pac_by_anchoring', root=_paths.DATA_ROOT))],
               ignore_index=True)
 # SUFFICIENT SWITCHING. A session contributes only if it has at least MIN_TRIALS
 # speed-matched trials in EACH state; with fewer, a per-state spectrum is an

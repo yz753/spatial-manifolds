@@ -42,6 +42,9 @@ VIDEO GEOMETRY differs between sessions and gets this wrong silently:
     (-30.4, -31.4) with an SD of 1.6 px across frames.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, time, warnings, glob
 import cv2, numpy as np, pandas as pd
@@ -63,7 +66,7 @@ VROOT = str(_paths.EYE_ROOT)
 # Read lazily: the frames are cached per session, so the figure rebuilds without
 # the lab volume mounted. Only a session whose frames are NOT cached needs it.
 CROPS_PATH = (str(_paths.EYE_CROPS))
-CROPS_LOCAL = (str(_paths.DATA_ROOT) + '/eye_frames/all_eye_crops.csv')     # copy of CROPS_PATH, taken 2026-10-31
+CROPS_LOCAL = (str(_paths.DATA_ROOT) + _configured_file('eye_frames_all_eye_crops_csv'))     # copy of CROPS_PATH, taken 2026-10-31
 
 
 APPARATUS_SCALE = {'camera_and_IR_mouse.pdf': 1.10,
@@ -148,7 +151,7 @@ EYE_ZONE_OFFSET = {(28, 18): (-30.4, -31.4), (29, 17): (-31.0, -31.7),
                    (28, 19): (-30.5, -31.0)}
 
 
-TRIALS_CSV = (str(_paths.DATA_ROOT) + '/eye_anchoring/eye_anchoring_trials.csv')
+TRIALS_CSV = (str(_paths.DATA_ROOT) + _configured_file('eye_anchoring_eye_anchoring_trials_csv'))
 WIN, MIN_RUN = 5, 3      # transition window, and how long each state must hold
 
 
@@ -158,7 +161,7 @@ def eye_trials():
     return load_trials(verbose=False)[0]
 
 
-PROFILE_CACHE = (str(_paths.DATA_ROOT) + '/eye_anchoring/eye_position_profiles_gated.npz')
+PROFILE_CACHE = (str(_paths.DATA_ROOT) + _configured_file('eye_anchoring_eye_position_profiles_gated_npz'))
 NPOS = 50                # 4 cm position bins over the 200 cm track
 
 
@@ -242,17 +245,17 @@ def transition_segments(E, col='z_rad'):
 # Local copies taken by cache_eye_frames.py, so the lab volume is not needed:
 # the eye_zone videos whole (small), and for the full-frame videos (6 GB each)
 # the eye crop at SHOW_POS on every trial, in greyscale.
-EYE_LOCAL = str(_paths.DATA_ROOT) + '/eye_frames'
+EYE_LOCAL = str(_paths.DATA_ROOT) + _configured_file('eye_frames')
 
 
 def archive_path(mo, dy):
-    return f'{EYE_LOCAL}/M{mo}D{dy}_crops.npz'
+    return _configured_file('eye_local_m_mouse_d_day_crops_npz', EYE_LOCAL=EYE_LOCAL, mouse=mo, day=dy)
 
 
 def find_video(mo, dy):
-    for pat in (f'{EYE_LOCAL}/video/M{mo}_D{dy}_*eye_zone.avi',
-                f'{VROOT}/M{mo}_D{dy}_*/*eye_zone.avi',
-                f'{VROOT}/M{mo}_D{dy}_*/sub-*video.avi'):
+    for pat in (_configured_file('eye_local_video_m_mouse_d_day_eye_zone_avi', EYE_LOCAL=EYE_LOCAL, mouse=mo, day=dy),
+                _configured_file('m_mouse_d_day_eye_zone_avi', root=VROOT, mouse=mo, day=dy),
+                _configured_file('m_mouse_d_day_sub_video_avi', root=VROOT, mouse=mo, day=dy)):
         g = glob.glob(pat)
         if g:
             return g[0]
@@ -354,7 +357,7 @@ def trial_frames(S, u):
 
 def get_frames(mo, dy, want):
     """Eye-video frames by index, cached per session; returns (store, ox, oy)."""
-    CACHE = f'{FIG}/eye_frames_M{mo}D{dy}_trials.npz'
+    CACHE = _configured_file('eye_frames_m_mouse_d_day_trials_npz', root=FIG, mouse=mo, day=dy)
     vid = find_video(mo, dy)
     if vid is None and not os.path.exists(CACHE):
         raise RuntimeError(f'no video for M{mo}D{dy} and no cached frames')
@@ -483,8 +486,8 @@ def build(mo, dy):
     # them into imshow would have been simpler and would have thrown away the
     # line work at exactly the sizes where it matters.
     apparatus = []
-    for col, srcname in ((0, 'camera_and_IR_mouse.pdf'),
-                         (1, 'pupilometry.pdf')):
+    for col, srcname in ((0, _configured_file("camera_and_ir_mouse_pdf")),
+                         (1, _configured_file("pupilometry_pdf"))):
         axp_ = fig.add_subplot(gap[col])
         axp_.set_xticks([]); axp_.set_yticks([]); axp_.axis('off')
         apparatus.append((axp_, srcname))
@@ -754,7 +757,7 @@ def build(mo, dy):
     print(f'  bottom row: {nsess} sessions, dilation Δ = {(W.a - W.n).mean():+.3f} '
           f'(p = {pb:.2g})')
 
-    out = f'{FIG}/fig5_pupil_arousal_M{mo}D{dy}.pdf'
+    out = _configured_file("fig5_pupil_arousal_m_mouse_d_day_pdf", root=FIG, mouse=mo, day=dy)
     # ---- panel letters -----------------------------------------------------
     # Placed from the GRIDSPEC cells rather than from individual axes: several
     # panels are groups (the eye strips are a 2 x 7 subgrid, the raster and its

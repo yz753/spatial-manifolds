@@ -34,6 +34,9 @@ anchored purely because a z unit is smaller. Reporting one without the other
 would manufacture a result either way.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import time, warnings
 import numpy as np, pandas as pd
 warnings.filterwarnings('ignore')
@@ -98,8 +101,8 @@ def run_session(mo, dy, state, cells, rng):
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{OUT}/theta_frequency.csv')
-    C = pd.read_csv(f'{OUT}/speed_tuning_cells.csv')
+    T = pd.read_csv(_configured_file('theta_frequency_csv', root=OUT))
+    C = pd.read_csv(_configured_file('speed_tuning_cells_csv', root=OUT))
     C = C[(C.p_pool < .05) & (C.r_pool > 0)]
     sess = sorted(set(zip(T.mouse, T.day)))
     out, t0 = [], time.time()
@@ -122,7 +125,7 @@ if __name__ == '__main__':
         print(f'[{i}/{len(sess)}] M{mo}D{dy}: {R.cluster.nunique()} cells, '
               f'{time.time()-t0:.0f}s', flush=True)
     A = pd.concat(out, ignore_index=True)
-    A.to_csv(f'{OUT}/residual_speed.csv', index=False)
+    A.to_csv(_configured_file('residual_speed_csv', root=OUT), index=False)
 
     W = A.pivot_table(index=['mouse', 'day', 'cluster'], columns='state',
                       values=['slope_cms', 'slope_z', 'r_partial', 'gain_cms',

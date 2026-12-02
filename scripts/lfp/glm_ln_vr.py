@@ -38,6 +38,9 @@ families of Figure S3 (MEC, VIS, SUB, CB). Writes data/glm_ln/M{m}D{d}.csv,
 then data/glm_ln/glm_ln_cells.csv when run without arguments after the workers.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import itertools
 import os
@@ -55,7 +58,7 @@ import pynapple as nap                                                   # noqa:
 ROOT = str(_paths.REPO_ROOT)
 SRC = str(_paths.NWB_ROOT)
 LFP = str(_paths.LFP_ROOT)
-OUT = f'{_paths.DATA_ROOT}/glm_ln'
+OUT = _configured_file('glm_ln', root=_paths.DATA_ROOT)
 os.makedirs(OUT, exist_ok=True)
 FS = 1000.0
 DT = .02                                       # 20 ms bins
@@ -137,7 +140,7 @@ def session_bins(mo, dy):
     from spatial_manifolds.anchoring.classifier import load_session_labels
     z = load_session_labels(mo, dy)
     bp, cp = F.vr_paths(mo, dy)
-    lf = f'{LFP}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP, mouse=mo, day=dy)
     if z is None or not (os.path.exists(bp) and os.path.exists(lf)):
         return None
     beh = nap.load_file(bp); cl = nap.load_file(cp)
@@ -226,7 +229,7 @@ def select(LL):
 
 
 def run_session(mo, dy, cells):
-    path = f'{OUT}/M{mo}D{dy}.csv'
+    path = _configured_file('m_mouse_d_day_csv', root=OUT, mouse=mo, day=dy)
     if os.path.exists(path):
         return
     B = session_bins(mo, dy)
@@ -256,12 +259,12 @@ def run_session(mo, dy, cells):
 
 
 def sessions():
-    C = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+    C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
     C = C[C.cell_class_of1.isin(['GC', 'NGS', 'NS'])]
     C['fam'] = [fam(x) for x in C.brain_region]
     C = C[C.fam.notna()]
     lab = sorted({(int(f.split('M')[1].split('D')[0]), int(f.split('D')[1].split('.')[0]))
-                  for f in os.listdir(f'{_paths.DATA_ROOT}/population_state/labels') if f.endswith('.npz')})
+                  for f in os.listdir(_configured_file('population_state_labels', root=_paths.DATA_ROOT)) if f.endswith('.npz')})
     out = []
     for mo, dy in lab:
         c = C[(C.mouse == mo) & (C.day == dy)]
@@ -281,9 +284,9 @@ if __name__ == '__main__':
                 except Exception as e:
                     print(f'M{mo}D{dy} failed: {e!r}', flush=True)
     else:
-        A = pd.concat([pd.read_csv(f'{OUT}/M{mo}D{dy}.csv') for mo, dy, _ in S
-                       if os.path.exists(f'{OUT}/M{mo}D{dy}.csv')], ignore_index=True)
+        A = pd.concat([pd.read_csv(_configured_file('m_mouse_d_day_csv', root=OUT, mouse=mo, day=dy)) for mo, dy, _ in S
+                       if os.path.exists(_configured_file('m_mouse_d_day_csv', root=OUT, mouse=mo, day=dy))], ignore_index=True)
         A = A.dropna(subset=['cluster_id'])
-        A.to_csv(f'{OUT}/glm_ln_cells.csv', index=False)
+        A.to_csv(_configured_file('glm_ln_cells_csv', root=OUT), index=False)
         print(f'{len(A)} cells, {A.groupby(["mouse", "day"]).ngroups} sessions')
         print(pd.crosstab(A.region, A.model.fillna(''), normalize='index').round(3))

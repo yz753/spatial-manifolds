@@ -40,6 +40,9 @@ between regions (+0.130 to +0.157) and raw correlations therefore rank regions
 partly on how often their cells happen to be anchored.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, warnings
 import numpy as np, pandas as pd
@@ -56,7 +59,7 @@ clip_trials = _g.clip_trials
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
-PS = str(_paths.DATA_ROOT) + '/population_state'
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
 SRC = str(_paths.NWB_ROOT) + '/'
 MIN_CELLS, MIN_TRIALS = 15, 30
 # Session gating matches Figure 1 so
@@ -96,7 +99,7 @@ def fam(r):
 # excluded them and gave an MEC state correlating only 0.63 with the paper's.
 # ALL curated cells (GC, NGS, NS), matching the population definition used for
 # the paper's state -- not spatial cells only.
-REG = pd.read_csv(str(_paths.DATA_ROOT) + '/cell_classifications_v2.csv')
+REG = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('cell_classifications_v2_csv'))
 REG = REG[REG.cell_class_of1.isin(['GC', 'NGS', 'NS'])]
 REG['fam'] = [fam(x) for x in REG.brain_region]
 RMAP = {(int(m), int(d), int(c)): f for m, d, c, f in
@@ -108,10 +111,10 @@ def session_table(mo, dy):
     z = load_session_labels(mo, dy)
     if z is None:
         return None
-    stem = f'{SRC}M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    stem = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb_3', root=SRC, mouse=mo, day=dy)
     if not os.path.exists(stem):
         return None
-    cp = stem.replace('_beh.nwb', '_srt-kilosort4_clusters.npz')
+    cp = stem.replace(_configured_file('beh_nwb'), _configured_file('srt_kilosort4_clusters_npz'))
     beh = nap.load_file(stem)
     clusters = nap.load_file(cp)
     # clip_trials RENUMBERS trials from 1 and keeps the original in
@@ -141,7 +144,7 @@ def session_table(mo, dy):
                                  .loc[z['trial'], 'performance'] == 'hit').astype(int).values))
     # MEC state comes from the canonical table, the same column Figure 1 reads,
     # so the two cannot drift apart
-    TT = pd.read_csv(f'{PS}/trial_table.csv')
+    TT = pd.read_csv(_configured_file('trial_table_csv', root=PS))
     tt = TT[(TT.mouse == mo) & (TT.day == dy)].set_index('trial')
     out['frac_MEC_canon'] = [tt.frac_anch.get(int(t), np.nan) for t in z['trial']]
     fams = np.array([RMAP.get((mo, dy, int(c))) for c in z['cluster_id']])
@@ -158,7 +161,7 @@ def session_table(mo, dy):
 
 
 sess = sorted({(int(f.split('M')[1].split('D')[0]), int(f.split('D')[1].split('.')[0]))
-               for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+               for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
 tabs = []
 for mo, dy in sess:
     try:
@@ -168,7 +171,7 @@ for mo, dy in sess:
     if t is not None:
         tabs.append(t)
 D = pd.concat(tabs, ignore_index=True)
-D.to_csv(f'{PS}/nonmec_population_state.csv', index=False)
+D.to_csv(_configured_file('nonmec_population_state_csv', root=PS), index=False)
 print(f'{D.groupby(["mouse","day"]).ngroups} sessions, {len(D)} trials')
 for r in REGIONS:
     n = D[D[f'frac_{r}'].notna()].groupby(['mouse', 'day']).ngroups
@@ -339,8 +342,8 @@ fig.legend(handles=h, loc='lower center', ncol=2, fontsize=8, frameon=False,
 # their cells happen to be anchored. Against each cell's own circular-shift null
 # the ranking changes: visual cortex, which reaches +0.102 raw and looks like a
 # follower, sits BELOW its own null.
-NUL = pd.read_csv(f'{PS}/pc1_by_region.csv').merge(
-    pd.read_csv(f'{PS}/unit_table.csv')[['mouse', 'day', 'cluster_id', 'identity']],
+NUL = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS)).merge(
+    pd.read_csv(_configured_file('unit_table_csv', root=PS))[['mouse', 'day', 'cluster_id', 'identity']],
     on=['mouse', 'day', 'cluster_id'], how='left')
 NUL['excess'] = NUL.r - NUL.r_null
 NUL['macro'] = NUL.brain_region.map(fam)
@@ -399,6 +402,6 @@ ax.set_ylabel('agreement', fontsize=8)
 ax.set_title('what the\nnull changes', fontsize=7.5, loc='left')
 ax.tick_params(labelsize=7.5); ax.spines[['top', 'right']].set_visible(False)
 
-out = f'{FIG}/fig1_supp_nonmec_population_state.pdf'
+out = _configured_file("fig1_supp_nonmec_population_state_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')

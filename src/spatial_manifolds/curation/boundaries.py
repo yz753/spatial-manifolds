@@ -1,5 +1,8 @@
 """Reusable curation boundaries methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import h5py, numpy as np, pandas as pd
@@ -10,7 +13,7 @@ import pynapple as nap
 
 LFP = str(_paths.LFP_ROOT)
 SRC = str(_paths.NWB_ROOT)
-OUTD = str(_paths.DATA_ROOT) + "/lfp/boundary"
+OUTD = str(_paths.DATA_ROOT) + _configured_file('lfp_boundary')
 FS = 1000.0
 WFEAT = [
     ("amplitude", lambda m: np.log10(m.amplitude_median.abs())),
@@ -43,9 +46,9 @@ def split2(d, F, min_n=3):
 
 
 def spectra(mo, dy):
-    f = f"{LFP}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb"
-    A = pd.read_csv(f"{LFP}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv").set_index("channel_id")
-    beh = nap.load_file(f"{SRC}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb")
+    f = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP, mouse=mo, day=dy)
+    A = pd.read_csv(_configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP, mouse=mo, day=dy)).set_index("channel_id")
+    beh = nap.load_file(_configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=SRC, mouse=mo, day=dy))
     with h5py.File(f, "r") as h:
         names = [n.decode() for n in h["general/extracellular_ephys/electrodes/channel_name"][:]]
         dset = h["processing/ecephys/LFP/lfp/data"]
@@ -88,7 +91,7 @@ def session(mo, dy):
     vis, mec = C.dv[C.region == "VIS"], C.dv[C.region == "MEC"]
     border_lfp = (vis.max() + mec.min()) / 2
     # waveforms
-    m = nap.load_file(f"{SRC}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_srt-kilosort4_clusters.npz").metadata
+    m = nap.load_file(_configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_srt_kilosort4_clusters_npz', root=SRC, mouse=mo, day=dy)).metadata
     m = m[m.bombcell_label.astype(str) != "noise"].copy()
     m["region"] = m.brain_region.map(region)
     m["dv"] = m.coord_SCs_y
@@ -101,7 +104,7 @@ def session(mo, dy):
     border_wf = (vv.max() + mm.min()) / 2
     os.makedirs(OUTD, exist_ok=True)
     np.savez_compressed(
-        f"{OUTD}/unsup_M{mo}D{dy}.npz",
+        _configured_file('outd_unsup_m_mouse_d_day_npz', OUTD=OUTD, mouse=mo, day=dy),
         f=f,
         LP=LP,
         chan=C.to_records(index=False),

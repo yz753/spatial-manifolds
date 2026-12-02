@@ -18,6 +18,9 @@ only draws them.
 Writes fig8_supp_can_model.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 
@@ -38,7 +41,7 @@ plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{FIG}/fig8_supp_can_model.pdf'
+OUT = _configured_file("fig8_supp_can_model_pdf", root=FIG)
 
 ANCH, NON = '#a8559e', '#3f9b8f'
 SLOW_C, FAST_C, THETA_C = '#2f7d32', '#e8701a', '#7b4173'
@@ -51,20 +54,20 @@ from spatial_manifolds.attractor import ring_model as MOD1
 from spatial_manifolds.attractor import sheet_model as MOD2
 
 
-Z = np.load(f'{FIG}/can_gate_model.npz')
-Z2 = np.load(f'{FIG}/can_gate_model_2d.npz')
+Z = np.load(_configured_file('can_gate_model_npz', root=FIG))
+Z2 = np.load(_configured_file('can_gate_model_2d_npz', root=FIG))
 # the same sheet run again with three times the noise, to ask whether the
 # model's near-perfect state classification is a property of the mechanism or
 # of a noiseless simulation
-_NZ = f'{FIG}/can_gate_model_2d_noisy.npz'
+_NZ = _configured_file('can_gate_model_2d_noisy_npz', root=FIG)
 Z3 = np.load(_NZ) if os.path.exists(_NZ) else None
-R = pd.read_csv(f'{_paths.DATA_ROOT}/lfp/gamma_vs_decode_error.csv')
+R = pd.read_csv(_configured_file('lfp_gamma_vs_decode_error_csv', root=_paths.DATA_ROOT))
 
 # the measured band changes, in the model's units: a difference of log10 power
 BANDS = [('theta', 6, 10), ('slow\n$\\gamma$', 30, 48),
          ('fast\n$\\gamma$', 60, 100)]
 LINE = [(48, 52), (98, 102), (148, 152)]
-_S = pd.read_csv(f'{_paths.DATA_ROOT}/lfp/spectrum_by_anchoring.csv')
+_S = pd.read_csv(_configured_file('lfp_spectrum_by_anchoring_csv', root=_paths.DATA_ROOT))
 _S = _S[~_S.freq.apply(lambda f: any(lo <= f <= hi for lo, hi in LINE))]
 _S = _S.pivot_table(index=['mouse', 'day', 'freq'], columns='state',
                     values='log_p').reset_index()

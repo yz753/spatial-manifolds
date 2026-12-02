@@ -32,6 +32,9 @@ Outputs
   fig_transition_triggers.pdf                     the figure
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -52,8 +55,8 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-OUT_CSV = f'{_paths.DATA_ROOT}/population_state/transition_triggers.csv'
-OUT_PDF = f'{FIG}/fig_transition_triggers.pdf'
+OUT_CSV = _configured_file('population_state_transition_triggers_csv', root=_paths.DATA_ROOT)
+OUT_PDF = _configured_file("fig_transition_triggers_pdf", root=FIG)
 
 MAJOR_FILT = 9        # trials; the Figure 1/2 convention for a major transition
 W = 5                 # window half-width, trials
@@ -61,8 +64,8 @@ N_SHIFT = 500         # circular shifts of the transition times, per session
 MIN_TRIALS = 40
 GRID_C = '#c04744'
 
-T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
-N = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/nonmec_population_state.csv')
+T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
+N = pd.read_csv(_configured_file('population_state_nonmec_population_state_csv', root=_paths.DATA_ROOT))
 M = T.merge(N[['mouse', 'day', 'trial', 'speed', 'ttype', 'hit']],
             on=['mouse', 'day', 'trial'], how='left')
 M['cued'] = (M.ttype == 'b').astype(float)

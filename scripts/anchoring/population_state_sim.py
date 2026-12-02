@@ -26,6 +26,9 @@ figure draws populations of different size and make-up from the pool, so the
 expensive step is not repeated. Writes data/classifier_sim/population_state_sim.npz.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import time
 
@@ -38,7 +41,7 @@ from spatial_manifolds.anchoring.classifier import trial_cluster_labels  # noqa:
 # loads S1's caches, which exist after S1 has been built once
 from spatial_manifolds.anchoring import simulation as S1
 
-OUT = str(_paths.DATA_ROOT) + '/classifier_sim/population_state_sim.npz'
+OUT = str(_paths.DATA_ROOT) + _configured_file('classifier_sim_population_state_sim_npz')
 N_SESS = 8
 N_TRIALS = 120
 N_POOL = {'followers': 80, 'incoherent': 60, 'competing': 60}

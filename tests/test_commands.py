@@ -9,7 +9,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from spatial_manifolds.common import paths
-import _reference as reference
+import _assets as assets
 from _execution import execute_script
 
 import run_analysis
@@ -17,8 +17,8 @@ import run_analysis
 
 class CommandTests(unittest.TestCase):
     def test_selected_analyses_keep_paper_order(self):
-        names = [name for name, _, _ in run_analysis.select_steps(["labels", "contacts"])]
-        self.assertEqual(names, ["contacts", "labels"])
+        names = [name for name, _, _ in run_analysis.select_steps(["anchoring_labels", "probe_contacts"])]
+        self.assertEqual(names, ["probe_contacts", "anchoring_labels"])
 
     def test_registered_analysis_programs_exist(self):
         for name, script, _ in run_analysis.select_steps(None):
@@ -43,7 +43,7 @@ class CommandTests(unittest.TestCase):
                 "assert circ_err_cm(np.array([0]), np.array([99]), n_pos=100)[0] == 2\n"
                 "print('topic imports work')\n"
             )
-            with patch.object(paths, "RUN_ROOT", root), patch.object(paths, "WORK_ROOT", root / "work"):
+            with patch.object(paths, "LOG_ROOT", root / "logs"), patch.object(paths, "WORK_ROOT", root / "work"):
                 log = execute_script(script)
             self.assertIn("topic imports work", log.read_text())
 
@@ -65,67 +65,132 @@ class CommandTests(unittest.TestCase):
             run_analysis.run_steps(steps)
         self.assertEqual(execute.call_count, 2)
 
-    def test_full_reanalysis_does_not_overwrite_existing_results(self):
-        with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder)
-            archive = root / "reference"
-            (archive / "analysis").mkdir(parents=True)
-            (archive / "analysis/result.csv").write_text("archived result")
-            run = root / "run"
-            data = run / "analysis"
-            data.mkdir(parents=True)
-            result = data / "result.csv"
-            result.write_text("keep me")
-            with (
-                patch.object(paths, "REFERENCE_ROOT", archive),
-                patch.object(paths, "RUN_ROOT", run),
-                patch.object(paths, "WORK_ROOT", run / ".work"),
-                patch.object(paths, "DATA_ROOT", data),
-            ):
-                with self.assertRaisesRegex(RuntimeError, "empty analysis directory"):
-                    run_analysis.prepare_analysis(full_run=True)
-                self.assertEqual(result.read_text(), "keep me")
-                with self.assertRaisesRegex(RuntimeError, "not empty"):
-                    reference.prepare()
-            self.assertEqual(result.read_text(), "keep me")
+    def test_no_implicit_full_dataset_run(self):
+        with patch.object(run_analysis, "run_steps") as execute:
+            with self.assertRaises(SystemExit) as exc:
+                run_analysis.main([])
+        self.assertEqual(exc.exception.code, 2)
+        execute.assert_not_called()
 
     def test_subprocess_failure_reports_the_log(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             script = root / "fail.py"
             script.write_text("print('unreadable recording', flush=True)\nraise SystemExit(3)\n")
-            with patch.object(paths, "RUN_ROOT", root), patch.object(paths, "WORK_ROOT", root / "work"):
+            with patch.object(paths, "LOG_ROOT", root / "logs"), patch.object(paths, "WORK_ROOT", root / "work"):
                 with self.assertRaisesRegex(RuntimeError, "unreadable recording"):
                     execute_script(script)
             self.assertIn("unreadable recording", (root / "logs/fail.log").read_text())
 
-    def test_import_ignores_code_and_rejects_traversal(self):
-        self.assertIsNone(reference.reference_destination("scripts/figures/AnchorDynamics2026/example.py"))
-        self.assertEqual(
-            reference.reference_destination("data/population_state/table.csv"),
-            Path("analysis/population_state/table.csv"),
-        )
-        with self.assertRaises(ValueError):
-            reference.reference_destination("data/../../outside.csv")
-
-    def test_local_import_and_preparation_leave_source_unchanged(self):
+    def test_preparing_output_folders_does_not_import_results(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            original = root / "original"
-            (original / "data").mkdir(parents=True)
-            (original / str(reference.PAPER_FOLDER)).mkdir(parents=True)
-            source = original / "data/example.csv"
-            source.write_text("value\n1\n")
-            archive = root / "reference"
-            run = root / "run"
             with (
-                patch.object(paths, "REFERENCE_ROOT", archive),
-                patch.object(paths, "RUN_ROOT", run),
-                patch.object(paths, "DATA_ROOT", run / "analysis"),
-                patch.object(reference, "stage_assets"),
+                patch.object(paths, "DATA_ROOT", root / "analysis"),
+                patch.object(paths, "WORK_ROOT", root / ".work"),
+                patch.object(paths, "STATS_ROOT", root / "stats"),
             ):
-                reference.import_reference(original)
-                reference.prepare()
-            self.assertEqual(source.read_text(), "value\n1\n")
-            self.assertEqual((run / "analysis/example.csv").read_text(), source.read_text())
-            self.assertIn(str(original), (run / "input_source.txt").read_text())
+                run_analysis.prepare_analysis()
+            self.assertTrue((root / "analysis/population_state").is_dir())
+            self.assertFalse(any(p.is_file() for p in root.rglob("*")))
+
+    def test_assets_only_stage_authored_illustrations(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "paper/assets").mkdir(parents=True)
+            (root / "paper/assets/schematic.svg").write_text("drawing")
+            (root / "results/old").mkdir(parents=True)
+            (root / "results/old/table.csv").write_text("old results")
+            with patch.object(paths, "REPO_ROOT", root), patch.object(paths, "WORK_ROOT", root / "work"):
+                assets.stage_assets()
+            self.assertEqual([p.name for p in (root / "work").iterdir()], ["schematic.svg"])
+
+    def test_analysis_consumers_follow_their_producers(self):
+        order = {name: i for i, (name, _, _) in enumerate(run_analysis.STEPS)}
+        for producer, consumer in (
+            ("classify_cell_types", "merge_cell_types"), ("merge_cell_types", "preserve_atlas_regions"),
+            ("anchoring_labels", "merge_anchoring_labels"), ("merge_anchoring_labels", "cell_population_agreement"), ("pupil_and_gaze", "anchoring_dependence_by_cell_type"), ("unit_summary", "regional_anchoring_behaviour"),
+            ("regional_anchoring_behaviour", "gamma_events"), ("attractor_population_cache", "attractor_reliability"),
+            ("attractor_population_cache", "attractor_multibump"), ("encoding_open_field_tuning", "merge_open_field_tuning"), ("merge_open_field_tuning", "open_field_tuning_examples"),
+        ):
+            with self.subTest(producer=producer, consumer=consumer):
+                self.assertLess(order[producer], order[consumer])
+
+    def test_waveforms_and_connectivity_run_the_full_dataset(self):
+        arguments = {name: args for name, _, args in run_analysis.STEPS}
+        self.assertEqual(arguments["extract_waveforms"], ["0", "1"])
+        self.assertEqual(arguments["monosynaptic_connections"], ["batch", "0", "1"])
+
+    def test_input_check_does_not_create_results(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            nwb = root / "recordings"
+            session = nwb / "M20/D14/VR"
+            session.mkdir(parents=True)
+            (session / "test_beh.nwb").write_bytes(b"")
+            with (
+                patch.object(paths, "NWB_ROOT", nwb),
+                patch.object(paths, "DATA_ROOT", root / "outputs"),
+            ):
+                run_analysis.check_inputs(run_analysis.select_steps(["probe_contacts"]))
+            self.assertFalse((root / "outputs").exists())
+
+    def test_input_check_rejects_empty_recording_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.object(paths, "NWB_ROOT", Path(folder)):
+                with self.assertRaisesRegex(FileNotFoundError, "No VR behaviour"):
+                    run_analysis.check_inputs(run_analysis.select_steps(["probe_contacts"]))
+
+    def test_failed_batch_does_not_get_completion_marker(self):
+        from analysis_jobs import single_batch
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'batch'
+            job = single_batch('encoding_cell_number_vr', 29, 23, 0, 2)
+            with patch.object(run_analysis, 'execute_script', side_effect=RuntimeError('fit failed')):
+                with self.assertRaisesRegex(RuntimeError, 'fit failed'):
+                    run_analysis.run_batch(job, output)
+            self.assertFalse((output / '.complete').exists())
+
+    def test_statistics_transcript_uses_stats_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            script = root / 'stats.py'
+            script.write_text("print('estimate = 0.25')\n")
+            with patch.object(paths, 'STATS_ROOT', root / 'stats'), patch.object(paths, 'WORK_ROOT', root / 'work'):
+                output = execute_script(script, statistics=True)
+            self.assertEqual(output, root / 'stats/stats.txt')
+            self.assertIn('estimate = 0.25', output.read_text())
+
+    def test_manuscript_builder_uses_publication_paths(self):
+        import json
+        import build_manuscript
+        from contextlib import ExitStack
+        with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
+            root = Path(folder)
+            figure = root / 'paper/figures/main/fig01.pdf'
+            figure.parent.mkdir(parents=True)
+            figure.write_bytes(b'figure')
+            (root / 'configs').mkdir()
+            (root / 'work').mkdir()
+            (root / 'configs/figures.json').write_text(json.dumps({'fig01': {'group': 'main', 'output': 'composite.pdf'}}))
+            for name, value in {'REPO_ROOT': root, 'WORK_ROOT': root / 'work',
+                                'FIGURES_ROOT': root / 'paper/figures', 'MANUSCRIPT_ROOT': root / 'paper/manuscript/build'}.items():
+                stack.enter_context(patch.object(paths, name, value))
+            stack.enter_context(patch('_assets.stage_manuscript_sources'))
+            stack.enter_context(patch.object(sys, 'argv', ['build_manuscript.py', '--format', 'cell']))
+            def build(script):
+                self.assertEqual(script, root / 'scripts/manuscript/build_cell_pdf.py')
+                (root / 'work/AnchorDynamics2026_Cell_mockup.pdf').write_bytes(b'manuscript')
+            stack.enter_context(patch('_execution.execute_script', side_effect=build))
+            build_manuscript.main()
+            self.assertEqual((root / 'paper/manuscript/build/AnchorDynamics2026_Cell_mockup.pdf').read_bytes(), b'manuscript')
+            self.assertFalse((root / 'results/manuscript').exists())
+
+    def test_anchoring_collection_requires_successful_workers(self):
+        from anchoring import merge_labels
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with patch.object(paths, 'DATA_ROOT', root), patch.object(sys, 'argv', ['merge_labels.py', '--workers', '2']):
+                with self.assertRaisesRegex(RuntimeError, 'has not completed'):
+                    merge_labels.main()
+            self.assertFalse((root / 'population_state/anchoring_cells.csv').exists())

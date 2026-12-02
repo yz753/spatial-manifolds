@@ -48,6 +48,9 @@ pupil_disengagement_profiles.npz (per-session pupil against track position,
 one profile per epoch class, for the figure's first panel).
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, glob, re, time, warnings
 import numpy as np, pandas as pd
@@ -57,8 +60,8 @@ import pynapple as nap
 ROOT = str(_paths.REPO_ROOT)
 from spatial_manifolds.pupil.measurements import SOURCE_PATH, TL, RZ, vr_paths, clip_trials, LM, LIK_MIN, head_movement
 
-OUT = f'{_paths.DATA_ROOT}/eye_anchoring/pupil_disengagement.csv'
-OUT_NPZ = f'{_paths.DATA_ROOT}/eye_anchoring/pupil_disengagement_profiles.npz'
+OUT = _configured_file('eye_anchoring_pupil_disengagement_csv', root=_paths.DATA_ROOT)
+OUT_NPZ = _configured_file('eye_anchoring_pupil_disengagement_profiles_npz', root=_paths.DATA_ROOT)
 
 # The state comes from the pupil figure's OWN per-trial table, not from
 # population_state/anchoring_trials.csv: analyse_pupil.py computes
@@ -67,7 +70,7 @@ OUT_NPZ = f'{_paths.DATA_ROOT}/eye_anchoring/pupil_disengagement_profiles.npz'
 # cell-count rule. Taking the state from here makes this supplement describe
 # exactly Figure 6's sessions. Both tables number trials the same way (after
 # clip_trials), so the mapping below applies to either.
-STATE = pd.read_csv(f'{_paths.DATA_ROOT}/eye_anchoring/eye_anchoring_trials.csv')
+STATE = pd.read_csv(_configured_file('eye_anchoring_eye_anchoring_trials_csv_2', root=_paths.DATA_ROOT))
 
 
 def _paper_inclusion(D):
@@ -161,7 +164,7 @@ def session(mouse, day):
     to_clipped = {int(o): int(n) for o, n in zip(orig, tr.number.astype(int))}
     # bool(), not the numpy bool_: `np.True_ is True` is False, which would
     # silently leave every frame unlabelled.
-    anch = {int(k): bool(v) for k, v in zip(st.trial, st.frac_anch > 0.5)}
+    anch = {int(k): bool(v) for k, v in zip(st.trial, st.frac_anch > .5)}
 
     # --- pupil radius at camera rate, exactly the paper's definition ---------
     lik = np.nanmean([np.asarray(beh[f'eye_{k}_likelihood'].values) for k in LM], axis=0)
@@ -349,7 +352,7 @@ PROF_NAMES = ['moving', 'stopped_nolick', 'stopped_lick',
 
 if __name__ == '__main__':
     rows, profs, t0 = [], [], time.time()
-    ds = sorted(glob.glob(f'{SOURCE_PATH}M*/D*/VR'))
+    ds = sorted(glob.glob(_configured_file('m_d_vr_2', root=SOURCE_PATH)))
     for i, d in enumerate(ds, 1):
         mo, dy = (int(x) for x in re.search(r'M(\d+)/D(\d+)/VR', d).groups())
         try:

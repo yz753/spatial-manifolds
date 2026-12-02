@@ -1,4 +1,5 @@
 # Copyright 2018 Google LLC
+# Modified: read the field threshold from the project configuration.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -16,9 +17,11 @@
 """Grid score calculations.
 """
 
+
 from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
+
 
 import math
 import matplotlib.pyplot as plt

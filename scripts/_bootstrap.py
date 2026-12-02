@@ -17,10 +17,7 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 def configure(args):
     if getattr(args, "config", None):
         os.environ["SPATIAL_MANIFOLDS_CONFIG"] = str(Path(args.config).expanduser().resolve())
-    if getattr(args, "run", None):
-        os.environ["SPATIAL_RUN"] = args.run
 
 
 def add_options(parser):
     parser.add_argument("--config", help="Local paths TOML file")
-    parser.add_argument("--run", help="Output run name (default: development)")

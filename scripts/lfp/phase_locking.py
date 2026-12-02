@@ -29,6 +29,9 @@ minus the bottom, computed within the matched set with counts equalised in each
 tercile, so it carries the same protections.
 """
 
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 import os, time, warnings
 import h5py, numpy as np, pandas as pd
 import pynapple as nap
@@ -40,7 +43,7 @@ from spatial_manifolds.lfp.phase_locking import MINSPK, OUT, RUN_SPEED, matched_
 warnings.filterwarnings('ignore')
 
 def run_session(mo, dy, state, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
     if not os.path.exists(lf):
         return None
     f = h5py.File(lf, 'r')
@@ -113,8 +116,8 @@ def run_session(mo, dy, state, rng):
     return pd.DataFrame(rows)
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{OUT}/theta_frequency.csv')
-    extra = f'{OUT}/theta_frequency_extra.csv'
+    T = pd.read_csv(_configured_file('theta_frequency_csv', root=OUT))
+    extra = _configured_file('theta_frequency_extra_csv', root=OUT)
     if os.path.exists(extra):
         T = pd.concat([T, pd.read_csv(extra)], ignore_index=True)
     sess = sorted(set(zip(T.mouse, T.day)))
@@ -133,7 +136,7 @@ if __name__ == '__main__':
         print(f'[{i}/{len(sess)}] M{mo}D{dy}: {len(R)} cells, {time.time()-t0:.0f}s',
               flush=True)
     A = pd.concat(out, ignore_index=True)
-    A.to_csv(f'{OUT}/phase_locking.csv', index=False)
+    A.to_csv(_configured_file('phase_locking_csv', root=OUT), index=False)
 
     print(f'\n{len(A)} cells, {A.groupby(["mouse","day"]).ngroups} sessions, '
           f'{A.n_matched.median():.0f} matched spikes per state (median)')

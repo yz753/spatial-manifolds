@@ -1,5 +1,6 @@
 """Reusable attractor two_loop methods; study execution lives in scripts/."""
 
+
 import numpy as np
 from scipy.signal import welch
 

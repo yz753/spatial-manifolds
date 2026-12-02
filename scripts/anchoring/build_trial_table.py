@@ -31,6 +31,8 @@ those ids silently pairs each trial with another trial's type and outcome, which
 is exactly the bug that made a supplement's trial-type agreement 0.52.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 import os, time, warnings
 import pandas as pd
 from spatial_manifolds.behaviour.trial_table import PS, TABLE, session
@@ -39,14 +41,14 @@ warnings.filterwarnings('ignore')
 
 def build_all(verbose=True):
     """Build the table for every session that has cached labels (~60 s)."""
-    if not os.path.isdir(f'{PS}/labels'):
+    if not os.path.isdir(_configured_file('labels', root=PS)):
         raise FileNotFoundError(
             f'No anchoring labels in {PS}/labels. Run build_anchoring_labels.py '
             'first -- it classifies every cell and derives the per-cell shuffle '
             'thresholds, which takes about 35 minutes across three workers.')
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     if not sess:
         raise FileNotFoundError(f'{PS}/labels is empty; run build_anchoring_labels.py')
     out, t0 = [], time.time()

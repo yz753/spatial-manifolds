@@ -1,0 +1,7 @@
+# Numerical roundoff tolerances, not an allowance for stochastic differences.
+rtol = 1e-9
+atol = 1e-12
+
+# Optional row keys for a particular CSV/parquet file, relative to the analysis root.
+# Without a key, rows are compared in saved order. Keys must uniquely identify rows.
+[table_keys]

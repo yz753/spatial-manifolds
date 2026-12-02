@@ -1,9 +1,12 @@
 """Reusable attractor phase_alignment methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np
 
-PS = f"{_paths.DATA_ROOT}/population_state"
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 NPB, TL = 40, 200.0
 
 

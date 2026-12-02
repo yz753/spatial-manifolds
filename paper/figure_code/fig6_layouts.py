@@ -27,6 +27,9 @@ frequency) and its speed is nearly identical between states, but its amplitude
 goes UP by 2.4%, against the population. Pass it on the command line to see it.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -49,13 +52,13 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, lo
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
-LFP = str(_paths.DATA_ROOT) + '/lfp'
+LFP = str(_paths.DATA_ROOT) + _configured_file('lfp')
 MINTR, SMOOTH = 15, 5
 TRACES = (('amp', 'Theta\namp.', '#b5651d'),
           ('inst_hz', 'Theta\nHz', '#3b6ea5'),
           ('speed', 'Speed\ncm/s', '#4f8f4f'))
 
-T = pd.read_csv(f'{LFP}/theta_frequency.csv')
+T = pd.read_csv(_configured_file('theta_frequency_csv', root=LFP))
 T['anch'] = T.anch.astype(bool)
 
 
@@ -411,7 +414,7 @@ if __name__ == '__main__':
               f'{name} layout for the {len(ALL_FOUR)} all-four sessions')
         for mo, dy in ALL_FOUR:
             fig = LAYOUTS[name](mo, dy)
-            out = f'{FIG}/fig6_layout_{name}_M{mo}D{dy}.pdf'
+            out = _configured_file("fig6_layout_name_m_mouse_d_day_pdf", root=FIG, name=name, mouse=mo, day=dy)
             fig.savefig(out, dpi=180, bbox_inches='tight'); plt.close(fig)
             print('  saved', os.path.basename(out))
         sys.exit()
@@ -420,7 +423,7 @@ if __name__ == '__main__':
     print(f'{len(S)} sessions in the population panels; example M{MO}D{DY}')
     for name, fn in ({only: LAYOUTS[only]} if only else LAYOUTS).items():
         fig = fn(MO, DY)
-        out = f'{FIG}/fig6_layout_{name}_M{MO}D{DY}.pdf'
+        out = _configured_file("fig6_layout_name_m_mo_d_dy_pdf", root=FIG, name=name, MO=MO, DY=DY)
         fig.savefig(out, dpi=180, bbox_inches='tight')
         plt.close(fig)
         print('  saved', os.path.basename(out))

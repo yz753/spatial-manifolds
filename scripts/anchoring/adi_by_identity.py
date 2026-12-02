@@ -19,6 +19,9 @@ Writes data/population_state/adi_by_identity.csv, one row per session and
 class.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -28,20 +31,20 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 ROOT = str(_paths.REPO_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{PS}/adi_by_identity.csv'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file('adi_by_identity_csv', root=PS)
 ORDER = ['grid', 'putative interneuron', 'non-grid spatial', 'non-spatial']
 NSUB, NREP, MIN_TRIALS, MIN_CUE = 5, 60, 40, 10
 
 
 def main():
-    U = pd.read_csv(f'{PS}/unit_table.csv')
-    E = pd.read_csv(f'{_paths.DATA_ROOT}/eye_anchoring/eye_anchoring_trials.csv')
+    U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
+    E = pd.read_csv(_configured_file('eye_anchoring_eye_anchoring_trials_csv_2', root=_paths.DATA_ROOT))
     E = E.dropna(subset=['perf', 'ttype'])
     E['hit'] = (E.perf == 'hit').astype(float)
     rng = np.random.default_rng(0)
     rows = []
-    for f in sorted(glob.glob(f'{PS}/labels/*.npz')):
+    for f in sorted(glob.glob(_configured_file('labels_npz', root=PS))):
         key = os.path.basename(f)[:-4]
         mo = int(key[1:key.index('D')])
         dy = int(key[key.index('D') + 1:])

@@ -47,6 +47,8 @@ Loaders come from speed_tuning.py so the binning, the running threshold and the
 matching are identical to the analysis already in the paper.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -60,7 +62,7 @@ from spatial_manifolds.lfp.speed_modulation import MIN_RATE, cv_pr2, speed_modul
 
 warnings.filterwarnings('ignore')
 
-OUT2 = str(_paths.DATA_ROOT) + '/lfp'
+OUT2 = str(_paths.DATA_ROOT) + _configured_file('lfp')
 
 def run_session(mo, dy, rng):
     z = load_session_labels(mo, dy)
@@ -98,12 +100,12 @@ def run_session(mo, dy, rng):
 
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
-    d = str(_paths.DATA_ROOT) + '/population_state/labels'
+    d = str(_paths.DATA_ROOT) + _configured_file('population_state_labels_2')
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
                    for f in os.listdir(d) if f.endswith('.npz')})
     mine = [s for i, s in enumerate(sess) if i % nw == w]
-    path = f'{OUT2}/hinman_speed_w{w}.csv'
+    path = _configured_file('out2_hinman_speed_w_w_csv', OUT2=OUT2, w=w)
     out, t0 = [], time.time()
     if os.path.exists(path):
         out.append(pd.read_csv(path))

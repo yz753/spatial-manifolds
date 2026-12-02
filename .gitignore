@@ -11,3 +11,7 @@ dist/
 configs/paths.local.toml
 results/
 *.log
+
+/external/
+/paper/figures/
+/paper/manuscript/build/

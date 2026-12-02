@@ -47,6 +47,8 @@ Writes data/population_state/rule_boundaries.csv (per single-shank session),
        data/population_state/rule_labels.csv (every curated cell, every session)
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np, pandas as pd
 from spatial_manifolds.curation.anatomy import CUR, PS, atlas_region, load_spectra, session_rule, shank_of
@@ -64,11 +66,11 @@ if __name__ == '__main__':
         v, m = C.dv[C.region == 'VIS'], C.dv[C.region == 'MEC']
         att.append((v.max() + m.min()) / 2 if len(v) and len(m) else np.nan)
     R['atlas_border'] = att
-    R.to_csv(f'{PS}/rule_boundaries.csv', index=False)
+    R.to_csv(_configured_file('rule_boundaries_csv', root=PS), index=False)
     S = R.groupby(['mouse', 'shank']).agg(boundary=('boundary', 'mean'), exit=('exit', 'mean'),
                                           top=('top', 'mean'), n_sessions=('day', 'size'),
                                           boundary_sd=('boundary', 'std')).reset_index()
-    S.to_csv(f'{PS}/rule_shanks.csv', index=False)
+    S.to_csv(_configured_file('rule_shanks_csv', root=PS), index=False)
     Sd = S.set_index(['mouse', 'shank'])
     rows = []
     for _, c in CUR.iterrows():
@@ -80,7 +82,7 @@ if __name__ == '__main__':
         rows.append(dict(mouse=mo, day=int(c.day), cluster_id=int(c.cluster_id), shank=k, dv=y,
                          rule=lab, atlas=atlas_region(c.brain_region), brain_region=c.brain_region))
     L = pd.DataFrame(rows)
-    L.to_csv(f'{PS}/rule_labels.csv', index=False)
+    L.to_csv(_configured_file('rule_labels_csv', root=PS), index=False)
     print(R.round(0).to_string(index=False))
     print(pd.crosstab(L.atlas, L.rule))
     m = L.atlas.isin(['VIS', 'MEC/PARA'])

@@ -32,14 +32,17 @@ Running again re-derives from that backup, never from a relabelled file.
 Writes data/cell_classifications_v2.csv (brain_region relabelled)
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, shutil
 import numpy as np, pandas as pd
 
 ROOT = str(_paths.REPO_ROOT)
-CSV = f'{_paths.DATA_ROOT}/cell_classifications_v2.csv'
-BAK = f'{_paths.DATA_ROOT}/cell_classifications_v2_atlas.csv'
-PS = f'{_paths.DATA_ROOT}/population_state'
+CSV = _configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT)
+BAK = _configured_file('cell_classifications_v2_atlas_csv', root=_paths.DATA_ROOT)
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 GRID_GAP_UM = 100
 GRID_MAX_UM = 150
 
@@ -74,8 +77,8 @@ if __name__ == '__main__':
         shutil.copy(CSV, BAK)
     C = pd.read_csv(BAK)
     C['brain_region_atlas'] = C.brain_region
-    S = pd.read_csv(f'{PS}/rule_shanks.csv').set_index(['mouse', 'shank'])
-    DC = pd.read_csv(f'{_paths.DATA_ROOT}/device_contact_id_annotations.csv')
+    S = pd.read_csv(_configured_file('rule_shanks_csv', root=PS)).set_index(['mouse', 'shank'])
+    DC = pd.read_csv(_configured_file('device_contact_id_annotations_csv_2', root=_paths.DATA_ROOT))
     SH = DC.groupby(['mouse', 'shank_id']).coord_SCs_x.mean().abs()
     has = C.coord_SCs_x.notna() & C.coord_SCs_y.notna() & C.mouse.isin(S.index.get_level_values(0))
     C['shank'] = np.nan
@@ -87,7 +90,7 @@ if __name__ == '__main__':
         if (m, k) in S.index:
             S.loc[(m, k), 'boundary'] = grid_boundary(S.loc[(m, k)].boundary_lfp, g.coord_SCs_y)
     S['grid_shift'] = S.boundary_lfp - S.boundary
-    S.to_csv(f'{PS}/rule_shanks_cells.csv')
+    S.to_csv(_configured_file('rule_shanks_cells_csv', root=PS))
     print('boundary raised by grid cells (um):')
     print(S.grid_shift[S.grid_shift > 0].round(0).to_string())
     rule = pd.Series(index=C.index, dtype=object)

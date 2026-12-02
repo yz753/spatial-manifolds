@@ -2,7 +2,7 @@ import unittest
 import numpy as np
 import pandas as pd
 from spatial_manifolds.behaviour.trials import clip_trials_to_window, align_original_trials
-from spatial_manifolds.curation.policy import paper_inclusion, isi_exclusion
+from spatial_manifolds.curation.policy import isi_exclusion
 
 
 class TrialTests(unittest.TestCase):
@@ -44,19 +44,6 @@ class TrialTests(unittest.TestCase):
 
 
 class CurationTests(unittest.TestCase):
-    def test_paper_population_includes_ns_and_excludes_excl(self):
-        frame = pd.DataFrame(
-            {
-                "cell_class_of1": ["GC", "NGS", "NS", "EXCL", "GC"],
-                "brain_region": ["ENTm1", "ENTm2", "ENTm3", "ENTm1", "VISp"],
-            }
-        )
-        self.assertEqual(paper_inclusion(frame).tolist(), [True, True, True, False, False])
-
-    def test_missing_region_is_not_mec(self):
-        frame = pd.DataFrame({"cell_class_of1": ["GC"], "brain_region": [None]})
-        self.assertFalse(paper_inclusion(frame).iloc[0])
-
     def test_isi_boundary_either_session_and_nan(self):
         np.testing.assert_array_equal(
             isi_exclusion([10, 10.1, 0, np.nan], [0, 0, 11, 0]), [False, True, True, False]

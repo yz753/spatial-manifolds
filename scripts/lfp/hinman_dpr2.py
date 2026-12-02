@@ -40,6 +40,9 @@ a linear or sin/cos term would leave most position tuning in the residual and
 hand it to speed. Speed enters linearly, matching Hinman's model.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -56,7 +59,7 @@ from sklearn.linear_model import PoissonRegressor
 from spatial_manifolds.anchoring.classifier import load_session_labels
 from spatial_manifolds.glms.metrics import poisson_pseudoR2
 
-OUT = str(_paths.DATA_ROOT) + '/lfp'
+OUT = str(_paths.DATA_ROOT) + _configured_file('lfp')
 N_POS, POS_SD, TL = 14, 16.0, 200.0   # coarser: 3 models x 2 states per cell
 ALPHA = 1e-3
 
@@ -188,12 +191,12 @@ def run_session(mo, dy, rng):
 
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
-    d = str(_paths.DATA_ROOT) + '/population_state/labels'
+    d = str(_paths.DATA_ROOT) + _configured_file('population_state_labels_2')
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
                    for f in os.listdir(d) if f.endswith('.npz')})
     mine = [s for i, s in enumerate(sess) if i % nw == w]
-    path = f'{OUT}/hinman_dpr2_w{w}.csv'
+    path = _configured_file('hinman_dpr2_w_w_csv', root=OUT, w=w)
     out, t0 = [], time.time()
     if os.path.exists(path):
         out.append(pd.read_csv(path))

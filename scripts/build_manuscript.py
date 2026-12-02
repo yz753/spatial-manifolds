@@ -1,55 +1,48 @@
 #!/usr/bin/env python3
 """Compile manuscript source with a complete, explicitly selected figure set."""
 
+
 import argparse
 import json
 import shutil
 from _bootstrap import add_options, configure
+from spatial_manifolds.common.config import file_path as _configured_file
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_options(parser)
     parser.add_argument("--format", choices=["cell", "nature", "docx", "extra"], default="cell")
-    parser.add_argument(
-        "--from-reference", action="store_true", help="Use the frozen reference figure set explicitly"
-    )
     args = parser.parse_args()
     configure(args)
     from spatial_manifolds.common import paths
-    from _reference import stage_manuscript_sources, figure_reference
+    from _assets import stage_manuscript_sources
     from _execution import execute_script
 
     stage_manuscript_sources()
-    registry = json.loads((paths.REPO_ROOT / "paper/figure_manifest.json").read_text())
+    registry = json.loads((paths.REPO_ROOT / _configured_file('configs_figures_json')).read_text())
     for ident, spec in registry.items():
         if (spec["group"] == "extra") != (args.format == "extra"):
             continue
-        source = (
-            figure_reference(spec)
-            if args.from_reference
-            else paths.RUN_ROOT / "figures" / spec["group"] / f"{ident}.pdf"
-        )
+        source = paths.FIGURES_ROOT / spec["group"] / _configured_file("ident_pdf", ident=ident)
         if not source.is_file():
             raise RuntimeError(
-                f"Missing {ident}: {source}. Build the complete figure set first, or explicitly select --from-reference."
+                f"Missing {ident}: {source}. Build the complete figure set first."
             )
         shutil.copy2(source, paths.WORK_ROOT / spec["output"])
     builders = {
-        "cell": ("build_cell_pdf.py", "AnchorDynamics2026_Cell_mockup.pdf"),
-        "nature": ("build_nature_pdf.py", "AnchorDynamics2026_Nature_mockup.pdf"),
-        "docx": ("build_docx.py", "google_doc/AnchorDynamics2026_manuscript.docx"),
-        "extra": ("build_extra_pdf.py", "AnchorDynamics2026_Extra_analyses.pdf"),
+        "cell": ("build_cell_pdf.py", _configured_file("anchordynamics2026_cell_mockup_pdf")),
+        "nature": ("build_nature_pdf.py", _configured_file("anchordynamics2026_nature_mockup_pdf")),
+        "docx": ("build_docx.py", _configured_file('google_doc_anchordynamics2026_manuscript_docx')),
+        "extra": ("build_extra_pdf.py", _configured_file("anchordynamics2026_extra_analyses_pdf")),
     }
     script, output = builders[args.format]
     source = paths.WORK_ROOT / output
     source.unlink(missing_ok=True)
-    execute_script(paths.REPO_ROOT / "paper/build" / script)
+    execute_script(paths.REPO_ROOT / "scripts/manuscript" / script)
     if not source.is_file():
         raise RuntimeError(f"Manuscript builder did not produce {output}")
-    destination = (
-        paths.RUN_ROOT / "manuscript" / (("reference_" if args.from_reference else "") + source.name)
-    )
+    destination = paths.MANUSCRIPT_ROOT / source.name
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, destination)
     print(destination)

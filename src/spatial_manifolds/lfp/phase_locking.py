@@ -1,5 +1,8 @@
 """Reusable lfp phase_locking methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import h5py, numpy as np
 import pynapple as nap
@@ -7,7 +10,7 @@ from scipy.stats import wilcoxon
 from spatial_manifolds.lfp.session import LFP_ROOT, FS, vr_paths, clip_trials
 from spatial_manifolds.data.session import clip_trials, vr_paths
 
-OUT = str(_paths.DATA_ROOT) + "/lfp"
+OUT = str(_paths.DATA_ROOT) + _configured_file('lfp')
 RUN_SPEED = 3.0
 MINSPK = 300  # per state, after matching
 NDRAW = 20
@@ -47,7 +50,7 @@ def speed_match(sa, sn, rng, nq=10):
 
 def one_cell(mo, dy, state, cl, rng):
     """The matched spike phases of a single cluster, for plotting."""
-    lf = f"{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb"
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
     f = h5py.File(lf, "r")
     names = [n.decode() for n in f["general/extracellular_ephys/electrodes/channel_name"][:]]
     ch2g = {c: i for i, n in enumerate(names) for c in n.split("_")}

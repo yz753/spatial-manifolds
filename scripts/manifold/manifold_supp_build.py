@@ -14,6 +14,9 @@ the lap's population state (PC1 of the labels > 0).
 Writes data/manifold_supp/M{mo}D{dy}.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -29,8 +32,8 @@ import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUTD = f'{_paths.DATA_ROOT}/manifold_supp'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUTD = _configured_file('manifold_supp', root=_paths.DATA_ROOT)
 DT = 0.1                   # s
 SMOOTH_S = 0.15            # s, Gaussian sd
 MIN_SPD = 3.0              # cm/s
@@ -39,7 +42,7 @@ MIN_RATE = 0.2             # Hz over the running bins
 
 from spatial_manifolds.data import session as _g
 vr_paths, clip_trials, CLS = _g.vr_paths, _g.clip_trials, _g.CLS
-T_ALL = pd.read_csv(f'{PS}/anchoring_trials.csv')
+T_ALL = pd.read_csv(_configured_file('anchoring_trials_csv', root=PS))
 
 
 def session(mo, dy):
@@ -80,7 +83,7 @@ def session(mo, dy):
     X = np.sqrt(gaussian_filter1d(C[:, ok], SMOOTH_S / DT, axis=0))[keep]
     X = (X - X.mean(0)) / (X.std(0) + 1e-9)
     cls = cl.set_index('cluster_id').cell_class_of1
-    np.savez_compressed(f'{OUTD}/M{mo}D{dy}.npz', X=X.astype(np.float32),
+    np.savez_compressed(_configured_file('outd_m_mouse_d_day_npz', OUTD=OUTD, mouse=mo, day=dy), X=X.astype(np.float32),
                         pos=pos[keep].astype(np.float32), trial=tr[keep], speed=spd[keep],
                         pc1=pc1[keep], t=ctr[keep], ids=np.array(ids)[ok],
                         cls=np.array([str(cls.get(c, '')) for c in np.array(ids)[ok]]))
@@ -90,11 +93,11 @@ def session(mo, dy):
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
     sess = sorted({(int(f.split('M')[1].split('D')[0]), int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     os.makedirs(OUTD, exist_ok=True)
     t0 = time.time()
     for mo, dy in [s for i, s in enumerate(sess) if i % nw == w]:
-        if os.path.exists(f'{OUTD}/M{mo}D{dy}.npz'):
+        if os.path.exists(_configured_file('outd_m_mouse_d_day_npz', OUTD=OUTD, mouse=mo, day=dy)):
             continue
         try:
             r = session(mo, dy)

@@ -27,6 +27,9 @@ MRL comparison between the two would mostly compare firing rates.
 Writes fig7_supp_gamma_locking.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import matplotlib
@@ -42,7 +45,7 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig7_supp_gamma_locking.pdf'
+OUT = _configured_file("fig7_supp_gamma_locking_pdf", root=FIG)
 ANCH_COLOR, NONANCH_COLOR = '#a8559e', '#3f9b8f'
 ICOL = {'grid': '#c04744', 'non-grid spatial': '#3171ae',
         'non-spatial': '#888888', 'putative interneuron': '#d95f02'}
@@ -62,7 +65,7 @@ def tidy(ax):
     ax.spines[['top', 'right']].set_visible(False)
 
 
-D = pd.read_csv(f'{_paths.DATA_ROOT}/lfp/gamma_locking.csv')
+D = pd.read_csv(_configured_file('lfp_gamma_locking_csv', root=_paths.DATA_ROOT))
 D = D[D.identity.isin(ORDER)].copy()
 NS_ = D.groupby(['mouse', 'day']).ngroups
 print(f'{len(D)} cells, {NS_} sessions')

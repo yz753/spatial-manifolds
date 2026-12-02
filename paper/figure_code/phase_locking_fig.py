@@ -10,6 +10,9 @@ between states, so if locking also turns out unchanged then "entrainment" is
 the wrong word for what anchoring does to the LFP.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import numpy as np, pandas as pd
@@ -25,7 +28,7 @@ from spatial_manifolds.lfp.phase_locking import OUT, one_cell, wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
-A = pd.read_csv(f'{OUT}/phase_locking.csv').dropna(subset=['mrl_a', 'mrl_n'])
+A = pd.read_csv(_configured_file('phase_locking_csv', root=OUT)).dropna(subset=['mrl_a', 'mrl_n'])
 
 # example: a well-locked cell at the median change, selection not conditioned on
 # the direction of that change
@@ -35,8 +38,8 @@ ex = cand.iloc[(cand.d - (A.mrl_a - A.mrl_n).median()).abs().argsort()].iloc[0]
 MO, DY, CL = int(ex.mouse), int(ex.day), int(ex.cluster)
 print(f'example M{MO}D{DY} cluster {CL}: MRL {ex.mrl_a:.3f} anchored vs {ex.mrl_n:.3f}')
 
-T = pd.read_csv(f'{OUT}/theta_frequency.csv')
-extra = f'{OUT}/theta_frequency_extra.csv'
+T = pd.read_csv(_configured_file('theta_frequency_csv', root=OUT))
+extra = _configured_file('theta_frequency_extra_csv', root=OUT)
 if os.path.exists(extra):
     T = pd.concat([T, pd.read_csv(extra)], ignore_index=True)
 st = T[(T.mouse == MO) & (T.day == DY)]
@@ -108,6 +111,6 @@ for a in axes.ravel():
     a.spines[['top', 'right']].set_visible(False)
     a.tick_params(labelsize=7.5)
 plt.tight_layout()
-out = f'{FIG}/fig6_phase_locking_by_state.pdf'
+out = _configured_file("fig6_phase_locking_by_state_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print('saved', out)

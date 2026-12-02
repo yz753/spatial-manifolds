@@ -1,5 +1,8 @@
 """Reusable lfp session methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np, pandas as pd
 from spatial_manifolds.data.session import clip_trials, vr_paths
@@ -10,13 +13,13 @@ LFP_ROOT = str(_paths.LFP_ROOT)
 
 if _os.path.isdir(_SD):
     LFP_ROOT = _SD
-OUT = str(_paths.DATA_ROOT) + "/lfp"
+OUT = str(_paths.DATA_ROOT) + _configured_file('lfp')
 FS = 1000.0
 ML_BOUND = 3400.0  # um; matches the cell-level medial/lateral split
 
 
 def mec_groups(mo, dy, names):
-    A = pd.read_csv(f"{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv")
+    A = pd.read_csv(_configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy))
     reg = dict(zip(A.channel_id, A.brain_region.astype(str)))
     dep = dict(zip(A.channel_id, A.coord_SCs_y))
     mlx = dict(zip(A.channel_id, A.coord_SCs_x.abs()))  # stored negative

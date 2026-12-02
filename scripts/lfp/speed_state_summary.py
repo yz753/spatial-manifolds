@@ -10,6 +10,9 @@ from a hierarchical bootstrap (mice, then sessions within mice), and tested
 with a mixed model on the session values (mouse random intercept).
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import numpy as np, pandas as pd
 import statsmodels.formula.api as smf
 from spatial_manifolds.lfp.speed_summary import GROUP_ORDER, ROOT, hboot, load, per_session
@@ -42,7 +45,7 @@ if __name__ == '__main__':
     summarise(D)
     print('without position terms (what position does):')
     summarise(D, 'nopos ', col_n='b_n_nopos', col_i='b_int_nopos', col_se='se_int_nopos')
-    S = pd.read_csv(f'{ROOT}/lfp/speed_state_glm_sessions.csv').dropna(subset=['dec_r_a', 'dec_r_n'])
+    S = pd.read_csv(_configured_file('lfp_speed_state_glm_sessions_csv', root=ROOT)).dropna(subset=['dec_r_a', 'dec_r_n'])
     from scipy.stats import wilcoxon
     for a, n_, lab in (('dec_r_a', 'dec_r_n', 'decoding of unexpected speed r'),
                        ('sres_sd_a', 'sres_sd_n', 'SD of unexpected speed (cm/s)')):

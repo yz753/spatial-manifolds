@@ -41,6 +41,9 @@ deciles.
 Writes fig8c_model_to_behaviour.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import matplotlib
@@ -58,7 +61,7 @@ plt.rcParams['mathtext.rm'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig8c_model_to_behaviour.pdf'
+OUT = _configured_file("fig8c_model_to_behaviour_pdf", root=FIG)
 
 SLOW_C = '#2b6cb0'; FAST_C = '#c04744'; THETA_C = '#7b4173'
 ANCH_C = '#1a6b3c'; NON_C = '#8a1c1c'; ACH = '#b8860b'

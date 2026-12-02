@@ -24,6 +24,9 @@ M25 D24 is included deliberately as the first entry -- it is the main figure's
 session, so the comparison is anchored to something the reader has already seen.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import time, warnings
 import numpy as np
@@ -221,6 +224,6 @@ fig.legend(handles=[Patch(facecolor=CUED_C, edgecolor='none', label='cued'),
 for a in fig.axes:
     a.tick_params(axis='x', length=0)         # x labels kept, x tick marks removed
 
-out = f'{FIG}/fig1_supp_population_anchoring_examples.pdf'
+out = _configured_file("fig1_supp_population_anchoring_examples_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print('saved', out)

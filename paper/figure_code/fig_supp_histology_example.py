@@ -22,6 +22,9 @@ the 500 um scale bar is 85 px in M26 and 114 px in M20).
 Writes fig_supp_histology_example.pdf (M26) and fig_supp_histology_example_M20.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import numpy as np, pandas as pd, matplotlib
@@ -37,20 +40,20 @@ plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
 FIG = str(_paths.WORK_ROOT)
 SEC_UM = 60.
-HIST = str(_paths.DATA_ROOT) + '/histology'
+HIST = str(_paths.HISTOLOGY_ROOT)
 # per mouse: sections, um per px (500 um bar), and the single-shank session of
 # each shank, medial (0) -> lateral (3), the one with most curated cells where
 # a shank was recorded alone more than once
 MICE = {26: dict(nsec=17, um_px=500 / 85, sess={0: 17, 1: 18, 2: 11, 3: 12},
-                 out=f'{FIG}/fig_supp_histology_example.pdf'),
+                 out=_configured_file("fig_supp_histology_example_pdf", root=FIG)),
         20: dict(nsec=16, um_px=500 / 114, sess={0: 25, 1: 20, 2: 21, 3: 22},
-                 out=f'{FIG}/fig_supp_histology_example_M20.pdf')}
+                 out=_configured_file("fig_supp_histology_example_m20_pdf", root=FIG))}
 RC = {'VIS': '#3f9b4f', 'MEC': '0.15', 'other': '0.65'}
-CX = pd.read_csv(str(_paths.DATA_ROOT) + '/cell_classifications_v2.csv')
+CX = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('cell_classifications_v2_csv'))
 
 def build(MO, nsec, um_px, sess, out):
     NSEC, UM_PX, SESS, OUT = nsec, um_px, sess, out
-    a = np.asarray(Image.open(f'{HIST}/M{MO}_sections.png').convert('RGB')).astype(np.float32)
+    a = np.asarray(Image.open(_configured_file('hist_m_mo_sections_png', HIST=HIST, MO=MO)).convert('RGB')).astype(np.float32)
     H, Wt = a.shape[:2]; W = Wt / NSEC
     f_ = max(1, int(round(25 / UM_PX)))
     hb, wb = H // f_, Wt // f_

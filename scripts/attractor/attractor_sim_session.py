@@ -27,6 +27,9 @@ Writes data/population_state/attractor_sim/sim.npz in the attractor cache's
 format, plus labels, PC1, the gate schedule and the open-field maps.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import os
 import time
 
@@ -38,7 +41,7 @@ from spatial_manifolds.attractor import coherence as AC                         
 from spatial_manifolds.attractor import ring_model as CGM                                      # noqa: E402
 from spatial_manifolds.attractor import sheet_model as M2                                    # noqa: E402
 
-OUT = f'{AC.PS}/attractor_sim'
+OUT = _configured_file('ac_ps_attractor_sim', AC_PS=AC.PS)
 NCELL, PEAK, SEED = 36, 20.0, 0
 # NOISE, made as biological as the recordings say (attractor_noise_calibration.py):
 #  - path integration is noisy: a random walk on the sheet alongside the velocity
@@ -82,7 +85,7 @@ if __name__ == '__main__':
     per = int(round(BIN / dt_s))
     nb_t = len(R['rE']) // per
     mu_m = np.clip(R['rE'][:nb_t * per], 0, None).reshape(nb_t, per, NCELL).sum(1).T
-    CAL = pd.read_csv(f'{OUT}/recorded_noise.csv')
+    CAL = pd.read_csv(_configured_file('recorded_noise_csv', root=OUT))
     pick = CAL.iloc[rng.choice(len(CAL), NCELL, replace=False)]
     rate_c, fano_c = pick.rate.values, pick.fano.values
     mu = mu_m / mu_m.mean(1, keepdims=True) * (rate_c * BIN)[:, None]
@@ -139,7 +142,7 @@ if __name__ == '__main__':
     print(f'  stops in the reward zone: {hit[gate_tr].mean():.0%} of gate-open trials, '
           f'{hit[~gate_tr].mean():.0%} of gate-shut ones', flush=True)
     np.savez_compressed(
-        f'{OUT}/sim.npz', mouse=0, day=0, cells=np.array(have),
+        _configured_file('sim_npz', root=OUT), mouse=0, day=0, cells=np.array(have),
         ident=np.array(['grid'] * len(have)), is_grid=np.ones(len(have), bool),
         module=np.array(mod), phi=phi, phi_all=phi_all,
         R=np.stack([tim[c] for c in have]).astype(np.float32),

@@ -150,7 +150,7 @@ We compute the LFP per recording channel by applying a bandpass filter between 1
 
 ### Theta and the population anchoring state
 
-*Implementation: analysis programs in `scripts/lfp/` and `scripts/behaviour/region_slope.py`, using shared methods in `src/spatial_manifolds/lfp/`.*
+*Implementation: analysis programs in `scripts/lfp/` and `scripts/behaviour/regional_speed_theta_coupling.py`, using shared methods in `src/spatial_manifolds/lfp/`.*
 
 > **⚠ SESSION AND TRIAL COUNTS IN THIS SECTION ARE PRE-GATE.** The counts below (58 sessions, 14,022 trials; 55 of 58 sessions with ≥15 trials in both states) were computed before the anchoring classifier's per-cell null gate. Post-gate the same pipeline gives **44 sessions and 10,802 trials**, of which **19** hold at least 15 trials in each state — the speed–theta coupling analysis in particular loses two thirds of its sessions, because the gate removes the sessions whose apparent state alternation was classifier noise. The *methods* described here are unchanged and correct; only the *n*s move. See the warning table in Results §7. The following subsection (*The spectrum, theta–gamma coupling and gamma events*) is post-gate throughout and its counts stand as written.
 

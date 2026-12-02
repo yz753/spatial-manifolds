@@ -1,10 +1,33 @@
-run = "development"
+# Copy to paths.local.toml and edit for your machine. Relative paths use the repo root.
+
 [paths]
+# PROCESSED recordings
 nwb = "/Volumes/INCR-NolanLab/ActiveProjects/Wolf/harry/data/clark2025"
 lfp = "/Volumes/INCR-NolanLab/ActiveProjects/Wolf/harry/data/clark2025_lfp"
+# anatomy
+atlas = "~/.brainglobe/allen_mouse_10um_v1.2"
+# Original videos and crop coordinates to extract pupil information
+eye = "/Volumes/INCR-NolanLab/ActiveProjects/Harry/EphysNeuropixelData/vr"
+eye_crops = "/Volumes/INCR-NolanLab/ActiveProjects/Chris/Cohort12/derivatives/labels/deeplabcut/all_eye_crops.csv"
+# Multi-context behaviour programs: replace with the actual processed NWB directory.
+mcvr = "external/mcvr"
+# Original histology section images (M20_sections.png, M21_sections.png, M26_sections.png).
+histology = "external/histology"
+# Optional local fonts for manuscript typography; standard fonts are used when absent.
+fonts = "external/fonts"
 results = "results"
-reference = "results/reference"
-# atlas = "/path/to/allen_mouse_10um_v1.2"
-# eye = "/path/to/eye/videos"
-# eye_crops = "/path/to/all_eye_crops.csv"
-# mcvr = "/path/to/processed/multi-context/NWB"
+
+# Generated publication files belong in paper/, separate from numeric results.
+figures = "paper/figures"
+manuscript_build = "paper/manuscript/build"
+# Registered cluster-anatomy table for legacy paper classification and encoding assays.
+cluster_anatomy = "external/all_cluster_brain_locations_chris.csv"
+# Used only by Eddie submission; set to your own scratch directory there.
+eddie_scratch = "external/scratch"
+
+[layout]
+analysis = "analysis"
+analysis_subdirs = ["classification", "encoding", "grid", "population_state", "unit_quality", "eye_anchoring", "lfp", "lfp/boundary", "waveforms", "decoding", "encoding/open_field"]
+work = ".work"
+logs = "logs"
+stats = "stats"

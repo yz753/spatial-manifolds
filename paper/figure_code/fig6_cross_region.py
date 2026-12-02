@@ -44,6 +44,9 @@ Inputs:  pc1_heldout.csv (build_heldout_pc1.py), region_axis_coherence.csv
          (region_axis_coherence.py), nonmec_population_state.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -70,8 +73,8 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{FIG}/fig6_cross_region.pdf'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file("fig6_cross_region_pdf", root=FIG)
 
 GC_C, INT_C = '#c04744', '#d95f02'
 RCOL = {'MEC': '#7b4173', 'VIS': '#3f9b4f', 'SUB': '#c0723a', 'CB': '#4c72b0'}
@@ -94,8 +97,8 @@ def fam(r):
 
 
 # ---- per-cell expression, every cell scored out-of-sample --------------------
-D = pd.read_csv(f'{PS}/pc1_heldout.csv')
-U = pd.read_csv(f'{PS}/unit_table.csv')[['mouse', 'day', 'cluster_id', 'identity']]
+D = pd.read_csv(_configured_file('pc1_heldout_csv', root=PS))
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))[['mouse', 'day', 'cluster_id', 'identity']]
 D = D.merge(U, on=['mouse', 'day', 'cluster_id'], how='left')
 D['macro'] = D.brain_region.map(fam)
 D['sess'] = D.mouse.astype(str) + 'D' + D.day.astype(str)
@@ -109,14 +112,14 @@ GRP = [('grid\n(MEC)', MECg, GC_C), ('int\n(MEC)', MECi, INT_C),
        ('VIS', V.macro == 'VIS', RCOL['VIS']), ('CB', V.macro == 'CB', RCOL['CB'])]
 
 # ---- each region's own axis --------------------------------------------------
-A = pd.read_csv(f'{PS}/region_axis_coherence.csv')
+A = pd.read_csv(_configured_file('region_axis_coherence_csv', root=PS))
 A['pair'] = A.reg_i + '-' + A.reg_j
 REL = pd.concat([A[['mouse', 'day', 'reg_i', 'r_ii']]
                  .rename(columns={'reg_i': 'reg', 'r_ii': 'rel'}),
                  A[['mouse', 'day', 'reg_j', 'r_jj']]
                  .rename(columns={'reg_j': 'reg', 'r_jj': 'rel'})])
 
-N = pd.read_csv(f'{PS}/nonmec_population_state.csv')
+N = pd.read_csv(_configured_file('nonmec_population_state_csv', root=PS))
 
 print("each region's own state (split-half, size-matched):")
 for r in REGIONS:

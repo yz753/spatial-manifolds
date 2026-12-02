@@ -92,6 +92,9 @@ the paper; connection SIGN is teal and deep purple, which that palette does not
 use, and which differ in lightness so the pairing survives greyscale.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -127,8 +130,8 @@ def _lp(ax, s, dx=-.16, dy=1.0):
             va='bottom', ha='right')
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-MS = f'{_paths.DATA_ROOT}/monosyn'
-PS = f'{_paths.DATA_ROOT}/population_state'
+MS = _configured_file('monosyn_2', root=_paths.DATA_ROOT)
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 ORDER = ['grid', 'non-grid spatial', 'non-spatial', 'putative interneuron']
 SHORT = ['grid', 'NGS', 'NS', 'int']
 ICOL = {'grid': '#c04744', 'non-grid spatial': '#3171ae',
@@ -156,7 +159,7 @@ def mixture(v, n=2):
 
 
 # ── the classification ───────────────────────────────────────────────────────
-U = pd.read_csv(f'{PS}/unit_table.csv')
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
 W = U.dropna(subset=['peak_to_trough_duration', 'firing_rate'])
 ptt = W.peak_to_trough_duration.values * 1000        # ms
 rate = W.firing_rate.values
@@ -181,9 +184,9 @@ print(f'  narrow {narrow.sum()}, fast {fast.sum()}, both {int(put.sum())}; '
       f'rate gate rejects {int((narrow & ~fast).sum())} narrow cells')
 
 # ── the connections ──────────────────────────────────────────────────────────
-C = pd.concat([pd.read_csv(f) for f in glob.glob(f'{MS}/connections2_w*.csv')],
+C = pd.concat([pd.read_csv(f) for f in glob.glob(_configured_file('ms_connections2_w_csv', MS=MS))],
               ignore_index=True)
-K = pd.concat([pd.read_csv(f) for f in glob.glob(f'{MS}/cells2_w*.csv')],
+K = pd.concat([pd.read_csv(f) for f in glob.glob(_configured_file('ms_cells2_w_csv', MS=MS))],
               ignore_index=True)
 ID = {(m, d, c): i for m, d, c, i in
       zip(U.mouse, U.day, U.cluster_id, U.identity)}
@@ -253,7 +256,7 @@ for _k, _a, _b in (('exc', 'grid', 'grid'),
           f'({_r:.2f}x, p={_p:.4f})')
 
 # ── the pair-level anchoring test, cached ───────────────────────────────────
-PAIRS = f'{MS}/pairs_by_identity.csv'
+PAIRS = _configured_file('ms_pairs_by_identity_csv', MS=MS)
 if os.path.exists(PAIRS):
     P = pd.read_csv(PAIRS)
 else:
@@ -582,6 +585,6 @@ ax.set_title('but the wiring does not carry\nthe state (open = matched unconn.)'
 ax.set_ylim(top=ax.get_ylim()[1] * 1.16)
 ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 
-out = f'{FIG}/fig4_monosynaptic.pdf'
+out = _configured_file("fig4_monosynaptic_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')

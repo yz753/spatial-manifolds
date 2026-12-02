@@ -11,9 +11,12 @@ D     four MEC cells, one per row: observed and held-out predicted rate maps,
       head-direction and speed tuning
 E-H   the share of each structure's cells in each class (formerly S3 G-J)
 
-Reads data/of_xgb/of_xgb_cells.csv (of_xgb_decomp.py) and
-data/of_xgb/of_xgb_examples.npz (build_of_xgb_examples.py).
+Reads data/of_xgb/of_xgb_cells.csv (open_field_tuning.py) and
+data/of_xgb/of_xgb_examples.npz (build_open_field_tuning_examples.py).
 """
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 
 from spatial_manifolds.common import paths as _paths
 import os
@@ -27,7 +30,7 @@ from scipy.ndimage import gaussian_filter
 from scipy.stats import wilcoxon
 
 HERE = str(_paths.WORK_ROOT)
-from spatial_manifolds.decoding.open_field import OUT  # noqa: E402
+from spatial_manifolds.encoding.open_field import OUT  # noqa: E402
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.default'] = 'regular'
@@ -35,11 +38,11 @@ REGIONS = ['MEC', 'VIS', 'SUB', 'CB']
 RCOL = {'MEC': '#7b4173', 'VIS': '#3f9b4f', 'SUB': '#c0723a', 'CB': '#4c72b0'}
 VCOL = {'P': '#00798c', 'H': '#d1a000', 'S': '#8c564b'}       # the three variables
 CLASSES = ['P', 'H', 'S', 'PH', 'PS', 'HS', 'PHS', '']
-G = pd.read_csv(f'{OUT}/of_xgb_cells.csv', keep_default_na=False)
+G = pd.read_csv(_configured_file('of_xgb_cells_csv', root=OUT), keep_default_na=False)
 for m in CLASSES[:-1]:
     G[f'llh_{m}'] = pd.to_numeric(G[f'llh_{m}'], errors='coerce')
-Z = np.load(f'{OUT}/of_xgb_examples.npz')
-CC = pd.read_csv(f'{os.path.dirname(OUT)}/cell_classifications_v2.csv')
+Z = np.load(_configured_file('of_xgb_examples_npz', root=OUT))
+CC = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=os.path.dirname(OUT)))
 KIND = {'GC': 'grid cell', 'NGS': 'non-grid spatial', 'NS': 'non-spatial'}
 
 
@@ -269,7 +272,7 @@ for m, v in zip(CLASSES[:-1], vals):
 for a, b in zip(path[:-1], path[1:]):
     print(f'  walkthrough {a} -> {b}: p = '
           f'{wilcoxon(L[models.index(b)], L[models.index(a)], alternative="greater").pvalue:.4f}')
-out = f'{HERE}/fig1_supp_of_decomp.pdf'
+out = _configured_file("here_fig1_supp_of_decomp_pdf", HERE=HERE)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 plt.savefig(out.replace('.pdf', '.png'), dpi=110, bbox_inches='tight')
 print(f'saved {out}')

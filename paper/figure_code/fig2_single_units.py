@@ -113,6 +113,9 @@ and is not: per mouse it runs -0.213, -0.018, +0.059, +0.005, -0.119, -0.016,
 alongside so the pooled number cannot be read on its own.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import warnings
@@ -157,7 +160,7 @@ def _lp(ax, s, dx=-.16, dy=1.0):
             va='bottom', ha='right')
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 # Principal-cell identities first, in the order used elsewhere, with the
 # putative interneuron last: it is a waveform call, not an open-field class, so
 # it does not belong inside the spatial series.
@@ -198,9 +201,9 @@ EXAMPLES = [(25, 24), (28, 23)]
 # class mean below zero. build_per_cell_pc1.py says so explicitly; this figure
 # recomputed it anyway until 2026-10-09, which is why panel D used to disagree
 # with panel E about whether non-grid cells beat chance.
-NUL = pd.read_csv(f'{PS}/pc1_by_region.csv')[
+NUL = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))[
     ['mouse', 'day', 'cluster_id', 'r_null', 'r_null_abs', 'excess']]
-U = pd.read_csv(f'{PS}/unit_table.csv').merge(
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS)).merge(
     NUL, on=['mouse', 'day', 'cluster_id'], how='left')
 M = U[U.in_population & U.r.notna()].copy()
 M = M[M.identity.isin(ORDER)]
@@ -264,8 +267,6 @@ def rate_maps(mo, dy, ids):
                                       nb_bins=n_tr * NBIN,
                                       minmax=[0, n_tr * TL], ep=moving)
     return {c: np.asarray(tc[c]).reshape(n_tr, NBIN)[keep] for c in ids}, TL
-
-
 
 
 # ── figure ───────────────────────────────────────────────────────────────────
@@ -655,7 +656,7 @@ ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 # both anchored most of the time does not score for that alone.
 IDENT = {(m, d, c): i for m, d, c, i in
          zip(U.mouse, U.day, U.cluster_id, U.identity)}
-AG = f'{PS}/identity_agreement.csv'
+AG = _configured_file('identity_agreement_csv', root=PS)
 if os.path.exists(AG):
     A2 = pd.read_csv(AG)
 else:
@@ -883,7 +884,7 @@ ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 # The question is asked of the index as a CONTINUOUS variable: a median split
 # throws away most of the within-session variation and, on these data, most of
 # the effect with it (p = 0.33 pooled, and p >= 0.22 within every class).
-_TI = pd.read_csv(f'{PS}/of_theta_index.csv')
+_TI = pd.read_csv(_configured_file('of_theta_index_csv', root=PS))
 _TI = _TI[_TI.of == 'OF1'][['mouse', 'day', 'cluster_id', 'theta_index']]
 _MT = M.merge(_TI, on=['mouse', 'day', 'cluster_id'], how='left')
 _MT = _MT[_MT.theta_index.notna() & _MT.excess.notna()].copy()
@@ -950,7 +951,7 @@ ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 # randomly drawn cells of one class so that a class with 92 cells per session
 # is not compared against one with 5 (adi_by_identity.py).
 ax = fig.add_subplot(g4[4])
-_A = pd.read_csv(f'{PS}/adi_by_identity.csv')
+_A = pd.read_csv(_configured_file('adi_by_identity_csv', root=PS))
 _AO = ORDER          # so SHORT labels the columns correctly
 _ps = []
 for _i, _k in enumerate(_AO):
@@ -984,7 +985,7 @@ print(f'  J: speed-modulated {_a[0]}on/{_a[1]}off ({_a[0] / _a[1]:.2f}:1, '
       f'({_b[0] / _b[1]:.2f}:1, p {binomtest(_b[0], sum(_b), .5).pvalue:.2g}), '
       f'OR {_orr:.2f} p {_pf:.2g}')
 
-out = (f'{FIG}/fig2_single_units.pdf' if CMAP == 'viridis'
-       else f'{FIG}/fig2_single_units_{CMAP}.pdf')
+out = (_configured_file("fig2_single_units_pdf", root=FIG) if CMAP == 'viridis'
+       else _configured_file("fig2_single_units_cmap_pdf", root=FIG, CMAP=CMAP))
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'saved {out}')

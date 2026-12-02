@@ -34,6 +34,9 @@ the coarse CCG shape. A correct detector finds essentially nothing there. The
 false-positive rate it returns is the number that licenses the real count.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -45,13 +48,13 @@ from spatial_manifolds.connectivity.detection import JITTER_MS, MIN_SPIKES, dete
 
 warnings.filterwarnings('ignore')
 
-OUT = str(_paths.DATA_ROOT) + '/monosyn'
+OUT = str(_paths.DATA_ROOT) + _configured_file('monosyn')
 
 os.makedirs(OUT, exist_ok=True)
 
 def sessions_with_labels():
     """Sessions carrying anchoring labels -- the only ones this can speak to."""
-    d = (str(_paths.DATA_ROOT) + '/population_state/labels')
+    d = (str(_paths.DATA_ROOT) + _configured_file('population_state_labels_2'))
     return sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
                    for f in os.listdir(d) if f.endswith('.npz')})
@@ -65,8 +68,8 @@ def run_all(worker=0, n_workers=1, null_every=4):
     """
     sess = [s for i, s in enumerate(sessions_with_labels())
             if i % n_workers == worker]
-    cpath = f'{OUT}/connections2_w{worker}.csv'
-    upath = f'{OUT}/cells2_w{worker}.csv'
+    cpath = _configured_file('connections2_w_worker_csv', root=OUT, worker=worker)
+    upath = _configured_file('cells2_w_worker_csv', root=OUT, worker=worker)
     done = set()
     C, U = [], []
     if os.path.exists(cpath):
@@ -112,6 +115,8 @@ def run_all(worker=0, n_workers=1, null_every=4):
                   f'{int((D.kind=="exc").sum())} exc / {int((D.kind=="inh").sum())} inh, '
                   f'null {nnull}/{nnull_inh}, {time.time()-t0:.0f}s', flush=True)
         except Exception as e:
+            if os.environ.get("SPATIAL_STRICT") == "1":
+                raise
             import traceback
             print(f'  ! M{mo}D{dy}: {type(e).__name__}: {e}', flush=True)
             traceback.print_exc(limit=3)

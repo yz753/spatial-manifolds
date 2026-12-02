@@ -28,6 +28,9 @@ answer "do the states differ in speed at all?". The speed-matched statistics are
 printed alongside, and it is those that carry the claim.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 import numpy as np, pandas as pd
@@ -40,10 +43,10 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, lo
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
-LFP = str(_paths.DATA_ROOT) + '/lfp'
+LFP = str(_paths.DATA_ROOT) + _configured_file('lfp')
 MINTR, SMOOTH = 15, 5
 
-T = pd.read_csv(f'{LFP}/theta_frequency.csv')
+T = pd.read_csv(_configured_file('theta_frequency_csv', root=LFP))
 T['anch'] = T.anch.astype(bool)
 
 # ── per-session summaries ────────────────────────────────────────────────────
@@ -214,7 +217,7 @@ h = [plt.Line2D([], [], marker='s', ls='', color=ANCH_COLOR, label='anchored'),
 fig.legend(handles=h, loc='lower center', ncol=2, fontsize=8, frameon=False,
            bbox_to_anchor=(.5, .002))
 
-out = f'{FIG}/fig6_theta_anchoring.pdf'
+out = _configured_file("fig6_theta_anchoring_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'saved {out}')
 print(f'  amplitude p={p_amp:.3g}  frequency p={p_hz:.3g}  speed p={p_sp:.3g}')

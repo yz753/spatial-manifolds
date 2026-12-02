@@ -45,6 +45,9 @@ Writes  data/lfp/gamma_events.csv      one row per trial
                                        trial type x state
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -82,7 +85,7 @@ def detect_events(z, min_len):
 
 
 def run_session(mo, dy):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
     if not os.path.isdir(LFP_ROOT):
         raise RuntimeError(f'LFP root {LFP_ROOT} is not mounted')
     if not os.path.exists(lf):
@@ -107,14 +110,14 @@ def run_session(mo, dy):
     bp, cp = vr_paths(mo, dy)
     beh = nap.load_file(bp); clusters = nap.load_file(cp)
     trials, _ = clip_trials(beh['trials'].as_dataframe(), clusters)
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     stt = T[(T.mouse == mo) & (T.day == dy)]
     if not len(stt):
         return None
     state = dict(zip(stt.trial.astype(int), stt.frac_anch > .5))
     # trial type from the canonical trial table rather than the NWB, so it
     # matches every other figure's cued/uncued split
-    N = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/nonmec_population_state.csv')
+    N = pd.read_csv(_configured_file('population_state_nonmec_population_state_csv', root=_paths.DATA_ROOT))
     nn = N[(N.mouse == mo) & (N.day == dy)]
     ttype = dict(zip(nn.trial.astype(int), nn.ttype.astype(str)))
 
@@ -221,7 +224,7 @@ def run_session(mo, dy):
 
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     sess = sorted(set(zip(T.mouse.astype(int), T.day.astype(int))))
     sess = [s for i, s in enumerate(sess) if i % nw == w]
     out, pout = [], []
@@ -247,10 +250,10 @@ if __name__ == '__main__':
         print(f'\nNOTHING WRITTEN: no session yielded data. If the sessions all '
               f'reported "--", check that {LFP_ROOT} is mounted.', flush=True)
         sys.exit(1)
-    pd.concat(out, ignore_index=True).to_csv(f'{OUT}/gamma_events{sfx}.csv',
+    pd.concat(out, ignore_index=True).to_csv(_configured_file('gamma_events_sfx_csv', root=OUT, sfx=sfx),
                                              index=False)
     print(f'\nwrote {OUT}/gamma_events{sfx}.csv ({len(out)} sessions)')
     if pout:
         pd.concat(pout, ignore_index=True).to_csv(
-            f'{OUT}/gamma_by_position{sfx}.csv', index=False)
-        print(f'wrote {OUT}/gamma_by_position{sfx}.csv')
+            _configured_file('gamma_by_position_sfx_csv', root=OUT, sfx=sfx), index=False)
+        print(_configured_file('wrote_root_gamma_by_position_sfx_csv', root=OUT, sfx=sfx))

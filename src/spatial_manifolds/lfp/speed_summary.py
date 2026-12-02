@@ -1,5 +1,8 @@
 """Reusable lfp speed_summary methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np, pandas as pd
 import statsmodels.formula.api as smf
@@ -10,8 +13,8 @@ GROUP_ORDER = ["speed interneurons", "speed principal", "non-speed interneurons"
 
 
 def load():
-    C = pd.read_csv(f"{ROOT}/lfp/speed_state_glm_cells.csv")
-    U = pd.read_csv(f"{ROOT}/population_state/unit_table.csv")
+    C = pd.read_csv(_configured_file('lfp_speed_state_glm_cells_csv', root=ROOT))
+    U = pd.read_csv(_configured_file('population_state_unit_table_csv', root=ROOT))
     U = U.rename(columns={"cluster_id": "cluster"})[
         ["mouse", "day", "cluster", "identity", "speed_r", "speed_p"]
     ]

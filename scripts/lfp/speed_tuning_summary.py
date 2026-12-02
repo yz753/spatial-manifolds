@@ -16,13 +16,16 @@ same state change hundreds of times. Cell-level numbers are printed alongside
 for reference only.
 """
 
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import pandas as pd
 from scipy.stats import wilcoxon
 
-OUT = str(_paths.DATA_ROOT) + '/lfp'
-C = pd.read_csv(f'{OUT}/speed_tuning_cells.csv')
-D = pd.read_csv(f'{OUT}/speed_tuning_decode.csv')
+OUT = str(_paths.DATA_ROOT) + _configured_file('lfp')
+C = pd.read_csv(_configured_file('speed_tuning_cells_csv', root=OUT))
+D = pd.read_csv(_configured_file('speed_tuning_decode_csv', root=OUT))
 
 C['speed_cell'] = (C.p_pool < .05) & (C.r_pool > 0)
 C['neg_cell'] = (C.p_pool < .05) & (C.r_pool < 0)

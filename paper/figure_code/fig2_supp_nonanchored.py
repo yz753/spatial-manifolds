@@ -37,6 +37,9 @@ and C the raw comparison in panel A reads as displacement, which is what it
 looked like before the floor was measured.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -61,7 +64,7 @@ def merged_or_shards(stem):
     runs every step unsharded, so old shards beside it are stale)."""
     if os.path.exists(stem + '.csv'):
         return [stem + '.csv']
-    return sorted(glob.glob(stem + '_w*.csv'))
+    return sorted(glob.glob(stem + _configured_file('w_csv')))
 
 plt.rcParams['font.family'] = 'Arial'
 
@@ -73,16 +76,16 @@ def _lp(ax, s, dx=-.16, dy=1.0):
             va='bottom', ha='right')
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 ORDER = ['grid', 'non-grid spatial', 'non-spatial', 'putative interneuron']
 ICOL = {'grid': '#c04744', 'non-grid spatial': '#3171ae',
         'non-spatial': '#888888', 'putative interneuron': '#d95f02'}
 TL = 200.0
 
-D = pd.concat([pd.read_csv(f) for f in merged_or_shards(f'{PS}/trial_map_stats')],
+D = pd.concat([pd.read_csv(f) for f in merged_or_shards(_configured_file('trial_map_stats', root=PS))],
               ignore_index=True)
-U = pd.read_csv(f'{PS}/unit_table.csv')
-N = pd.read_csv(f'{PS}/trial_map_null.csv')
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
+N = pd.read_csv(_configured_file('trial_map_null_csv', root=PS))
 M = (D.merge(U[['mouse', 'day', 'cluster_id', 'identity', 'in_population']],
              on=['mouse', 'day', 'cluster_id']).query('in_population'))
 M = M[M.identity.isin(ORDER)].dropna(subset=['r0_anch', 'r0_non'])
@@ -163,6 +166,6 @@ _lp(ax, 'J')
 ax.set_title('no identity recovers a field', fontsize=7.5, loc='left')
 ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 
-out = f'{FIG}/fig2_supp_nonanchored.pdf'
+out = _configured_file("fig2_supp_nonanchored_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'saved {out}')

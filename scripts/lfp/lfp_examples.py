@@ -26,6 +26,9 @@ alongside, a reader can see whether a theta step coincides with a speed step or
 is independent of it, rather than having to trust the matching.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 import numpy as np, pandas as pd
@@ -48,7 +51,7 @@ SMOOTH = 5            # trials, for the running means only
 
 
 def make(MO, DY):
-    T = pd.read_csv(str(_paths.DATA_ROOT) + '/lfp/theta_frequency.csv')
+    T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('lfp_theta_frequency_csv'))
     t = T[(T.mouse == MO) & (T.day == DY)].sort_values('trial').reset_index(drop=True)
     print(f'M{MO}D{DY}: {len(t)} trials with LFP')
 
@@ -148,7 +151,7 @@ def make(MO, DY):
         ax.tick_params(labelsize=7.5)
     axes[0].set_xlim(1, len(frac))
 
-    out = f'{FIG}/fig6_lfp_example_M{MO}D{DY}.pdf'
+    out = _configured_file("fig6_lfp_example_m_mo_d_dy_pdf", root=FIG, MO=MO, DY=DY)
     plt.savefig(out, dpi=200, bbox_inches='tight')
     print('saved', out)
     for col in ('amp', 'inst_hz', 'peak_hz'):

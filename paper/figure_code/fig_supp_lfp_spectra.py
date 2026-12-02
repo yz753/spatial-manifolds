@@ -9,6 +9,9 @@ in data/lfp/boundary/). Beside it, curated cells by depth and class.
 Writes fig_supp_lfp_spectra.pdf
 '''
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, numpy as np, pandas as pd, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from spatial_manifolds.curation import boundaries as BU
@@ -16,9 +19,9 @@ import fig7_supp_vis_examples as S
 from spatial_manifolds.curation import anatomy as AR
 plt.rcParams['font.family']='Arial'
 RC={'VIS':'#3f9b4f','MEC':'0.15','other':'0.65'}
-CX=pd.read_csv(str(_paths.DATA_ROOT) + '/cell_classifications_v2.csv')
+CX=pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('cell_classifications_v2_csv'))
 CXc=CX.dropna(subset=['coord_SCs_x']).assign(ml=lambda d: d.coord_SCs_x.abs())
-DC=pd.read_csv(str(_paths.DATA_ROOT) + '/device_contact_id_annotations.csv')
+DC=pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('device_contact_id_annotations_csv'))
 SH=DC.groupby(['mouse','shank_id']).coord_SCs_x.mean().abs()
 ss=sorted(S.single_shank_sessions())
 # layout: per mouse, sessions placed in column = shank (medial -> lateral), row = repeat index
@@ -31,10 +34,10 @@ for mo in sorted({m for m,_ in ss}):
     def ncur(dy): return int(((CX.mouse==mo)&(CX.day==dy)&CX.cell_class_of1.isin(['GC','NGS','NS'])).sum())
     slots.append((mo,0,[max(cols[k],key=ncur) if cols[k] else None for k in range(4)]))
 def load(mo,dy):
-    cf=f'{BU.OUTD}/spectra_M{mo}D{dy}.npz'
+    cf=_configured_file('bu_outd_spectra_m_mouse_d_day_npz', BU_OUTD=BU.OUTD, mouse=mo, day=dy)
     if os.path.exists(cf):
         z=np.load(cf,allow_pickle=True); return pd.DataFrame(z['C']),z['f'],z['LP']
-    if not os.path.exists(f'{BU.LFP}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'): return None
+    if not os.path.exists(_configured_file('bu_lfp_m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', BU_LFP=BU.LFP, mouse=mo, day=dy)): return None
     C,f,LP=BU.spectra(mo,dy); np.savez_compressed(cf,C=C.to_records(index=False),f=f,LP=LP); return C,f,LP
 nr=len(slots)
 fig=plt.figure(figsize=(10.4,1.9*nr))
@@ -106,6 +109,6 @@ h = [Line2D([], [], color='#e66101', lw=1.4, label='VIS - MEC/PARA boundary'),
 fig.legend(handles=h, loc='lower left', bbox_to_anchor=(.27, _y - .004), ncol=5, fontsize=6.3, frameon=False,
            handlelength=1.6, columnspacing=1.1, title='lines, region colours (strip and cells), cell size = firing rate',
            title_fontsize=6.3)
-OUT=f'{str(_paths.WORK_ROOT)}/fig_supp_lfp_spectra.pdf'
+OUT=_configured_file("fig_supp_lfp_spectra_pdf", root=str(_paths.WORK_ROOT))
 fig.savefig(OUT,dpi=200,bbox_inches='tight'); print('wrote',OUT)
 print(nr,'rows')

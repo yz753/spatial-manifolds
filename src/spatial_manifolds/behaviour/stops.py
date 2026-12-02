@@ -1,13 +1,16 @@
 """Reusable behaviour stops methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import numpy as np, pandas as pd
 import pynapple as nap
 
 SOURCE = str(_paths.MCVR_ROOT) + "/"
-PS = str(_paths.DATA_ROOT) + "/population_state"
-OUT = f"{PS}/mcvr_stops.csv"
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
+OUT = _configured_file('mcvr_stops_csv', root=PS)
 RZ = {"rz1": 92.0, "rz2": 122.0}
 STOP_SPEED, MIN_POS, TL = 3.0, 30.0, 230.0
 ZONE_WIN = 12.0  # zones are 30 cm apart, so +-12 leaves a 6 cm neutral gap
@@ -27,7 +30,7 @@ def _derive(A):
 
 
 def session_stops(mo, dy):
-    p = f"{SOURCE}sub-M{mo}/sub-M{mo}_ses-D{dy}MCVR_ecephys+behavior.nwb"
+    p = _configured_file('sub_m_mouse_sub_m_mouse_ses_d_day_mcvr_ecephys_behavior_nwb', root=SOURCE, mouse=mo, day=dy)
     if not os.path.exists(p):
         return None
     d = nap.load_file(p)

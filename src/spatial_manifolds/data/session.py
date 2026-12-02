@@ -1,4 +1,7 @@
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 import numpy as np, pandas as pd, matplotlib.pyplot as plt
@@ -13,14 +16,14 @@ FIGPATH = str(_paths.WORK_ROOT)
 from functools import lru_cache
 @lru_cache(maxsize=1)
 def classification_table():
-    return pd.read_csv(_paths.DATA_ROOT / 'cell_classifications_v2.csv')
+    return pd.read_csv(_paths.DATA_ROOT / _configured_file('cell_classifications_v2_csv_2'))
 
 def __getattr__(name):
     if name == 'CLS':
         return classification_table()
     raise AttributeError(name)
 
-TL, BS = _paths.parameter("behaviour", "track_length_cm", 200.0), _paths.parameter("behaviour", "position_bin_cm", 2.0)                 # track length and position bin, cm
+TL, BS = _paths.parameter('behaviour', 'track_length_cm'), _paths.parameter('behaviour', 'position_bin_cm')                 # track length and position bin, cm
 NBIN = int(TL / BS)
 RZ = (90.0, 110.0)                  # reward zone: 30 cm black box + 60 cm track, 20 cm wide
 BLACK_BOX = 30.0
@@ -35,7 +38,7 @@ MIN_CELLS = 25
 # for all of them, so this is genuine targeting, not a registration failure.
 # Restricting costs 22 of 81 sessions, including all of M22, and leaves a median
 # of 112 ENTm spatial cells per retained session.
-REGION_PREFIX = _paths.parameter('population', 'region_prefix', 'ENTm')          # set to None to use every recorded spatial cell
+REGION_PREFIX = _paths.parameter('population', 'region_prefix')          # set to None to use every recorded spatial cell
 
 
 def spatial_cell_ids(mouse, day, clusters, region=REGION_PREFIX,
@@ -49,9 +52,9 @@ def spatial_cell_ids(mouse, day, clusters, region=REGION_PREFIX,
     return [int(c) for c in sel.cluster_id.astype(int) if int(c) in clusters.index]
 
 def vr_paths(mouse, day):
-    d = f'{SOURCE_PATH}M{mouse}/D{day}/VR/'
+    d = _configured_file('m_mouse_d_day_vr_2', root=SOURCE_PATH, mouse=mouse, day=day)
     stem = f'sub-M{mouse}_ses-D{day}_typ-VR'
-    return d + stem + '_beh.nwb', d + stem + '_srt-kilosort4_clusters.npz'
+    return d + stem + _configured_file('beh_nwb'), d + stem + _configured_file('srt_kilosort4_clusters_npz')
 
 def ephys_window(clusters):
     """Time span actually covered by the ephys recording.
@@ -73,7 +76,7 @@ def clip_trials(trials, clusters):
     return clip_trials_to_window(trials, *ephys_window(clusters))
 
 
-STOP_SPEED = _paths.parameter("behaviour", "stop_speed_cm_s", 3.0)          # cm/s -- the reward criterion used in the task
+STOP_SPEED = _paths.parameter('behaviour', 'stop_speed_cm_s')          # cm/s -- the reward criterion used in the task
 
 def load_vr(mouse, day):
     """Discrete STOP events: contiguous runs below the stop threshold, one point each.

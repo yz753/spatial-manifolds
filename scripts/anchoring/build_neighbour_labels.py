@@ -41,11 +41,14 @@ Writes data/population_state/neighbour_test/M{mouse}D{day}.npz:
     first_stop                  position of the first stop after the black box
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import os, sys, time, warnings
 import numpy as np
 import pynapple as nap
 from spatial_manifolds.anchoring.classifier import load_session_labels
-from spatial_manifolds.decoding.open_field import fam
+from spatial_manifolds.encoding.open_field import fam
 from spatial_manifolds.data.session import CLS, NBIN, TL, clip_trials, spatial_cell_ids, vr_paths
 from spatial_manifolds.anchoring.segments import OUT, PS, behaviour, labels, segment
 
@@ -61,7 +64,7 @@ def build(mouse, day):
     bp, cp = vr_paths(mouse, day)
     if z is None or not (os.path.exists(bp) and os.path.exists(cp)):
         return None
-    path = f'{OUT}/M{mouse}D{day}.npz'
+    path = _configured_file('m_mouse_d_day_npz', root=OUT, mouse=mouse, day=day)
     old = dict(np.load(path, allow_pickle=True)) if os.path.exists(path) else None
     todo = [k for k in SEGMENTS if old is None or f'labels_{k}' not in old]
     if not todo:
@@ -103,7 +106,7 @@ def build(mouse, day):
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
     sess = sorted({(int(f[1:3]), int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     mine = [s for i, s in enumerate(sess) if i % nw == w]
     t0 = time.time()
     for k, (mo, dy) in enumerate(mine, 1):

@@ -62,6 +62,9 @@ why comparisons are paired on the same target cells wherever possible.
 Reads the shards written by cross_region/xr_full.py.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import warnings
@@ -86,9 +89,9 @@ FIG = f'{_paths.WORK_ROOT}'
 # xr_full2 supersedes xr_full: it lowers the target threshold to 10 cells and
 # adds the anchoring-reconstruction columns. While it is still running, fall
 # back to the first run so the figure always builds.
-SHARDS = ([f'{_paths.DATA_ROOT}/cross_region_xgboost/xr_full2_w*.csv']
-          if glob.glob(f'{_paths.DATA_ROOT}/cross_region_xgboost/xr_full2_w*.csv')
-          else [f'{_paths.DATA_ROOT}/cross_region_xgboost/xr_full_w*.csv'])
+SHARDS = ([_configured_file('cross_region_xgboost_xr_full2_w_csv', root=_paths.DATA_ROOT)]
+          if glob.glob(_configured_file('cross_region_xgboost_xr_full2_w_csv', root=_paths.DATA_ROOT))
+          else [_configured_file('cross_region_xgboost_xr_full_w_csv', root=_paths.DATA_ROOT)])
 # Square matrix: every region that serves as BOTH target and partner.
 # CEREBELLUM IS THE DISTANT NEGATIVE CONTROL and is the reason the fourth slot
 # is worth having: it is the one region with no anatomical business predicting
@@ -396,9 +399,9 @@ for lab, a_ in zip('ABCDE', fig.axes[:2] + fig.axes[3:6]):
     a_.text(-.16, 1.06, lab, transform=a_.transAxes, fontsize=11,
             fontweight='bold', va='bottom')
 
-out = f'{FIG}/fig5_cross_region_coupling.pdf'
+out = _configured_file("fig5_cross_region_coupling_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
-MAT.to_csv(f'{_paths.DATA_ROOT}/cross_region_xgboost/coupling_matrix.csv')
-G.to_csv(f'{_paths.DATA_ROOT}/cross_region_xgboost/coupling_per_session.csv', index=False)
+MAT.to_csv(_configured_file('cross_region_xgboost_coupling_matrix_csv', root=_paths.DATA_ROOT))
+G.to_csv(_configured_file('cross_region_xgboost_coupling_per_session_csv', root=_paths.DATA_ROOT), index=False)
 print(f'\nsaved {out}')
 print(f'saved coupling_matrix.csv and coupling_per_session.csv')

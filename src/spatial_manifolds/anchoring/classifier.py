@@ -31,6 +31,9 @@ An earlier validation on a recurrent network gave 0.990 / 0.993 / 0.884.
     labels, mean_corr, smoothed, silhouette = trial_cluster_labels(rate_maps)
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import hashlib
 import os
@@ -43,12 +46,12 @@ from sklearn.metrics import silhouette_score
 # the temporal resolution floor: a size-5 median filter erases runs shorter than
 # 3 trials, so 3 consecutive trials is the shortest detectable state change
 # (recall 0.00 at a 1-trial epoch, 0.03 at 2, 0.32 at 3, 0.73 at 10).
-SMOOTH_SIGMA = _paths.parameter('anchoring', 'smooth_sigma', 1.5)
-MEDFILT_SIZE = _paths.parameter('anchoring', 'median_filter_size', 5)
-N_NULL_SHIFTS = _paths.parameter('anchoring', 'null_shifts', 200)      # circular shifts for the per-cell gate null
-NULL_PCT = _paths.parameter('anchoring', 'null_percentile', 95)            # percentile of that null used as the threshold
-MIN_ACTIVITY = _paths.parameter('anchoring', 'minimum_activity', 1e-6)
-MIN_VALID_TRIALS = _paths.parameter('anchoring', 'minimum_valid_trials', 6)
+SMOOTH_SIGMA = _paths.parameter('anchoring', 'smooth_sigma')
+MEDFILT_SIZE = _paths.parameter('anchoring', 'median_filter_size')
+N_NULL_SHIFTS = _paths.parameter('anchoring', 'null_shifts')      # circular shifts for the per-cell gate null
+NULL_PCT = _paths.parameter('anchoring', 'null_percentile')            # percentile of that null used as the threshold
+MIN_ACTIVITY = _paths.parameter('anchoring', 'minimum_activity')
+MIN_VALID_TRIALS = _paths.parameter('anchoring', 'minimum_valid_trials')
 
 
 def smooth_nanaware(row, sigma=SMOOTH_SIGMA):
@@ -72,7 +75,7 @@ def smooth_nanaware(row, sigma=SMOOTH_SIGMA):
     return out
 
 
-LABEL_DIR = (str(_paths.DATA_ROOT) + '/population_state/labels')
+LABEL_DIR = (str(_paths.DATA_ROOT) + _configured_file('population_state_labels_2'))
 
 
 def load_session_labels(mouse, day, label_dir=LABEL_DIR):
@@ -86,14 +89,14 @@ def load_session_labels(mouse, day, label_dir=LABEL_DIR):
     Returns a dict with labels (n_cells, n_trials), cluster_id, trial,
     frac_anch, pc1, pc1_load, pc1_var, null_thr and gate.
     """
-    p = f'{label_dir}/M{mouse}D{day}.npz'
+    p = _configured_file('m_mouse_d_day_npz', root=label_dir, mouse=mouse, day=day)
     if not os.path.exists(p):
         return None
     z = np.load(p, allow_pickle=True)
     return {k: z[k] for k in z.files}
 
 
-NULL_CACHE_PATH = (str(_paths.DATA_ROOT) + '/population_state/null_thresholds.npz')
+NULL_CACHE_PATH = (str(_paths.DATA_ROOT) + _configured_file('population_state_null_thresholds_npz'))
 _NULL_CACHE = None          # lazily loaded {key: threshold}
 _NULL_DIRTY = set()         # keys computed this process and not yet persisted
 
@@ -145,7 +148,7 @@ def save_null_cache(path=NULL_CACHE_PATH):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     # np.savez_compressed appends .npz unless the name already ends in it, so
     # the temp name has to carry the extension or the rename target is wrong
-    tmp = path.replace('.npz', f'.{os.getpid()}.tmp.npz')
+    tmp = path.replace('.npz', _configured_file('os_getpid_tmp_npz', os_getpid=os.getpid()))
     np.savez_compressed(tmp, keys=np.array(list(merged.keys())),
                         thr=np.array(list(merged.values()), dtype=float))
     os.replace(tmp, path)

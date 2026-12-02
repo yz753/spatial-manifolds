@@ -13,6 +13,9 @@ Writes data/population_state/attractor_cache/M{mouse}D{day}.npz
 Usage:  python attractor_cache.py            (ONLY=M25D24 for one session)
 """
 
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 import os
 import time
 
@@ -22,14 +25,14 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 from spatial_manifolds.attractor import coherence as AC                                  # noqa: E402
 
-OUT = f'{AC.PS}/attractor_cache'
+OUT = _configured_file('ac_ps_attractor_cache', AC_PS=AC.PS)
 
 
 def sessions():
     """The Figure S18 sessions: grid ids, trial states, MEC cell ids."""
-    U = pd.read_csv(f'{AC.PS}/unit_table.csv')
-    T = pd.read_csv(f'{AC.PS}/anchoring_trials.csv')
-    R = pd.read_csv(f'{AC.PS}/pc1_by_region.csv')
+    U = pd.read_csv(_configured_file('ac_ps_unit_table_csv', AC_PS=AC.PS))
+    T = pd.read_csv(_configured_file('ac_ps_anchoring_trials_csv', AC_PS=AC.PS))
+    R = pd.read_csv(_configured_file('ac_ps_pc1_by_region_csv', AC_PS=AC.PS))
     mec = set(zip(R.mouse[R.is_mec], R.day[R.is_mec], R.cluster_id[R.is_mec]))
     for (mo, dy), g in U[U.in_population].groupby(['mouse', 'day']):
         ids = [int(c) for c in g[g.identity == 'grid'].cluster_id]
@@ -76,7 +79,7 @@ if __name__ == '__main__':
     for mo, dy, ids, st, allc, ident in sessions():
         if only and f'M{mo}D{dy}' != only:
             continue
-        f = f'{OUT}/M{mo}D{dy}.npz'
+        f = _configured_file('m_mouse_d_day_npz', root=OUT, mouse=mo, day=dy)
         if os.path.exists(f) and not os.environ.get('FORCE'):
             print(f'  = M{mo}D{dy} cached', flush=True)
             continue

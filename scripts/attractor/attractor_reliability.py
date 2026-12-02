@@ -17,6 +17,9 @@ Reads data/population_state/attractor_cache/ (attractor_cache.py)
 Writes data/population_state/attractor_reliability.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 
@@ -24,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = str(_paths.REPO_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 NSPLIT = 100
 NPERM = 20
 
@@ -77,11 +80,11 @@ def run(f, rng):
 if __name__ == '__main__':
     rng = np.random.default_rng(0)
     out = []
-    for f in sorted(glob.glob(f'{PS}/attractor_cache/M*D*.npz')):
+    for f in sorted(glob.glob(_configured_file('attractor_cache_m_d_npz', root=PS))):
         D = run(f, rng)
         h = D.dropna(subset=['agree_a']).iloc[-1]
         print(f'  M{D.mouse[0]}D{D.day[0]}: {D.n_grid[0]:2d} grid; halves of {int(h.k)}: '
               f'agreement {h.agree_a:.2f} anchored, {h.agree_n:.2f} non-anchored', flush=True)
         out.append(D)
-    pd.concat(out, ignore_index=True).to_csv(f'{PS}/attractor_reliability.csv', index=False)
+    pd.concat(out, ignore_index=True).to_csv(_configured_file('attractor_reliability_csv', root=PS), index=False)
     print('wrote attractor_reliability.csv')

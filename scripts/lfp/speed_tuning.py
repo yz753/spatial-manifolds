@@ -38,6 +38,8 @@ regression from population counts to speed, 5-fold CV, with the two states
 matched for bin count and speed distribution before fitting.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 import time, warnings
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
@@ -47,7 +49,7 @@ warnings.filterwarnings('ignore')
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{OUT}/theta_frequency.csv')
+    T = pd.read_csv(_configured_file('theta_frequency_csv', root=OUT))
     sess = sorted(set(zip(T.mouse, T.day)))
     cells, decs, t0 = [], [], time.time()
     for k, (mo, dy) in enumerate(sess, 1):
@@ -67,6 +69,6 @@ if __name__ == '__main__':
               f'{time.time()-t0:.0f}s', flush=True)
     A = pd.concat(cells, ignore_index=True)
     B = pd.concat(decs, ignore_index=True)
-    A.to_csv(f'{OUT}/speed_tuning_cells.csv', index=False)
-    B.to_csv(f'{OUT}/speed_tuning_decode.csv', index=False)
+    A.to_csv(_configured_file('speed_tuning_cells_csv', root=OUT), index=False)
+    B.to_csv(_configured_file('speed_tuning_decode_csv', root=OUT), index=False)
     print(f'\n{len(A)} cells from {A.groupby(["mouse","day"]).ngroups} sessions')

@@ -1,5 +1,7 @@
 """Assess session-level population coherence against a circular-shift null."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 
 def block_1():
     """Load cached population labels and configure the session analysis."""
@@ -14,7 +16,7 @@ def block_1():
 
     plt.rcParams['font.family'] = 'Arial'
 
-    ALL_SESSIONS_DIR = str(_paths.WORK_ROOT) + '/all_sessions_rasters'
+    ALL_SESSIONS_DIR = str(_paths.WORK_ROOT) + _configured_file('all_sessions_rasters')
     FIGPATH = str(_paths.WORK_ROOT) + '/'
 
     ANCH_COLOR, NONANCH_COLOR = '#9d5391', '#5f9ea0'
@@ -53,7 +55,7 @@ def block_1():
         return null_vals
 
 
-    print(f'{len(glob.glob(os.path.join(ALL_SESSIONS_DIR, "*_cache.npz")))} cached sessions, '
+    print(f'{len(glob.glob(os.path.join(ALL_SESSIONS_DIR, _configured_file("cache_npz"))))} cached sessions, '
           f'{N_SHUFFLES} circular-shift shuffles per session')
 
 
@@ -73,9 +75,9 @@ def block_3():
     import time
     t0 = time.time()
     rows = []
-    for cache_path in sorted(glob.glob(os.path.join(ALL_SESSIONS_DIR, '*_cache.npz'))):
+    for cache_path in sorted(glob.glob(os.path.join(ALL_SESSIONS_DIR, _configured_file('cache_npz')))):
         fname = os.path.basename(cache_path)
-        m = re.match(r'M(\d+)D(\d+)_cache\.npz', fname)
+        m = re.match(_configured_file('m_d_d_d_cache_npz'), fname)
         mouse, day = int(m.group(1)), int(m.group(2))
         d = np.load(cache_path, allow_pickle=True)
         label_matrix = d['label_matrix']
@@ -147,7 +149,7 @@ def block_4():
                Line2D([0], [0], marker='o', color='w', markerfacecolor=NONANCH_COLOR, markersize=7, label='not significant')]
     ax.legend(handles=handles, fontsize=7, loc='upper left', frameon=False)
     plt.tight_layout()
-    plt.savefig(os.path.join(FIGPATH, 'session_validity_real_vs_null95.pdf'), dpi=200, bbox_inches='tight')
+    plt.savefig(os.path.join(FIGPATH, _configured_file("session_validity_real_vs_null95_pdf")), dpi=200, bbox_inches='tight')
     plt.show()
 
 
@@ -168,7 +170,7 @@ def block_5():
 
     fig, axes = plt.subplots(1, 2, figsize=(9, 4.5))
     for ax, row in zip(axes, [best_row, worst_row]):
-        cache_path = os.path.join(ALL_SESSIONS_DIR, f'M{int(row.mouse)}D{int(row.day)}_cache.npz')
+        cache_path = os.path.join(ALL_SESSIONS_DIR, _configured_file('m_int_row_mouse_d_int_row_day_cache_npz', int_row_mouse=int(row.mouse), int_row_day=int(row.day)))
         d = np.load(cache_path, allow_pickle=True)
         label_matrix = d['label_matrix']
         pc1_corrs = d['pc1_corrs']
@@ -180,7 +182,7 @@ def block_5():
                      f'(null 95th={row.null_95:.0%}), z={row.z:.1f}, p={row.p:.4f}', fontsize=8)
     fig.suptitle('Highest-z (left, "population-structured") vs. lowest-z (right, "noisy") session', fontsize=9)
     plt.tight_layout()
-    plt.savefig(os.path.join(FIGPATH, 'session_validity_best_vs_worst_example.pdf'), dpi=200, bbox_inches='tight')
+    plt.savefig(os.path.join(FIGPATH, _configured_file("session_validity_best_vs_worst_example_pdf")), dpi=200, bbox_inches='tight')
     plt.show()
 
 
@@ -223,7 +225,7 @@ def block_7():
         ax.spines[['top', 'right']].set_visible(False)
     fig.suptitle('Does session size explain population-structure significance?', fontsize=9)
     plt.tight_layout()
-    plt.savefig(os.path.join(FIGPATH, 'session_validity_size_confound.pdf'), dpi=200, bbox_inches='tight')
+    plt.savefig(os.path.join(FIGPATH, _configured_file("session_validity_size_confound_pdf")), dpi=200, bbox_inches='tight')
     plt.show()
 
 
@@ -237,7 +239,7 @@ def block_8():
     """
 
     from spatial_manifolds.common import paths as _paths
-    out_csv = os.path.join(ALL_SESSIONS_DIR, 'session_validity_summary.csv')
+    out_csv = os.path.join(ALL_SESSIONS_DIR, _configured_file('session_validity_summary_csv'))
     validity_df.sort_values(['mouse', 'day']).to_csv(out_csv, index=False)
     print(f'Saved -> {out_csv}')
     print(f'\ncolumns: {list(validity_df.columns)}')

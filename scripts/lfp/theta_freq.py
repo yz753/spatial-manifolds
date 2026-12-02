@@ -20,6 +20,9 @@ non-anchored trials differ by 4.7 cm/s, and theta frequency is even more
 speed-dependent than theta power.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, time, warnings
 import h5py, numpy as np, pandas as pd
@@ -29,12 +32,12 @@ from scipy.signal import welch, butter, filtfilt
 import pynapple as nap
 from spatial_manifolds.lfp.session import LFP_ROOT, FS, mec_groups, speed_matched, vr_paths, clip_trials                       # noqa
 
-OUT = str(_paths.DATA_ROOT) + '/lfp'
+OUT = str(_paths.DATA_ROOT) + _configured_file('lfp')
 BP = butter(3, [6 / (FS / 2), 10 / (FS / 2)], btype='band')
 
 
 def run_session(mo, dy, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
     if not os.path.exists(lf):
         return None
     f = h5py.File(lf, 'r')
@@ -52,7 +55,7 @@ def run_session(mo, dy, rng):
     # build instead means the LFP analyses use the same labels as every figure,
     # covers the 62 sessions with entorhinal cells rather than the 58 with eye
     # tracking, and does not silently go stale when the classifier changes.
-    T = pd.read_csv(str(_paths.DATA_ROOT) + '/population_state/anchoring_trials.csv')
+    T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('population_state_anchoring_trials_csv_2'))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):
         f.close(); return None
@@ -112,7 +115,7 @@ def run_session(mo, dy, rng):
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(str(_paths.DATA_ROOT) + '/population_state/anchoring_trials.csv')
+    T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('population_state_anchoring_trials_csv_2'))
     sess = sorted(set(zip(T.mouse, T.day)))
     out, t0 = [], time.time()
     for k, (mo, dy) in enumerate(sess, 1):
@@ -127,5 +130,5 @@ if __name__ == '__main__':
         if k % 10 == 0:
             print(f'[{k}/{len(sess)}] {time.time()-t0:.0f}s', flush=True)
     A = pd.concat(out, ignore_index=True)
-    A.to_csv(f'{OUT}/theta_frequency.csv', index=False)
+    A.to_csv(_configured_file('theta_frequency_csv', root=OUT), index=False)
     print(f'\n{len(A)} trials from {A.groupby(["mouse","day"]).ngroups} sessions')

@@ -1,0 +1,660 @@
+{
+  "fig01": {
+    "label": "Figure 1",
+    "title": "A population anchoring state in medial entorhinal cortex improved path integration-based navigation",
+    "script": "paper/figure_code/fig1_composite.py",
+    "args": [],
+    "output": "fig1_composite.pdf",
+    "group": "main",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.3, 1],
+      "B": [0.3, 0, 0.402, 0.49],
+      "C": [0.402, 0, 0.62, 0.49],
+      "D": [0.62, 0, 1, 0.49],
+      "E": [0.3, 0.49, 0.565, 1],
+      "F": [0.565, 0.49, 0.735, 1],
+      "G": [0.735, 0.49, 0.885, 1],
+      "H": [0.885, 0.49, 1, 1]
+    },
+    "page_size_points": [1085.4613037109375, 413.8785095214844],
+    "prerequisites": ["paper/figure_code/figure1_panels.py"]
+  },
+  "fig02": {
+    "label": "Figure 2",
+    "title": "The anchoring state predicts performance from where hits and misses run alike, most clearly in MEC",
+    "script": "paper/figure_code/fig1_supp_neighbour_bars.py",
+    "args": [],
+    "output": "fig1_supp_neighbour_bars.pdf",
+    "group": "main",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.245, 0.298],
+      "B": [0.245, 0, 0.49, 0.298],
+      "C": [0.49, 0, 1, 0.298],
+      "D": [0, 0.298, 0.335, 0.663],
+      "E": [0.335, 0.298, 0.66, 0.663],
+      "F": [0.66, 0.298, 1, 0.663],
+      "G": [0, 0.663, 0.39, 1],
+      "H": [0.39, 0.663, 0.78, 1],
+      "I": [0.78, 0.663, 1, 1]
+    },
+    "page_size_points": [721.3958129882812, 726.875732421875],
+    "prerequisites": ["scripts/behaviour/build_fig2_example_maps.py"]
+  },
+  "fig03": {
+    "label": "Figure 3",
+    "title": "Grid cells and putative interneurons follow the population state most strongly",
+    "script": "paper/figure_code/fig2_single_units.py",
+    "args": [],
+    "output": "fig2_single_units.pdf",
+    "group": "main",
+    "requires": ["nwb"],
+    "panels": {
+      "A": [0, 0, 1, 0.264],
+      "B": [0, 0.264, 1, 0.513],
+      "C": [0, 0.513, 0.281, 0.74],
+      "D": [0.281, 0.513, 0.457, 0.74],
+      "E": [0.457, 0.513, 0.635, 0.74],
+      "F": [0.635, 0.513, 0.82, 0.74],
+      "G": [0.82, 0.513, 1, 0.74],
+      "H": [0, 0.74, 0.185, 1],
+      "I": [0.185, 0.74, 0.406, 1],
+      "J": [0.406, 0.74, 0.59, 1],
+      "K": [0.59, 0.74, 0.81, 1],
+      "L": [0.81, 0.74, 1, 1]
+    },
+    "page_size_points": [691.0889892578125, 670.0460815429688]
+  },
+  "fig04": {
+    "label": "Figure 4",
+    "title": "The responsive subnetwork is medial, where grid cells are enriched",
+    "script": "paper/figure_code/fig3_anatomy.py",
+    "args": [],
+    "output": "fig4_subnetwork_anatomy.pdf",
+    "group": "main",
+    "requires": ["atlas"],
+    "panels": {
+      "A": [0, 0, 0.548, 0.627],
+      "B": [0.548, 0, 1, 0.351],
+      "C": [0.548, 0.351, 1, 0.677],
+      "D": [0, 0.627, 0.675, 1],
+      "E": [0.675, 0.677, 1, 1]
+    },
+    "page_size_points": [1079.53515625, 568.8988647460938],
+    "required_derived_inputs": ["classification/cell_classifications.csv", "classification/cell_classifications_no_regions.csv"]
+  },
+  "fig05": {
+    "label": "Figure 5",
+    "title": "Monosynaptic connectivity does not account for shared anchoring",
+    "script": "paper/figure_code/fig4_monosynaptic.py",
+    "args": [],
+    "output": "fig4_monosynaptic.pdf",
+    "group": "main",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.394, 0.345],
+      "B": [0.394, 0, 0.715, 0.345],
+      "C": [0.715, 0, 1, 0.345],
+      "D": [0, 0.345, 0.394, 0.675],
+      "E": [0.394, 0.345, 0.715, 0.675],
+      "F": [0.715, 0.345, 1, 0.675],
+      "G": [0, 0.675, 0.394, 1],
+      "H": [0.394, 0.675, 0.715, 1],
+      "I": [0.715, 0.675, 1, 1]
+    },
+    "page_size_points": [567.0694580078125, 517.7329711914062]
+  },
+  "fig06": {
+    "label": "Figure 6",
+    "title": "The state tracks pupil-linked engagement",
+    "script": "paper/figure_code/fig5_pupil_arousal.py",
+    "args": [],
+    "output": "fig5_pupil_arousal_M21D19.pdf",
+    "group": "main",
+    "requires": ["nwb"],
+    "panels": {
+      "A": {
+        "rect": [0, 0, 0.126, 0.405],
+        "exclude": [
+          [0.115, 0, 0.13, 0.06]
+        ]
+      },
+      "B": {
+        "rect": [0.115, 0, 0.238, 0.405],
+        "exclude": [
+          [0.115, 0.065, 0.127, 0.325]
+        ]
+      },
+      "C": [0.238, 0, 0.746, 0.405],
+      "D": [0.746, 0, 1, 0.405],
+      "E": [0, 0.418, 0.24, 1],
+      "F": [0.24, 0.418, 0.331, 1],
+      "G": [0.331, 0.418, 0.54, 1],
+      "H": [0.54, 0.418, 0.733, 1],
+      "I": [0.733, 0.418, 1, 1]
+    },
+    "page_size_points": [800.1121826171875, 365.593017578125]
+  },
+  "fig07": {
+    "label": "Figure 7",
+    "title": "Visual cortex shares the entorhinal anchoring state, more weakly than MEC carries it",
+    "script": "paper/figure_code/fig7_supp_vis_examples.py",
+    "args": [],
+    "output": "fig7_supp_vis_examples.pdf",
+    "group": "main",
+    "requires": ["nwb", "histology"],
+    "panels": {
+      "A": [0, 0, 0.53, 0.284],
+      "B": [0.53, 0, 1, 0.284],
+      "C": [0, 0.284, 0.53, 0.58],
+      "D": [0.53, 0.284, 1, 0.58],
+      "E": [0, 0.58, 0.267, 0.785],
+      "F": [0.267, 0.58, 1, 0.785],
+      "G": [0, 0.785, 0.477, 1],
+      "H": [0.477, 0.785, 0.685, 1],
+      "I": [0.685, 0.785, 1, 1]
+    },
+    "page_size_points": [748.7999877929688, 835.2000122070312],
+    "required_external_inputs": {
+      "histology": ["M21_sections.png", "M26_sections.png"]
+    }
+  },
+  "fig08": {
+    "label": "Figure 8",
+    "title": "A frequency-specific change in the entorhinal field potential",
+    "script": "paper/figure_code/fig7_theta_gamma.py",
+    "args": [],
+    "output": "fig7_theta_gamma.pdf",
+    "group": "main",
+    "requires": ["lfp"],
+    "panels": {
+      "A": [0, 0, 0.663, 0.108],
+      "B": [0, 0.108, 0.663, 0.31],
+      "C": [0, 0.31, 0.663, 0.444],
+      "D": [0, 0.444, 0.663, 0.68],
+      "E": [0.663, 0, 1, 0.365],
+      "F": [0.663, 0.365, 1, 0.68],
+      "G": [0, 0.68, 0.44, 1],
+      "H": [0.44, 0.68, 1, 1]
+    },
+    "page_size_points": [615.302001953125, 450.4597473144531]
+  },
+  "fig09": {
+    "label": "Figure 9",
+    "title": "The grid attractor survives the loss of anchoring, in the recordings and in a gated attractor model",
+    "script": "paper/figure_code/fig8_supp_attractor_more.py",
+    "args": ["--sim"],
+    "output": "fig8_supp_attractor_sim.pdf",
+    "group": "main",
+    "requires": ["nwb"],
+    "panels": {
+      "A": [0, 0, 1, 0.119],
+      "B": [0, 0.119, 1, 0.459],
+      "C": [0, 0.459, 1, 0.797],
+      "D": [0, 0.797, 0.28, 1],
+      "E": [0.28, 0.797, 0.475, 1],
+      "F": [0.475, 0.797, 0.67, 1],
+      "G": [0.67, 0.797, 1, 1]
+    },
+    "required_derived_inputs": ["population_state/attractor_cache/M29D25.npz", "classification/cell_classifications.csv"],
+    "page_size_points": [727.2625122070312, 828.0844116210938]
+  },
+  "fig10": {
+    "label": "Figure 10",
+    "title": "Proposed engagement gate for position estimation in the entorhinal cortex",
+    "script": "paper/figure_code/fig8_model.py",
+    "args": [],
+    "output": "fig8_model.pdf",
+    "group": "main",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.368, 1],
+      "B": [0.368, 0, 1, 0.51],
+      "C": [0.368, 0.51, 1, 1]
+    },
+    "page_size_points": [798.47998046875, 368.51080322265625]
+  },
+  "figs01": {
+    "label": "Figure S1",
+    "title": "The anchoring classifier, step by step, against simulated ground truth, related to Figures 1 and 2",
+    "script": "paper/figure_code/fig1_supp_classifier.py",
+    "args": [],
+    "output": "fig1_supp_classifier.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.271363, 0.324041],
+      "B": [0.271363, 0, 0.521512, 0.324041],
+      "C": [0.521512, 0, 0.753249, 0.324041],
+      "D": [0.753249, 0, 1, 0.324041],
+      "E": [0, 0.324041, 0.293776, 0.701156],
+      "F": [0.293776, 0.324041, 0.525375, 0.701156],
+      "G": [0.525375, 0.324041, 0.798821, 0.701156],
+      "H": [0.798821, 0.324041, 1, 0.701156],
+      "I": [0, 0.701156, 0.260302, 1],
+      "J": [0.260302, 0.701156, 0.500712, 1],
+      "K": [0.500712, 0.701156, 0.735158, 1],
+      "L": [0.735158, 0.701156, 1, 1]
+    },
+    "page_size_points": [532.5882568359375, 525.4147338867188]
+  },
+  "figs02": {
+    "label": "Figure S2",
+    "title": "From cell labels to one population state per trial, related to Figures 1 and 2",
+    "script": "paper/figure_code/fig1_supp_population_state.py",
+    "args": [],
+    "output": "fig1_supp_population_state.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.560733, 0.248665],
+      "B": [0.560733, 0, 1, 0.248665],
+      "C": [0, 0.248665, 0.256717, 0.495452],
+      "D": [0.256717, 0.248665, 0.490138, 0.495452],
+      "E": [0.490138, 0.248665, 0.705549, 0.495452],
+      "F": [0.705549, 0.248665, 1, 0.495452],
+      "G": [0, 0.495452, 0.530599, 0.742544],
+      "H": [0.530599, 0.495452, 1, 0.742544],
+      "I": [0, 0.742544, 1, 1]
+    },
+    "page_size_points": [460.44561767578125, 621.0375366210938]
+  },
+  "figs03": {
+    "label": "Figure S3",
+    "title": "Population anchoring states across sessions, related to Figure 1",
+    "script": "paper/figure_code/fig1_supp_rasters.py",
+    "args": [],
+    "output": "fig1_supp_population_anchoring_examples.pdf",
+    "group": "supplementary",
+    "requires": ["nwb"],
+    "panels": {
+      "A": [0, 0, 0.456894, 0.383611],
+      "B": [0.456894, 0, 1, 0.383611],
+      "C": [0, 0.383611, 0.456894, 0.66417],
+      "D": [0.456894, 0.383611, 1, 0.66417],
+      "E": [0, 0.66417, 0.456894, 1],
+      "F": [0.456894, 0.66417, 1, 1]
+    },
+    "page_size_points": [654.8937377929688, 426.4828796386719]
+  },
+  "figs04": {
+    "label": "Figure S4",
+    "title": "The anchoring state in each recorded structure, related to Figure 1",
+    "script": "paper/figure_code/fig1_supp_regions.py",
+    "args": [],
+    "output": "fig1_supp_regions.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.736596, 0.246706],
+      "B": [0.736596, 0, 1, 0.246706],
+      "C": [0, 0.246706, 0.736596, 0.510046],
+      "D": [0.736596, 0.246706, 1, 0.510046],
+      "E": [0, 0.510046, 0.738874, 0.744802],
+      "F": [0.738874, 0.510046, 1, 0.744802],
+      "G": [0, 0.744802, 0.45078, 1],
+      "H": [0.45078, 0.744802, 1, 1]
+    },
+    "page_size_points": [486.9691162109375, 597.9116821289062]
+  },
+  "figs05": {
+    "label": "Figure S5",
+    "title": "Performance across the session, and how long the state lasts in each structure, related to Figure 2",
+    "script": "paper/figure_code/fig1_supp_neighbour_test.py",
+    "args": [],
+    "output": "fig1_supp_neighbour_test.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 1, 0.277876],
+      "B": [0, 0.277876, 1, 0.521649],
+      "C": [0, 0.521649, 0.68343, 0.763502],
+      "D": [0.68343, 0.521649, 1, 0.763502],
+      "E": [0, 0.763502, 1, 1]
+    },
+    "page_size_points": [504.25555419921875, 555.0379028320312]
+  },
+  "figs06": {
+    "label": "Figure S6",
+    "title": "What a non-anchored trial is, related to Figure 3",
+    "script": "paper/figure_code/fig2_supp_nonanchored_rate.py",
+    "args": [],
+    "output": "fig2_supp_nonanchored_rate.pdf",
+    "group": "supplementary",
+    "requires": ["nwb"],
+    "panels": {
+      "A": [0, 0, 0.572813, 0.315528],
+      "B": [0.572813, 0, 0.859974, 0.315528],
+      "C": [0.859974, 0, 1, 0.315528],
+      "D": [0, 0.315528, 0.246374, 0.615556],
+      "E": [0.246374, 0.315528, 0.671501, 0.615556],
+      "F": [0.671501, 0.315528, 1, 0.615556],
+      "G": [0, 0.615556, 0.266583, 1],
+      "H": [0.266583, 0.615556, 0.52376, 1],
+      "I": [0.52376, 0.615556, 0.768791, 1],
+      "J": [0.768791, 0.615556, 1, 1]
+    },
+    "prerequisites": ["paper/figure_code/fig2_supp_classifier_steps.py", "paper/figure_code/fig2_supp_nonanchored.py"],
+    "page_size_points": [705.5999755859375, 670.9766235351562]
+  },
+  "figs07": {
+    "label": "Figure S7",
+    "title": "Two more multi-shank sessions, related to Figure 4",
+    "script": "paper/figure_code/fig3_anatomy.py",
+    "args": [],
+    "output": "fig4_supp_anatomy_more.pdf",
+    "group": "supplementary",
+    "requires": ["atlas"],
+    "panels": {
+      "A": [0, 0, 0.494385, 1],
+      "B": [0.494385, 0, 1, 1]
+    },
+    "page_size_points": [969.138916015625, 246.11474609375],
+    "required_derived_inputs": ["classification/cell_classifications.csv", "classification/cell_classifications_no_regions.csv"]
+  },
+  "figs08": {
+    "label": "Figure S8",
+    "title": "What predicts how closely an MEC cell follows the population state, related to Figure 4",
+    "script": "paper/figure_code/fig3_anatomy.py",
+    "args": [],
+    "output": "fig4_supp_factors.pdf",
+    "group": "supplementary",
+    "requires": ["atlas"],
+    "panels": {
+      "A": [0, 0, 0.569152, 0.522841],
+      "B": [0.569152, 0, 1, 0.522841],
+      "C": [0, 0.522841, 0.438054, 1],
+      "D": [0.438054, 0.522841, 0.753965, 1],
+      "E": [0.753965, 0.522841, 1, 1]
+    },
+    "page_size_points": [1054.07177734375, 521.2861328125],
+    "required_derived_inputs": ["classification/cell_classifications.csv", "classification/cell_classifications_no_regions.csv"]
+  },
+  "figs09": {
+    "label": "Figure S9",
+    "title": "One axis is an adequate description of the state, and a second map would have shown, related to Figure 7",
+    "script": "scripts/behaviour/region_state_dimensionality.py",
+    "args": [],
+    "output": "fig6_supp_dimensionality.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.585, 0.635],
+      "B": [0.585, 0, 1, 0.635],
+      "C": [0, 0.635, 0.347, 1],
+      "D": [0.347, 0.635, 0.675, 1],
+      "E": [0.675, 0.635, 1, 1]
+    },
+    "page_size_points": [589.82373046875, 501.6462707519531]
+  },
+  "figs10": {
+    "label": "Figure S10",
+    "title": "Band power tracking the population state in individual sessions, related to Figure 8",
+    "script": "paper/figure_code/fig7_supp_band_examples.py",
+    "args": [],
+    "output": "fig7_supp_band_examples.pdf",
+    "group": "supplementary",
+    "requires": ["lfp"],
+    "panels": {
+      "A": [0, 0, 0.434601, 0.578521],
+      "B": [0, 0.578521, 0.434601, 1],
+      "C": [0.434601, 0, 1, 0.578521],
+      "D": [0.434601, 0.578521, 1, 1]
+    },
+    "page_size_points": [666.2651977539062, 492.6806335449219]
+  },
+  "figs11": {
+    "label": "Figure S11",
+    "title": "Where in the theta cycle each frequency peaks, and how little it moves with the state,related to Figure 8",
+    "script": "paper/figure_code/fig7_supp_comodulogram.py",
+    "args": [],
+    "output": "fig7_supp_comodulogram.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.258021, 0.543149],
+      "B": [0.258021, 0, 0.50776, 0.543149],
+      "C": [0.50776, 0, 0.738803, 0.543149],
+      "D": [0.738803, 0, 1, 0.543149],
+      "E": [0, 0.543149, 0.25735, 1],
+      "F": [0.25735, 0.543149, 0.511691, 1],
+      "G": [0.511691, 0.543149, 0.738803, 1],
+      "H": [0.738803, 0.543149, 1, 1]
+    },
+    "page_size_points": [679.8011474609375, 475.6335754394531]
+  },
+  "figs12": {
+    "label": "Figure S12",
+    "title": "Spike coupling to gamma, by cell identity and by anchoring state, related to Figure 8",
+    "script": "paper/figure_code/fig7_supp_gamma_locking.py",
+    "args": [],
+    "output": "fig7_supp_gamma_locking.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.337688, 0.587638],
+      "B": [0.337688, 0, 0.758307, 0.587638],
+      "C": [0.758307, 0, 1, 0.587638],
+      "D": [0, 0.587638, 0.338447, 1],
+      "E": [0.338447, 0.587638, 0.678027, 1],
+      "F": [0.678027, 0.587638, 1, 1]
+    },
+    "page_size_points": [720.27587890625, 350.37188720703125]
+  },
+  "figs13": {
+    "label": "Figure S13",
+    "title": "Speed interneurons keep their speed gain in both states; speed principal cells lose some of theirs, related to Figure 8",
+    "script": "paper/figure_code/speed_tuning_fig.py",
+    "args": [],
+    "output": "fig7_supp_speed_tuning.pdf",
+    "group": "supplementary",
+    "requires": ["lfp"],
+    "panels": {
+      "A": [0, 0, 0.272073, 0.55165],
+      "B": [0.272073, 0, 1, 0.55165],
+      "C": [0, 0.55165, 0.335056, 1],
+      "D": [0.335056, 0.55165, 0.714903, 1],
+      "E": [0.714903, 0.55165, 1, 1]
+    },
+    "page_size_points": [632.1349487304688, 466.08538818359375]
+  },
+  "figs14": {
+    "label": "Figure S14",
+    "title": "The visual cortex - MEC boundary in the local field potential, every mouse and shank",
+    "script": "paper/figure_code/fig_supp_lfp_spectra.py",
+    "args": [],
+    "output": "fig_supp_lfp_spectra.pdf",
+    "group": "supplementary",
+    "requires": ["lfp"],
+    "panels": {},
+    "page_size_points": [752.8905029296875, 1078.220947265625]
+  },
+  "figs15": {
+    "label": "Figure S15",
+    "title": "Estimating the gross anatomy of each shank: histology, local field potential and cells in M26",
+    "script": "paper/figure_code/fig_supp_histology_example.py",
+    "args": [],
+    "output": "fig_supp_histology_example.pdf",
+    "group": "supplementary",
+    "requires": ["lfp", "histology"],
+    "panels": {
+      "A": [0, 0, 1, 0.135474],
+      "B": [0, 0.135474, 1, 0.25918],
+      "C": [0, 0.25918, 1, 0.35335],
+      "D": [0, 0.35335, 1, 1]
+    },
+    "page_size_points": [748.7999877929688, 907.2000122070312],
+    "required_external_inputs": {
+      "histology": ["M20_sections.png", "M26_sections.png"]
+    }
+  },
+  "figs15b": {
+    "label": "Figure S15 (continued)",
+    "title": "The same estimate in a second mouse, M20",
+    "script": "paper/figure_code/fig_supp_histology_example.py",
+    "args": [],
+    "output": "fig_supp_histology_example_M20.pdf",
+    "group": "supplementary",
+    "requires": ["lfp", "histology"],
+    "panels": {
+      "A": [0, 0, 1, 0.134472],
+      "B": [0, 0.134472, 1, 0.25918],
+      "C": [0, 0.25918, 1, 0.35335],
+      "D": [0, 0.35335, 1, 1]
+    },
+    "page_size_points": [748.7999877929688, 907.2000122070312],
+    "required_external_inputs": {
+      "histology": ["M20_sections.png", "M26_sections.png"]
+    }
+  },
+  "figs16": {
+    "label": "Figure S16",
+    "title": "More sessions in which visual cortex and MEC are recorded on one shank, related to Figure 7",
+    "script": "paper/figure_code/fig7_supp_more_examples.py",
+    "args": [],
+    "output": "fig7_supp_more_examples.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.526583, 0.187646],
+      "B": [0.526583, 0, 1, 0.187646],
+      "C": [0, 0.187646, 0.526583, 0.377837],
+      "D": [0.526583, 0.187646, 1, 0.377837],
+      "E": [0, 0.377837, 0.526583, 0.568029],
+      "F": [0.526583, 0.377837, 1, 0.568029],
+      "G": [0, 0.568029, 0.526583, 0.75822],
+      "H": [0.526583, 0.568029, 1, 0.75822],
+      "I": [0, 0.75822, 0.526583, 1],
+      "J": [0.526583, 0.75822, 1, 1]
+    },
+    "required_derived_inputs": ["waveforms/clark2025_waveforms.npz"],
+    "page_size_points": [744.7732543945312, 1062.2518310546875]
+  },
+  "figs17": {
+    "label": "Figure S17",
+    "title": "The pupil is smaller in the anchored state in further sessions, related to Figure 6",
+    "script": "paper/figure_code/fig6_supp_pupil_examples.py",
+    "args": [],
+    "output": "fig6_supp_pupil_examples.pdf",
+    "group": "supplementary",
+    "requires": ["nwb"],
+    "panels": {
+      "A": [0, 0, 1, 0.197313],
+      "B": [0, 0.197313, 1, 0.399123],
+      "C": [0, 0.399123, 1, 0.600933],
+      "D": [0, 0.600933, 1, 0.802743],
+      "E": [0, 0.802743, 1, 1]
+    },
+    "page_size_points": [812.1483764648438, 834.7738647460938]
+  },
+  "figs18": {
+    "label": "Figure S18",
+    "title": "Grid cells and interneurons follow the state together, but the wiring does not pick out the followers; direction of the connections along the probe, related to Figure 5",
+    "script": "paper/figure_code/fig5_supp_subnetwork.py",
+    "args": [],
+    "output": "fig5_supp_subnetwork.pdf",
+    "group": "supplementary",
+    "requires": ["nwb"],
+    "panels": {
+      "A": [0, 0, 0.29, 0.72],
+      "B": [0.29839, 0, 0.542136, 0.34951],
+      "C": [0.542136, 0, 0.785881, 0.34951],
+      "D": [0.785881, 0, 1, 0.34951],
+      "E": [0, 0.34951, 0.78742, 0.705196],
+      "F": [0.78742, 0.34951, 1, 0.705196],
+      "G": [0, 0.705196, 0.473705, 1],
+      "H": [0.473705, 0.705196, 0.798137, 1],
+      "I": [0.798137, 0.705196, 1, 1]
+    },
+    "page_size_points": [720.9698486328125, 654.6246337890625]
+  },
+  "figs19": {
+    "label": "Figure S19",
+    "title": "Narrow-spiking cells form a continuum in firing rate, with no upward step at the interneuron rate cut, related to Figure 5",
+    "script": "paper/figure_code/fig5_supp_narrow_continuum.py",
+    "args": [],
+    "output": "fig5_supp_narrow_continuum.pdf",
+    "group": "supplementary",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.336123, 0.352981],
+      "B": [0.336123, 0, 0.672667, 0.352981],
+      "C": [0.672667, 0, 1, 0.352981],
+      "D": [0, 0.352981, 0.337092, 0.691617],
+      "E": [0.337092, 0.352981, 0.674634, 0.691617],
+      "F": [0.674634, 0.352981, 1, 0.691617],
+      "G": [0, 0.691617, 0.336123, 1],
+      "H": [0.336123, 0.691617, 0.680534, 1],
+      "I": [0.680534, 0.691617, 1, 1]
+    },
+    "page_size_points": [564.0756225585938, 525.4334716796875]
+  },
+  "fige01": {
+    "label": "Figure E1",
+    "title": "Open-field coding of the cells of each structure, formerly with Figure 2",
+    "script": "paper/figure_code/fig1_supp_of_decomp.py",
+    "args": [],
+    "output": "fig1_supp_of_decomp.pdf",
+    "group": "extra",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 1, 0.26],
+      "B": [0, 0.26, 0.59, 0.47],
+      "C": [0.59, 0.26, 1, 0.47],
+      "D": [0, 0.47, 1, 0.82],
+      "E": [0, 0.82, 0.25, 1],
+      "F": [0.25, 0.82, 0.5, 1],
+      "G": [0.5, 0.82, 0.75, 1],
+      "H": [0.75, 0.82, 1, 1]
+    },
+    "reference_note": "Only a raster PNG is archived upstream; reference exports retain its raster resolution.",
+    "page_size_points": [452.94545454545454, 589.7454545454545]
+  },
+  "fige02": {
+    "label": "Figure E2",
+    "title": "Recording sites are biased toward superficial layers medially, and what that does to the mediolateral results, formerly with Figure 4",
+    "script": "paper/figure_code/fig3_supp_laminar.py",
+    "args": [],
+    "output": "fig3_supp_laminar.pdf",
+    "group": "extra",
+    "requires": [],
+    "panels": {
+      "A": [0, 0, 0.247, 1],
+      "B": [0.247, 0, 0.475, 1],
+      "C": [0.475, 0, 0.743, 1],
+      "D": [0.743, 0, 1, 1]
+    },
+    "page_size_points": [706.9874877929688, 227.02587890625]
+  },
+  "fige03": {
+    "label": "Figure E3",
+    "title": "The same state, described separately by each structure, formerly with Figure 7",
+    "script": "paper/figure_code/fig6_region_examples.py",
+    "args": [],
+    "output": "fig6_region_examples.pdf",
+    "group": "extra",
+    "requires": ["nwb"],
+    "panels": {
+      "A": [0, 0, 1, 0.536],
+      "B": [0, 0.536, 1, 1]
+    },
+    "page_size_points": [597.82470703125, 365.7668762207031]
+  },
+  "fige04": {
+    "label": "Figure E4",
+    "title": "The state outside MEC, where MEC does not dominate the sample, formerly with Figure 7",
+    "script": "paper/figure_code/fig6_supp_region_examples.py",
+    "args": [],
+    "output": "fig6_supp_region_examples.pdf",
+    "group": "extra",
+    "requires": ["nwb"],
+    "panels": {
+      "A": [0, 0, 1, 0.31],
+      "B": [0, 0.31, 1, 0.539],
+      "C": [0, 0.539, 1, 0.768],
+      "D": [0, 0.768, 1, 1]
+    },
+    "page_size_points": [603.5562133789062, 562.9028930664062]
+  }
+}

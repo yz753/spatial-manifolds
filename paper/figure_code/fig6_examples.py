@@ -24,6 +24,9 @@ split by state.
 Usage:  python3 fig6_examples.py
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -42,7 +45,7 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, lo
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
-LFP = str(_paths.DATA_ROOT) + '/lfp'
+LFP = str(_paths.DATA_ROOT) + _configured_file('lfp')
 SMOOTH = 5
 
 # chosen from the ranking in the docstring; the last is the incumbent, kept so
@@ -54,7 +57,7 @@ TRACES = (('amp', 'Theta amp.', '#b5651d'),
 
 
 def load():
-    T = pd.read_csv(f'{LFP}/theta_frequency.csv')
+    T = pd.read_csv(_configured_file('theta_frequency_csv', root=LFP))
     T['anch'] = T.anch.astype(bool)
     return T
 
@@ -161,7 +164,7 @@ if __name__ == '__main__':
                     label='non-anchored')]
     fig.legend(handles=h, loc='lower center', ncol=2, fontsize=9, frameon=False,
                bbox_to_anchor=(.5, -.012))
-    out = f'{FIG}/fig6_example_candidates.pdf'
+    out = _configured_file("fig6_example_candidates_pdf", root=FIG)
     plt.savefig(out, dpi=180, bbox_inches='tight')
     print('saved', out)
     for mo, dy in CANDIDATES:

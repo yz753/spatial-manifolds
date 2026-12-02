@@ -1,5 +1,6 @@
 """Reusable attractor spectral_components methods; study execution lives in scripts/."""
 
+
 import numpy as np
 from sklearn.decomposition import PCA, FastICA
 

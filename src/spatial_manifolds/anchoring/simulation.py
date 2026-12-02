@@ -1,5 +1,6 @@
 """Reusable anchoring simulation methods; study execution lives in scripts/."""
 
+
 import numpy as np
 
 TRACK_CM, BS_CM = 200.0, 2.0

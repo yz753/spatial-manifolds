@@ -15,6 +15,9 @@ Usage:
 Writes waveform_cards_<session>.pdf (or --out), six units to an A4 page.
 """
 
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -25,7 +28,7 @@ import matplotlib.pyplot as plt                                         # noqa: 
 import numpy as np                                                      # noqa: E402
 from matplotlib.backends.backend_pdf import PdfPages                    # noqa: E402
 
-FILE = str(_paths.DATA_ROOT) + '/waveforms/clark2025_waveforms.npz'
+FILE = str(_paths.DATA_ROOT) + _configured_file('waveforms_clark2025_waveforms_npz_2')
 LAB_C = {'good': '#1b998b', 'mua': '#e09f3e', 'non_soma': '#6d2e9e', 'noise': '0.5', '': '0.5'}
 
 
@@ -109,7 +112,7 @@ def main():
             D = S.setdefault(ses, load(ses, path))
             note = f'{ses}  {r.note}\n' if 'note' in r and isinstance(r.note, str) else f'{ses}\n'
             items.append((D, list(D['unit_ids']).index(r.cluster_id), note))
-        write(items, opt('--out', 'waveform_cards.pdf'))
+        write(items, opt('--out', _configured_file("waveform_cards_pdf")))
         return
     args = [a for a in sys.argv[1:] if not a.startswith('--') and a != path]
     ses, units = args[0], [int(u) for u in args[1:]]
@@ -117,7 +120,7 @@ def main():
     uid = list(D['unit_ids'])
     idx = [uid.index(u) for u in units] if units else \
         [k for k in range(len(uid)) if D['bombcell'][k] != 'noise']
-    write([(D, i, '') for i in idx], opt('--out', f'waveform_cards_{ses}.pdf'), ses)
+    write([(D, i, '') for i in idx], opt('--out', _configured_file("waveform_cards_session_pdf", session=ses)), ses)
 
 
 if __name__ == '__main__':

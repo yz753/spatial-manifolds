@@ -47,6 +47,9 @@ so the figure cannot drift from the pipeline. Cached to CLF_CACHE and GATE_CACHE
 delete those to force a re-run.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -77,12 +80,12 @@ plt.rcParams['mathtext.it'] = 'Arial:italic'
 plt.rcParams['mathtext.bf'] = 'Arial:bold'
 plt.rcParams['pdf.fonttype'] = 42
 
-SIMDIR = str(_paths.DATA_ROOT) + '/classifier_sim'
+SIMDIR = str(_paths.DATA_ROOT) + _configured_file('classifier_sim')
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig1_supp_classifier.pdf'
+OUT = _configured_file("fig1_supp_classifier_pdf", root=FIG)
 os.makedirs(SIMDIR, exist_ok=True)
-CLF_CACHE = f'{SIMDIR}/classifier_validation_cache.npz'
-GATE_CACHE = f'{SIMDIR}/classifier_gate_sweep_cache.npz'
+CLF_CACHE = _configured_file('classifier_validation_cache_npz', root=SIMDIR)
+GATE_CACHE = _configured_file('classifier_gate_sweep_cache_npz', root=SIMDIR)
 
 # ============================ the simulation ===================================
 TRACK_CM, BS_CM = 200., 2.
@@ -267,7 +270,7 @@ CM, CM_F, CM_NF = _cm(LAB, OK), _cm(LAB, BOTH), _cm(LAB_NF, BOTH)
 # t-1 and the first 30 cm of trial t, so at the two switches it straddles two
 # states; it is scored against trial t's own state, and also without the trials
 # either side of a switch.
-SEG_CACHE = f'{SIMDIR}/classifier_stretch_cache.npz'
+SEG_CACHE = _configured_file('classifier_stretch_cache_npz', root=SIMDIR)
 _bb = lambda tc: np.concatenate([np.r_[np.full((1, 15), np.nan), tc[:-1, -15:]], tc[:, :15]], axis=1)
 STRETCH = {'whole track': lambda tc: tc, 'task region': lambda tc: tc[:, 25:55], 'black box': _bb}
 if os.path.exists(SEG_CACHE):

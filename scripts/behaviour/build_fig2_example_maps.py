@@ -19,6 +19,8 @@ output, so EXAMPLES is the only place they are set.
 Writes data/population_state/fig2_example_maps.npz.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np
 from spatial_manifolds.anchoring import segments as B
@@ -26,7 +28,7 @@ from spatial_manifolds.anchoring.example_maps import EXAMPLES, choose_cells, ses
 
 HERE = str(_paths.WORK_ROOT)
 
-OUT = f'{B.PS}/fig2_example_maps.npz'
+OUT = _configured_file('b_ps_fig2_example_maps_npz', B_PS=B.PS)
 
 if __name__ == '__main__':
     out = {}

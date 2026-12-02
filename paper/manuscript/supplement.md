@@ -18,7 +18,7 @@ Each cell's open-field firing was decomposed into coding of position (P), head d
 
 **Cells.** All curated cells (grid, non-grid spatial and non-spatial) with at least 100 open-field spikes in the sessions carrying anchoring labels were decomposed, grouped by the region families of Figures S3 and S4 (MEC, visual cortex, the subicular complex and cerebellum).
 
-Implementation: `of_xgb_decomp.py` (run by `run_of_xgb.sh`), writing `data/of_xgb/of_xgb_cells.csv`.
+Implementation: `open_field_tuning.py` (run by `run_of_xgb.sh`), writing `data/of_xgb/of_xgb_cells.csv`.
 
 > **NOTE — depth.** Depth = number of input columns is the representational bound. In test cells, models fitted at that depth still scored below the same models at twice the depth (position alone 0.155 vs 0.177 bits/spike, cell 99 of M26 D18) even with the 1,000-tree, 30-round limit, because greedy boosting rarely assembles the 2*ᵖ* cooperating trees a box needs. Depth = 2 × columns (one tree can isolate a box with two splits per variable) was considered and not adopted. If class fractions look conservative, this is the first thing to revisit.
 

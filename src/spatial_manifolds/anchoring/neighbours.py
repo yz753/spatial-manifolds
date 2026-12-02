@@ -1,19 +1,22 @@
 """Reusable anchoring neighbours methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score
 
-PS = str(_paths.DATA_ROOT) + "/population_state"
-NT = f"{PS}/neighbour_test"
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
+NT = _configured_file('neighbour_test', root=PS)
 REGIONS = ["MEC", "VIS", "SUB", "CB"]
 MIN_CELLS = {"MEC": 15, "VIS": 15, "SUB": 15, "CB": 10}  # as fig1_supp_nonmec.py
 NEAR = 3  # the cued neighbour must lie within this many trials before
 MIN_OUT = 5  # hits and misses each, among usable uncued trials
 N_SHIFT, SHIFT_MIN = 200, 5
 N_PC = 5
-SPEED_PROF = f"{NT}/speed_profiles.npz"
+SPEED_PROF = _configured_file('nt_speed_profiles_npz', NT=NT)
 LAGS = range(1, 9)
 VARIANTS = ("full", "pre", "pre2", "bb", "bb0", "tz")
 STATE = "pc1"

@@ -1,5 +1,8 @@
 """Reusable behaviour trial_table methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import numpy as np, pandas as pd
@@ -7,7 +10,7 @@ import pynapple as nap
 from spatial_manifolds.anchoring.classifier import load_session_labels
 from spatial_manifolds.data.session import clip_trials, vr_paths
 
-PS = str(_paths.DATA_ROOT) + "/population_state"
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
 RUN_SPEED = 3.0
 
 
@@ -49,7 +52,7 @@ def session(mo, dy):
     )
 
 
-TABLE = f"{PS}/trial_table.csv"
+TABLE = _configured_file('trial_table_csv', root=PS)
 
 
 def load_trial_table(verbose=True):

@@ -1,5 +1,8 @@
 """Reusable lfp speed_tuning methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np, pandas as pd
 import pynapple as nap
@@ -7,7 +10,7 @@ from sklearn.linear_model import Ridge
 from sklearn.model_selection import KFold
 from spatial_manifolds.data.session import TL, clip_trials, spatial_cell_ids, vr_paths
 
-OUT = str(_paths.DATA_ROOT) + "/lfp"
+OUT = str(_paths.DATA_ROOT) + _configured_file('lfp')
 BIN = 0.25  # s
 RUN = 3.0  # cm/s, the stop threshold used throughout
 MINBIN = 100  # bins per state before a cell contributes

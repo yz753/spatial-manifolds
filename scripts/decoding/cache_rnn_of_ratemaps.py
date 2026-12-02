@@ -11,22 +11,25 @@ Units cached: the top grid-score units (the ones the slice was chosen to cross
 ~3 fields of) plus a few near-zero-grid-score units for contrast.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import sys
 
 import numpy as np
 import torch
 
-REPO = str(_paths.REPO_ROOT) + '/GRID-PATTERN-FORMATION'
+REPO = str(_paths.REPO_ROOT) + _configured_file('grid_pattern_formation')
 sys.path.insert(0, REPO)
 from model import RNN
 from place_cells import PlaceCells
 from trajectory_generator import TrajectoryGenerator
 from visualize import compute_ratemaps
 
-NET = str(_paths.DATA_ROOT) + '/rnn_xgboost/survey_s7_Ng1024'
-CACHE = str(_paths.DATA_ROOT) + '/rnn_xgboost/net7_1D_track_sim'
-OUT = f'{CACHE}/of_ratemaps_cache.npz'
+NET = str(_paths.DATA_ROOT) + _configured_file('rnn_xgboost_survey_s7_ng1024')
+CACHE = str(_paths.DATA_ROOT) + _configured_file('rnn_xgboost_net7_1d_track_sim')
+OUT = _configured_file('of_ratemaps_cache_npz', root=CACHE)
 RES, N_AVG = 50, 250
 
 DEVICE = ('mps' if torch.backends.mps.is_available()
@@ -47,7 +50,7 @@ o.box_width = o.box_height = 2.2
 o.device = DEVICE
 
 pc = PlaceCells(o)
-pc.us = torch.tensor(np.load(f'{NET}/place_cells.npy'),
+pc.us = torch.tensor(np.load(_configured_file('net_place_cells_npy', NET=NET)),
                      dtype=torch.float32).to(DEVICE)
 model = RNN(o, pc).to(DEVICE)
 model.load_state_dict(torch.load(f'{NET}/ckpt.pth',
@@ -55,7 +58,7 @@ model.load_state_dict(torch.load(f'{NET}/ckpt.pth',
 model.eval()
 tg = TrajectoryGenerator(o, pc)
 
-gs = np.load(f'{NET}/multiscale_scores.npz')['grid_scores']
+gs = np.load(_configured_file('net_multiscale_scores_npz', NET=NET))['grid_scores']
 grid_order = np.argsort(gs)[::-1]
 # The slice was chosen against the top-4 grid units, so those are the ones whose
 # fields it actually crosses -- cache them, plus near-zero-score units for

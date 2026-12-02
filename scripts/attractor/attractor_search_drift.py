@@ -14,6 +14,9 @@ Reads the cache and attractor_search_cells{,_null}.csv
 Writes data/population_state/attractor_search_drift{,_null}.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import glob
 import os
 
@@ -23,10 +26,10 @@ from spatial_manifolds.attractor import phase_alignment as EV
 PS = EV.PS
 SIG = [None, 600, 200, 50]          # bins of 100 ms: none, 60 s, 20 s, 5 s
 NULLRUN = os.environ.get('NULL') == '1'
-CS = pd.read_csv(f'{PS}/attractor_search_cells{"_null" if NULLRUN else ""}.csv')
+CS = pd.read_csv(_configured_file('attractor_search_cells_null_if_nullrun_else_csv', root=PS, null_if_NULLRUN_else='_null' if NULLRUN else ''))
 rng = np.random.default_rng(3)
 rows = []
-for f in sorted(glob.glob(f'{PS}/attractor_cache/M*D*.npz')):
+for f in sorted(glob.glob(_configured_file('attractor_cache_m_d_npz', root=PS))):
     z = np.load(f); mo, dy = int(z['mouse']), int(z['day'])
     cells = list(z['cells']); mod_i = np.array([cells.index(c) for c in z['module']]); phi = z['phi']
     R0 = z['R'].astype(float)
@@ -69,5 +72,5 @@ for f in sorted(glob.glob(f'{PS}/attractor_cache/M*D*.npz')):
             m = np.nanmean(acc, 0)
             rows.append(dict(mouse=mo, day=dy, sig=sg or 0, half_a=m[0], half_n=m[1], sel_a=m[2], sel_n=m[3], un_a=m[4], un_n=m[5]))
     print(mo, dy, flush=True)
-D = pd.DataFrame(rows); D.to_csv(f'{PS}/attractor_search_drift{"_null" if NULLRUN else ""}.csv', index=False)
+D = pd.DataFrame(rows); D.to_csv(_configured_file('attractor_search_drift_null_if_nullrun_else_csv', root=PS, null_if_NULLRUN_else='_null' if NULLRUN else ''), index=False)
 print(D.groupby('sig').median(numeric_only=True).round(3).drop(columns=['mouse','day']))

@@ -1,4 +1,6 @@
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 import pynapple as nap
 from pathlib import Path
 
@@ -13,13 +15,13 @@ def load_session(args) -> tuple[nap.NWBFile, Path, nap.TsGroup]:
     )
     session_file = (
         session_path
-        / f'sub-{args.mouse}_day-{args.day:0>2}_ses-{args.session_type}_beh.nwb'
+        / _configured_file('sub_args_mouse_day_args_day_0_2_ses_args_session_type_beh_nwb', args_mouse=args.mouse, args_day=args.day, args_session_type=args.session_type)
     )
     assert session_file.exists(), f'Could not find {session_file}.'
     if hasattr(args, 'sorter'):
         clusters_file = (
             session_path
-            / f'sub-{args.mouse}_day-{args.day:0>2}_ses-{args.session_type}_srt-{args.sorter}_clusters.npz'
+            / _configured_file('s_mouse_day_args_day_0_2_ses_args_session_type_srt_args_sorter_clusters_npz', args_mouse=args.mouse, args_day=args.day, args_session_type=args.session_type, args_sorter=args.sorter)
         )
         if clusters_file.exists():
             return (

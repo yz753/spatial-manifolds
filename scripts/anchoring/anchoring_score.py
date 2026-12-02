@@ -22,6 +22,9 @@ grouping only.
 Writes data/population_state/anchoring_score/M{mo}D{dy}.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -37,14 +40,14 @@ from spatial_manifolds.anchoring.classifier import load_session_labels, smooth_n
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUTD = f'{PS}/anchoring_score'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUTD = _configured_file('anchoring_score', root=PS)
 MIN_SHIFT_CM = 30.0
 MIN_LAPS = 20
 
 from spatial_manifolds.data import session as _g
 vr_paths, clip_trials, TL, NBIN = _g.vr_paths, _g.clip_trials, _g.TL, _g.NBIN
-REG = pd.read_csv(f'{PS}/pc1_by_region.csv')
+REG = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))
 
 
 def region(a):
@@ -115,7 +118,7 @@ def session(mo, dy):
         G[j], R0[j], P[j] = score_cell(S)
     lab = np.asarray(z['labels'], float)[use]
     os.makedirs(OUTD, exist_ok=True)
-    np.savez_compressed(f'{OUTD}/M{mo}D{dy}.npz', cluster_id=np.array(cl),
+    np.savez_compressed(_configured_file('outd_m_mouse_d_day_npz', OUTD=OUTD, mouse=mo, day=dy), cluster_id=np.array(cl),
                         region=np.array([region(rr.brain_region.get(c, '')) for c in cl]),
                         g=G.astype(np.float32), r0=R0.astype(np.float32), p=P.astype(np.float32),
                         nspk=nspk, label=lab, pop_anch=np.asarray(z['pc1'], float) > 0,
@@ -126,10 +129,10 @@ def session(mo, dy):
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
     sess = sorted({(int(f.split('M')[1].split('D')[0]), int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     t0 = time.time()
     for mo, dy in [s for i, s in enumerate(sess) if i % nw == w]:
-        if os.path.exists(f'{OUTD}/M{mo}D{dy}.npz'):
+        if os.path.exists(_configured_file('outd_m_mouse_d_day_npz', OUTD=OUTD, mouse=mo, day=dy)):
             continue
         try:
             n = session(mo, dy)

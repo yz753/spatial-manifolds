@@ -43,6 +43,9 @@ the same with each lap's positions circularly shifted by its own random offset.
 Writes data/manifold_supp/results/M{mo}D{dy}.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -58,7 +61,7 @@ from sklearn.model_selection import GroupKFold
 from sklearn.neighbors import KNeighborsRegressor, NearestNeighbors
 
 ROOT = str(_paths.REPO_ROOT)
-IND = f'{_paths.DATA_ROOT}/manifold_supp'
+IND = _configured_file('manifold_supp', root=_paths.DATA_ROOT)
 OUTD = f'{IND}/results'
 TL = 200.0
 WIN = 5                    # bins per window (0.5 s)
@@ -205,7 +208,7 @@ def session(fn):
             dec[f'{enm}_{st}_null'] = decode_pos(E[m], pn, lw[m], rng)
     os.makedirs(OUTD, exist_ok=True)
     np.savez_compressed(
-        f'{OUTD}/{key}.npz', P3=Pw[:, :3].astype(np.float32), U=U.astype(np.float32),
+        _configured_file('outd_key_npz', OUTD=OUTD, key=key), P3=Pw[:, :3].astype(np.float32), U=U.astype(np.float32),
         C=Cw.astype(np.float32), pos=pw, lap=lw, anch=a, n_cells=X.shape[1],
         cls=z['cls'], var_expl=pca.explained_variance_ratio_,
         H_anch=H['anch'], H_non=H['non'], Hc_anch=Hc['anch'], Hc_non=Hc['non'], dgm_anch=H['anch_dgm'], dgm_non=H['non_dgm'],
@@ -223,11 +226,11 @@ def session(fn):
 
 
 if __name__ == '__main__':
-    files = sorted(glob.glob(f'{IND}/M*D*.npz'))
+    files = sorted(glob.glob(_configured_file('ind_m_d_npz', IND=IND)))
     if len(sys.argv) > 1:
         files = [f for f in files if any(a_ in f for a_ in sys.argv[1:])]
     for fn in files:
-        if os.path.exists(f'{OUTD}/{os.path.basename(fn)}') and len(sys.argv) == 1:
+        if os.path.exists(_configured_file('outd_os_path_basename_fn', OUTD=OUTD, os_path_basename_fn=os.path.basename(fn))) and len(sys.argv) == 1:
             continue
         try:
             session(fn)

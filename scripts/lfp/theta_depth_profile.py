@@ -37,6 +37,9 @@ Trials are speed-matched between states as everywhere else in Figure 8.
 Writes data/lfp/theta_depth_profile.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -54,7 +57,7 @@ from spatial_manifolds.lfp.session import FS, LFP_ROOT, clip_trials, speed_match
 import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{_paths.DATA_ROOT}/lfp/theta_depth_profile.npz'
+OUT = _configured_file('lfp_theta_depth_profile_npz', root=_paths.DATA_ROOT)
 
 THETA = (6., 10.)
 WIN = int(.2 * FS)            # +/- 200 ms, as in the published figures
@@ -73,7 +76,7 @@ def shank_of(cid):
 
 def ent_groups_one_shank(mo, dy, names):
     """Entorhinal channel groups on the best shank, ordered by probe depth."""
-    A = pd.read_csv(f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv')
+    A = pd.read_csv(_configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy))
     A['shank'] = A.device_contact_id.map(shank_of)
     reg = dict(zip(A.channel_id, A.brain_region.astype(str)))
     dep = dict(zip(A.channel_id, A.coord_probe_y))
@@ -97,7 +100,7 @@ def ent_groups_one_shank(mo, dy, names):
 
 
 def run_session(mo, dy, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
     if not os.path.exists(lf):
         return None
     fh = h5py.File(lf, 'r')
@@ -113,7 +116,7 @@ def run_session(mo, dy, rng):
     bpth, cp = vr_paths(mo, dy)
     beh = nap.load_file(bpth); clusters = nap.load_file(cp)
     trials, _ = clip_trials(beh['trials'].as_dataframe(), clusters)
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):
         fh.close(); return None
@@ -183,7 +186,7 @@ def run_session(mo, dy, rng):
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     sess = sorted(set(zip(T.mouse.astype(int), T.day.astype(int))))
     store, t0 = {}, time.time()
     for mo, dy in sess:

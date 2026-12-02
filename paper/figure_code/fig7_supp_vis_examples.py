@@ -44,6 +44,9 @@ least 25 cells in each structure and the clearest contrast between them, from
 mice not already shown (M26 D18, M28 D19).
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 
@@ -59,7 +62,7 @@ from spatial_manifolds.curation import anatomy_slice as ANA
 import fig2_supp_vis_anchored as F
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels, major_transitions
 
-OUT = f'{F.FIG}/fig7_supp_vis_examples.pdf'
+OUT = _configured_file("f_fig_fig7_supp_vis_examples_pdf", F_FIG=F.FIG)
 # Example sessions reach far into both structures (90th-percentile distance from
 # the border >= MIN_EXTENT on each side), on reliable axes; M27 D23, the earlier
 # example, has every visual cell within ~190 um of MEC and is now excluded.
@@ -88,13 +91,13 @@ LCOL = {'MEC': '0.15', 'VIS': F.RCOL['VIS']}
 TAC = ListedColormap([NONANCH_COLOR, ANCH_COLOR]); TAC.set_bad('white')
 from matplotlib.colors import LinearSegmentedColormap as _LSC
 AGREE_CMAP = _LSC.from_list('agree', ['#3a3a3a', '#9a9a9a', '#ffffff', '#f4a259', '#b35806'])
-REG = pd.read_csv(f'{F.PS}/pc1_by_region.csv')
+REG = pd.read_csv(_configured_file('f_ps_pc1_by_region_csv', F_PS=F.PS))
 _DV = {(int(a), int(b), int(c)): float(y) for a, b, c, y in
        F.CELLXYZ[['mouse', 'day', 'cluster_id', 'coord_SCs_y']].itertuples(index=False)}
 MIN_AXIS = 10            # varying cells needed to build a structure's PC1
 # H: agreement against distance from the border, single-shank sessions only
-BORDER_CSV = f'{F.PS}/s15_border_agreement.csv'
-SESS_CSV = f'{F.PS}/s15_border_sessions.csv'
+BORDER_CSV = _configured_file('f_ps_s15_border_agreement_csv', F_PS=F.PS)
+SESS_CSV = _configured_file('f_ps_s15_border_sessions_csv', F_PS=F.PS)
 MIN_CELLS = 8            # scored cells for a session's within-session rho
 MIN_HALF = 5             # varying visual cells in each half of the near/far split
 MAX_SPAN = 100.          # um, mediolateral span of a single-shank session
@@ -102,9 +105,9 @@ N_SHIFT = 100
 BORDER_AXIS_EXCLUDE_UM = 0.0   # I: axes from all cells
 WIN = 15                 # trials either side of a switch (E)
 N_TRIG_NULL = 200        # time shifts per session for E's null
-SH_SESS = f'{F.PS}/s15_shared_sessions.csv'
-SH_CELL = f'{F.PS}/s15_shared_cells.csv'
-SH_TRIG = f'{F.PS}/s15_shared_triggered.npz'
+SH_SESS = _configured_file('f_ps_s15_shared_sessions_csv', F_PS=F.PS)
+SH_CELL = _configured_file('f_ps_s15_shared_cells_csv', F_PS=F.PS)
+SH_TRIG = _configured_file('f_ps_s15_shared_triggered_npz', F_PS=F.PS)
 
 
 def _cls(acr):
@@ -436,8 +439,8 @@ def border_stats(d, y='excess'):
                 p_lmm=float(fit.pvalues['dist_mm']))
 
 
-EXTENT_CSV = f'{F.PS}/s15_extent.csv'
-CELL_DIST_CSV = f'{F.PS}/s15_cell_dist.csv'
+EXTENT_CSV = _configured_file('f_ps_s15_extent_csv', F_PS=F.PS)
+CELL_DIST_CSV = _configured_file('f_ps_s15_cell_dist_csv', F_PS=F.PS)
 EXCLUDE_UM = 100.0      # cells nearer than this to the other structure are left out of F-I
 MIN_EXTENT = 500.0       # um: 90th-percentile distance from the border, each side
 
@@ -541,7 +544,6 @@ def pair_matrix(mo, dy):
     return Zm[np.ix_(var, var)], n_vis
 
 
-
 def pick_followers(mo, dy, n=5, by_agree=(), force=None, min_vis=2, dorsal=False):
     """n switching (not locked) cells, at least min_vis of them visual.
 
@@ -630,7 +632,6 @@ def maps_panel(fig, gs, mo, dy, picks, letter):
             sp.set_visible(False)
 
 
-
 THETA_MOD = 0.07     # open-field theta index above which a cell counts as theta-modulated
 THETA_WIN_UM = 200.0  # depth window for the running fraction
 
@@ -649,14 +650,14 @@ def all_theta_index(mo, dy):
     import os as _os
     from scipy.ndimage import gaussian_filter1d
     from scipy.signal import welch
-    out = f'{F.PS}/theta_index_all_M{mo}D{dy}.csv'
+    out = _configured_file('f_ps_theta_index_all_m_mouse_d_day_csv', F_PS=F.PS, mouse=mo, day=dy)
     if _os.path.exists(out):
         return pd.read_csv(out).set_index('cluster_id').theta_index
     import pynapple as _nap
     src = str(_paths.NWB_ROOT)
     acc = {}
     for ses in ('OF1', 'OF2', 'VR'):
-        p = f'{src}/M{mo}/D{dy}/{ses}/sub-M{mo}_ses-D{dy}_typ-{ses}_srt-kilosort4_clusters.npz'
+        p = _configured_file('_d_day_session_sub_m_mouse_ses_d_day_typ_session_srt_kilosort4_clusters_npz', root=src, mouse=mo, day=dy, session=ses)
         if not _os.path.exists(p):
             continue
         cl = _nap.load_file(p)
@@ -686,7 +687,7 @@ MIN_SPK_SESSION = 20
 
 
 # histology sections per mouse: (image, sections, um per px)
-HIST = {26: ('M26_sections.png', 17, 500 / 85), 21: ('M21_sections.png', 17, 500 / 77)}
+HIST = {26: (_configured_file('m26_sections_png'), 17, 500 / 85), 21: (_configured_file('m21_sections_png'), 17, 500 / 77)}
 
 
 def hist_section(mo, shank):
@@ -697,7 +698,7 @@ def hist_section(mo, shank):
     from scipy.signal import find_peaks
     Image.MAX_IMAGE_PIXELS = None
     fn, n, um = HIST[mo]
-    a = np.asarray(Image.open(f'{F.ROOT}/data/histology/{fn}').convert('RGB')).astype(np.float32)
+    a = np.asarray(Image.open(_configured_file('histology_image', root=_paths.HISTOLOGY_ROOT, fn=fn)).convert('RGB')).astype(np.float32)
     W = a.shape[1] / n
     ex = np.clip(a[..., 0] - .6 * a[..., 2] - 40, 0, None)
     sig = np.array([ex[:, int(round(i * W)):int(round((i + 1) * W))].sum() for i in range(n)]); sig /= sig.max()
@@ -755,7 +756,7 @@ def draw_probe(ax, mo, dy, rr, vlim, marks=()):
     import probeinterface as pi
     from probeinterface.plotting import plot_probe
     probe = pi.get_probe('imec', 'NP2014')
-    A = pd.read_csv(f'{_paths.NWB_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv')
+    A = pd.read_csv(_configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=_paths.NWB_ROOT, mouse=mo, day=dy))
     on = set(zip(A.coord_probe_x.round().astype(int), A.coord_probe_y.round().astype(int)))
     xy = np.round(probe.contact_positions).astype(int)
     act = np.array([(x, y) in on for x, y in xy])

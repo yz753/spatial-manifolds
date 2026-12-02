@@ -30,6 +30,9 @@ for a per-cell score, and it is printed at the end.
 Writes data/population_state/of_speed_score.csv.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -45,7 +48,7 @@ from spatial_manifolds.curation.paper_units import curate
 
 ROOT = str(_paths.REPO_ROOT)
 SRC = str(_paths.NWB_ROOT)
-OUT = f'{_paths.DATA_ROOT}/population_state/of_speed_score.csv'
+OUT = _configured_file('population_state_of_speed_score_csv', root=_paths.DATA_ROOT)
 BIN = 0.2              # s
 SMOOTH = 2             # bins, boxcar on both rate and speed
 MIN_SPEED = 2.0        # cm/s, moving only
@@ -55,9 +58,8 @@ MIN_SPIKES = 100
 
 
 def session(mo, dy, of, rng):
-    bp = f'{SRC}/M{mo}/D{dy}/{of}/sub-M{mo}_ses-D{dy}_typ-{of}_beh.nwb'
-    cp = (f'{SRC}/M{mo}/D{dy}/{of}/sub-M{mo}_ses-D{dy}_typ-{of}'
-          '_srt-kilosort4_clusters.npz')
+    bp = _configured_file('m_mouse_d_day_session_sub_m_mouse_ses_d_day_typ_session_beh_nwb', root=SRC, mouse=mo, day=dy, session=of)
+    cp = (_configured_file('_d_day_session_sub_m_mouse_ses_d_day_typ_session_srt_kilosort4_clusters_npz', root=SRC, mouse=mo, day=dy, session=of))
     if not (os.path.exists(bp) and os.path.exists(cp)):
         return None
     beh = nap.load_file(bp)
@@ -110,12 +112,12 @@ def session(mo, dy, of, rng):
 
 if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
-    d = f'{_paths.DATA_ROOT}/population_state/labels'
+    d = _configured_file('population_state_labels', root=_paths.DATA_ROOT)
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
                    for f in os.listdir(d) if f.endswith('.npz')})
     mine = [s for i, s in enumerate(sess) if i % nw == w]
-    path = OUT if nw == 1 else OUT.replace('.csv', f'_w{w}.csv')
+    path = OUT if nw == 1 else OUT.replace('.csv', _configured_file('w_w_csv', w=w))
     out, t0 = [], time.time()
     if os.path.exists(path):
         out.append(pd.read_csv(path))

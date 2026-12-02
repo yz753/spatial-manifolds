@@ -59,6 +59,9 @@ nothing here ties that coupling to the anchoring state.
 Writes data/lfp/gamma_locking.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -75,7 +78,7 @@ from spatial_manifolds.lfp.session import FS, LFP_ROOT, clip_trials, speed_match
 import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{_paths.DATA_ROOT}/lfp/gamma_locking.csv'
+OUT = _configured_file('lfp_gamma_locking_csv', root=_paths.DATA_ROOT)
 
 BANDS = {'slow': (30., 48.), 'fast': (60., 100.)}
 RUN_SPEED = 3.0
@@ -105,7 +108,7 @@ def band_phase(x, lo, hi):
 
 
 def run_session(mo, dy, state, ident, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
     if not os.path.exists(lf):
         return []
     fh = h5py.File(lf, 'r')
@@ -114,7 +117,7 @@ def run_session(mo, dy, state, ident, rng):
     names = [n.decode() for n in
              fh['general/extracellular_ephys/electrodes/channel_name'][:]]
     ch2g = {c: i for i, n in enumerate(names) for c in n.split('_')}
-    ana = pd.read_csv(f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv')
+    ana = pd.read_csv(_configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy))
     ent = {c for c, r in zip(ana.channel_id, ana.brain_region.astype(str))
            if r.startswith('ENTm')}
     ent_groups = sorted({ch2g[c] for c in ent if c in ch2g})
@@ -217,8 +220,8 @@ def run_session(mo, dy, state, ident, rng):
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
-    U = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/unit_table.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
+    U = pd.read_csv(_configured_file('population_state_unit_table_csv', root=_paths.DATA_ROOT))
     ident = {(int(a), int(b), int(c)): d for a, b, c, d in
              U[['mouse', 'day', 'cluster_id', 'identity']].itertuples(index=False)
              if isinstance(d, str)}

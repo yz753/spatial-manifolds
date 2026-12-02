@@ -30,13 +30,16 @@ Two parameters, four independent targets. The model can fail.
 Writes data/population_state/phase_diffusion_fit.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np
 import pandas as pd
 
 ROOT = str(_paths.REPO_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{PS}/phase_diffusion_fit.csv'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file('phase_diffusion_fit_csv', root=PS)
 
 # measured targets, from drift_vs_remap.py / build_trial_maps.py on 494 grid cells
 TARGET = dict(r0_anch=0.381, r0_non=0.041, rbest_anch=0.590, rbest_non=0.557,
@@ -127,7 +130,7 @@ def floor_for(maps_by_cell, templates, rng):
 
 
 if __name__ == '__main__':
-    z = np.load(f'{PS}/drift_maps.npz', allow_pickle=True)
+    z = np.load(_configured_file('drift_maps_npz', root=PS), allow_pickle=True)
     maps, labels, bin_cm = z['maps'], z['labels'], float(z['bin_cm'])
     # real anchored templates, from cells with enough anchored trials
     T = []

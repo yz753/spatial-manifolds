@@ -15,6 +15,9 @@ The simulation is can_gate_model_2d.py; this script only draws it.
 Writes fig8_supp_can_model_2d.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import matplotlib
@@ -33,18 +36,18 @@ plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{FIG}/fig8_supp_can_model_2d.pdf'
+OUT = _configured_file("fig8_supp_can_model_2d_pdf", root=FIG)
 
 ANCH, NON = '#a8559e', '#3f9b8f'
 ACH = '#b8860b'
 TRACK = 200.0
 
-Z = np.load(f'{FIG}/can_gate_model_2d.npz')
+Z = np.load(_configured_file('can_gate_model_2d_npz', root=FIG))
 
 BANDS = [('theta', 6, 10), ('slow\n$\\gamma$', 30, 48),
          ('fast\n$\\gamma$', 60, 100)]
 LINE = [(48, 52), (98, 102), (148, 152)]
-_S = pd.read_csv(f'{_paths.DATA_ROOT}/lfp/spectrum_by_anchoring.csv')
+_S = pd.read_csv(_configured_file('lfp_spectrum_by_anchoring_csv', root=_paths.DATA_ROOT))
 _S = _S[~_S.freq.apply(lambda f: any(lo <= f <= hi for lo, hi in LINE))]
 _S = _S.pivot_table(index=['mouse', 'day', 'freq'], columns='state',
                     values='log_p').reset_index()
@@ -158,7 +161,7 @@ ax.tick_params(labelsize=6.5); ax.spines[['top', 'right']].set_visible(False)
 # ---- E: the bands, measured against the sheet and the ring -----------------
 ax = fig.add_subplot(gs[1, 0])
 lp(ax, 'E', x=-.20)
-R1 = np.load(f'{FIG}/can_gate_model.npz')
+R1 = np.load(_configured_file('can_gate_model_npz', root=FIG))
 w = .26
 for j, (nm, lo, hi) in enumerate(BANDS):
     g = measured(lo, hi)

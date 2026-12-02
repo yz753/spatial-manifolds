@@ -27,6 +27,9 @@ I     the state on the neighbouring cued trials against the uncued outcome, per
       classifier and with the neighbours' behaviour regressed out
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
@@ -48,8 +51,8 @@ CUED_C, UNCUED_C = '#3f9b4f', '#c0398d'                        # trial types, as
 # displays the state, nearest its structure's median black-box result) and set
 # in build_fig2_example_maps.EXAMPLES; read here from that script's output so
 # the maps and the rasters cannot come from different sessions.
-R = pd.read_csv(f'{PS}/neighbour_test.csv')
-EXMAPS = np.load(f'{PS}/fig2_example_maps.npz')                # build_fig2_example_maps.py
+R = pd.read_csv(_configured_file('neighbour_test_csv', root=PS))
+EXMAPS = np.load(_configured_file('fig2_example_maps_npz', root=PS))                # build_fig2_example_maps.py
 EX, EX_SUB, EX_VIS = (tuple(int(v) for v in EXMAPS[f'{r}_session']) for r in ('MEC', 'SUB', 'VIS'))
 
 
@@ -95,7 +98,7 @@ SP = np.load(SPEED_PROF)
 pc = np.arange(5, 200, 10)
 prof = {k: [] for k in [('nb', 1), ('nb', 0), ('b', 1), ('b', 0)]}
 for f in SP.files:
-    z = np.load(f'{NT}/{f}.npz', allow_pickle=True)
+    z = np.load(_configured_file('nt_f_npz', NT=NT, f=f), allow_pickle=True)
     for (t_, h_), L in prof.items():
         m = (z['ttype'] == t_) & (z['hit'] == h_)
         if m.sum() >= 5:
@@ -126,7 +129,7 @@ lp(axr, 'A', x=-.3, y=.95); clean(ax)
 SEG = [('box', None), ('task', (5, 11))]
 rows_ = []
 for f in SP.files:
-    z = np.load(f'{NT}/{f}.npz', allow_pickle=True)
+    z = np.load(_configured_file('nt_f_npz', NT=NT, f=f), allow_pickle=True)
     P, tt_, h_ = SP[f], z['ttype'], z['hit']
     prev = np.r_[np.full((1, P.shape[1]), np.nan), P[:-1]]
     v = {'box': np.nanmean(np.c_[prev[:, 17:20], P[:, 0:3]], 1), 'task': np.nanmean(P[:, 5:11], 1)}
@@ -299,7 +302,7 @@ row = gs[1].subgridspec(2, 1, height_ratios=[.1, 1], hspace=0)[1].subgridspec(1,
 
 
 def example(spec, ses, region, letter, title):
-    z = np.load(f'{NT}/M{ses[0]}D{ses[1]}.npz', allow_pickle=True)
+    z = np.load(_configured_file('nt_m_ses_0_d_ses_1_npz', NT=NT, ses_0=ses[0], ses_1=ses[1]), allow_pickle=True)
     fig2_example_panel.draw(fig, spec, z, region, EXMAPS[f'{region}_maps'],
                             EXMAPS[f'{region}_cells'], title, letter)
 
@@ -442,6 +445,6 @@ bars(fig.add_subplot(bh[1]), ['nbr_tz', 'nbr_bb', 'res_tz', 'res_bb'], ['tz', 'b
 bi = bot[2].subgridspec(2, 1, height_ratios=[.08, 1])
 ax = fig.add_subplot(bi[1]); verdict(ax); lp(ax, 'I', x=-.03, y=1.0)
 
-out = f'{FIG}/fig1_supp_neighbour_bars.pdf'
+out = _configured_file("fig1_supp_neighbour_bars_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'saved {out}')

@@ -51,6 +51,9 @@ Outputs
   fig_module_coherence.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import warnings
@@ -73,9 +76,9 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT_CSV = f'{PS}/module_coherence.csv'
-OUT_PDF = f'{FIG}/fig_module_coherence.pdf'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT_CSV = _configured_file('module_coherence_csv', root=PS)
+OUT_PDF = _configured_file("fig_module_coherence_pdf", root=FIG)
 
 SIGMA = 2.0
 MIN_MOD_CELLS = 3        # co-modular grid cells before a module is used
@@ -88,7 +91,7 @@ GRID_C = '#c04744'
 # build_trial_maps.py, so this script cannot drift from the rest of the pipeline
 from spatial_manifolds.data.session import CLS, NBIN, TL, clip_trials, vr_paths
 
-CLS = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications.csv')
+CLS = pd.read_csv(_configured_file('cell_classifications_csv_2', root=_paths.DATA_ROOT))
 GC = CLS[(CLS.cell_type == 'GC') & (CLS.grid_module.notna())]
 
 

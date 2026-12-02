@@ -1,5 +1,8 @@
 """Reusable anchoring example_maps methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import numpy as np
 import pynapple as nap
 from spatial_manifolds.anchoring import segments as B
@@ -32,7 +35,7 @@ def reliability(M, lab):
 def session_maps(region, mouse, day, n_cand=N_CAND):
     """Maps of the n_cand cells loading most on the whole-track state, with their
     ids, loadings, mean rates and anchored-trial reliability."""
-    z = np.load(f"{B.OUT}/M{mouse}D{day}.npz", allow_pickle=True)
+    z = np.load(_configured_file('b_out_m_mouse_d_day_npz', B_OUT=B.OUT, mouse=mouse, day=day), allow_pickle=True)
     m = z["region"] == region
     L = z["labels_full"][m]
     ids = z["cluster_id"][m].astype(int)

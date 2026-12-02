@@ -30,6 +30,9 @@ about arousal or engagement rather than about an error signal.
 Writes data/lfp/gamma_vs_decode_error.csv, one row per session.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import warnings
@@ -47,10 +50,10 @@ ROOT = str(_paths.REPO_ROOT)
 
 FIG = str(_paths.WORK_ROOT)
 
-OUT_CSV = f'{_paths.DATA_ROOT}/lfp/gamma_vs_decode_error.csv'
+OUT_CSV = _configured_file('lfp_gamma_vs_decode_error_csv', root=_paths.DATA_ROOT)
 
 def main():
-    sess = sorted(glob.glob(f'{LFP_ROOT}/M*/D*/VR'))
+    sess = sorted(glob.glob(_configured_file('m_d_vr', root=LFP_ROOT)))
     if not sess:
         raise SystemExit(
             f'no sessions under {LFP_ROOT} -- mount the LFP volume. The '
@@ -59,8 +62,8 @@ def main():
     print(f'{len(sess)} LFP sessions')
     rows = []
     for d in sess:
-        mo = int(d.split('/M')[1].split('/')[0])
-        dy = int(d.split('/D')[1].split('/')[0])
+        mo = int(d.split(_configured_file('m'))[1].split('/')[0])
+        dy = int(d.split(_configured_file('d'))[1].split('/')[0])
         try:
             S = session(mo, dy)
         except Exception as e:
@@ -150,7 +153,7 @@ def draw():
     ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 
     fig.tight_layout()
-    out = f'{FIG}/gamma_vs_decode_error.pdf'
+    out = _configured_file("gamma_vs_decode_error_pdf", root=FIG)
     fig.savefig(out, dpi=300, bbox_inches='tight')
     print(f'wrote {out}')
 

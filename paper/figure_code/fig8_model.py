@@ -65,6 +65,9 @@ another, so the correction is missing rather than moved.
 Writes fig8_model.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import matplotlib
@@ -82,7 +85,7 @@ plt.rcParams['mathtext.bf'] = 'Arial:bold'
 plt.rcParams['pdf.fonttype'] = 42
 
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig8_model.pdf'
+OUT = _configured_file("fig8_model_pdf", root=FIG)
 
 SELF_C = '#2b6cb0'     # self-motion drive
 LAND_C = '#c04744'     # landmark drive

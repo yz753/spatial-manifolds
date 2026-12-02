@@ -28,6 +28,9 @@ SRC holds M*/D*/{VR,OF1}/*_analyzer.zarr. In OUT every key is
     W['M25D16_VR/unit_ids'], W['M25D16_VR/avg']           # avg: units x 90 x N_CHAN
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import json
@@ -44,8 +47,8 @@ N_SPK = 2000      # spikes kept per unit for amplitude/drift plots
 N_SIM = 5         # most similar units kept per unit
 TYPES = ('VR', 'OF1')
 SRC = str(_paths.NWB_ROOT)
-PARTS = str(_paths.DATA_ROOT) + '/waveforms/parts'
-OUT = str(_paths.DATA_ROOT) + '/waveforms/clark2025_waveforms.npz'
+PARTS = str(_paths.DATA_ROOT) + _configured_file('waveforms_parts')
+OUT = str(_paths.DATA_ROOT) + _configured_file('waveforms_clark2025_waveforms_npz_2')
 
 
 def pack_session(zpath, out):
@@ -70,7 +73,7 @@ def pack_session(zpath, out):
     sd_n = sd.transpose(0, 2, 1)[rows, near].transpose(0, 2, 1).astype(np.float16)
     del avg, sd
 
-    bc = glob.glob(zpath.replace('_analyzer.zarr', '_bombcell_curation.json'))
+    bc = glob.glob(zpath.replace(_configured_file('analyzer_zarr'), _configured_file('bombcell_curation_json')))
     lab = {}
     if bc:
         for m in json.load(open(bc[0]))['manual_labels']:
@@ -120,7 +123,7 @@ def pack_session(zpath, out):
 def merge(parts, out):
     tmp = out + '.part.npz'
     with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_STORED) as zo:
-        for p in sorted(glob.glob(f'{parts}/M*D*_*.npz')):
+        for p in sorted(glob.glob(_configured_file('parts_m_d_npz', parts=parts))):
             ses = os.path.basename(p)[:-4]
             with zipfile.ZipFile(p) as zi:
                 for name in zi.namelist():             # members are already deflated .npy
@@ -130,12 +133,12 @@ def merge(parts, out):
 
 if __name__ == '__main__':
     os.makedirs(PARTS, exist_ok=True)
-    zs = sorted(p for p in glob.glob(f'{SRC}/M*/D*/*/*_analyzer.zarr') if p.split('/')[-2] in TYPES)
+    zs = sorted(p for p in glob.glob(_configured_file('m_d_analyzer_zarr', root=SRC)) if p.split('/')[-2] in TYPES)
     name = lambda zp: '{}{}_{}'.format(*zp.split('/')[-4:-1])
     if not zs:
         raise SystemExit(f'no analyzers under {SRC}: is the datastore mounted?')
     if sys.argv[1:] == ['--merge']:
-        missing = [name(zp) for zp in zs if not os.path.exists(f'{PARTS}/{name(zp)}.npz')]
+        missing = [name(zp) for zp in zs if not os.path.exists(_configured_file('parts_name_zp_npz', PARTS=PARTS, name_zp=name(zp)))]
         if missing:
             raise SystemExit(f'{len(missing)} sessions not packed, e.g. {missing[:3]}; not merging')
         merge(PARTS, OUT)
@@ -144,7 +147,7 @@ if __name__ == '__main__':
         w, n = int(sys.argv[1]), int(sys.argv[2])
         print(f'{len(zs)} analyzers under {SRC}; worker {w} of {n}', flush=True)
         for zp in zs[w::n]:
-            out = f'{PARTS}/{name(zp)}.npz'
+            out = _configured_file('parts_name_zp_npz', PARTS=PARTS, name_zp=name(zp))
             if os.path.exists(out):
                 continue
             t0 = time.time()
@@ -152,4 +155,6 @@ if __name__ == '__main__':
                 pack_session(zp, out)
                 print(f'{name(zp)}: {os.path.getsize(out) / 1e6:.1f} MB, {time.time() - t0:.0f} s', flush=True)
             except Exception as ex:
+                if os.environ.get("SPATIAL_STRICT") == "1":
+                    raise
                 print(f'{name(zp)} failed: {ex!r}', flush=True)

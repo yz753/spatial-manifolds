@@ -78,7 +78,11 @@ loses significance at 26 sessions (p = 0.111). The two accounts are not
 separable at this sample size and the figure does not claim otherwise.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
+from spatial_manifolds.curation.atlas import brainrender_atlas
 import math
 import os
 import re
@@ -116,10 +120,10 @@ def _lp(ax, s, dx=-.16, dy=1.0):
             va='bottom', ha='right')
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-RENDERS = f'{_paths.DATA_ROOT}/anatomy_renders'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+RENDERS = _configured_file('anatomy_renders', root=_paths.DATA_ROOT)
 BG = str(_paths.ATLAS_ROOT)
-DC_PATH = str(_paths.DATA_ROOT) + '/device_contact_id_annotations.csv'  # build_device_contacts.py, from clark2025
+DC_PATH = str(_paths.DATA_ROOT) + _configured_file('device_contact_id_annotations_csv')  # build_device_contacts.py, from clark2025
 
 # Region shading. The previous palette gave MEC a teal-green and visual cortex
 # a purple, which read as the non-anchored teal and the anchored magenta on the
@@ -162,8 +166,8 @@ MIN_SPAN_UM = 200.0
 # line asserted a threshold the analysis does not use.
 
 # ── CCF transform and region shading, as in grid_cell_anatomy_v2 ─────────────
-annotations_set = imread(f'{BG}/annotation.tiff')
-structure_set = pd.read_csv(f'{BG}/structures.csv')
+annotations_set = imread(_configured_file("bg_annotation_tiff", BG=BG))
+structure_set = pd.read_csv(_configured_file('bg_structures_csv', BG=BG))
 id_to_acr = dict(zip(structure_set['id'], structure_set['acronym']))
 
 
@@ -215,7 +219,7 @@ cmap_list = [(1, 1, 1, 0)] + [(REGION_GREY[k],) * 3 + (1.0,) for k in (1, 2, 3, 
 region_cmap = ListedColormap(cmap_list)
 region_norm = BoundaryNorm(np.arange(len(cmap_list) + 1) - .5, region_cmap.N)
 
-_df_regions = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_no_regions.csv')
+_df_regions = pd.read_csv(_configured_file('cell_classifications_no_regions_csv', root=_paths.DATA_ROOT))
 _df_regions = _df_regions[_df_regions['mouse'] != 22]
 _df_regions['SC_x'] = -np.abs(_df_regions['SC_x'])
 _jit = np.random.default_rng(1)
@@ -305,7 +309,7 @@ def render_brain(mouse, path):
         return path
     os.makedirs(os.path.dirname(path), exist_ok=True)
     code = f'''
-import numpy as np, pandas as pd, math
+import numpy as np, pandas as pd, math, sys
 from brainrender import Scene, settings as s
 from brainrender.actors import Points
 s.SHOW_AXES = False; s.BACKGROUND_COLOR = [1, 1, 1]; s.OFFSCREEN = True
@@ -320,7 +324,7 @@ def t(SC, a=-0.0873):
 dc = pd.read_csv({DC_PATH!r}); dc = dc[dc.mouse != 22]
 {'dc = dc[dc.mouse == %d]' % mouse if mouse is not None else ''}
 pts = np.array([t(r) for r in dc[['coord_SCs_z','coord_SCs_y','coord_SCs_x']].values])
-sc = Scene(root=True, atlas_name='allen_mouse_10um', title='')
+sc = Scene(root=True, atlas_name=sys.argv[1], check_latest=False, title='')
 for nm, col, al in ([(f'ENTm{{k}}', {str(REGION_GREY[3])!r}, .6) for k in (1, 2, 3)]
                    + [(f'ENTm{{k}}', {str(REGION_GREY[4])!r}, .6) for k in (5, 6)]
                    + [('HPF', {str(REGION_GREY[1])!r}, .25)]):
@@ -337,8 +341,9 @@ sc.close()
 '''
     # the first render loads the 10 um atlas and can take several minutes;
     # a timeout keeps a stalled VTK context from blocking the whole figure
-    subprocess.run([sys.executable, '-c', code], check=True,
-                   capture_output=True, timeout=1500)
+    with brainrender_atlas(_paths.ATLAS_ROOT) as (atlas_name, env):
+        subprocess.run([sys.executable, '-c', code, atlas_name], check=True,
+                       env=env, capture_output=True, timeout=1500)
     if not os.path.exists(path):
         raise RuntimeError('brainrender produced no screenshot')
     return path
@@ -357,8 +362,8 @@ def trim_white(img, pad=6):
 
 
 # ── quantitative data ───────────────────────────────────────────────────────
-C = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
-U = pd.read_csv(f'{PS}/unit_table.csv')[['mouse', 'day', 'cluster_id', 'r', 'identity']]
+C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))[['mouse', 'day', 'cluster_id', 'r', 'identity']]
 D = C.merge(U, on=['mouse', 'day', 'cluster_id'], how='left')
 mec = D[D.brain_region.astype(str).str.startswith('ENTm')].copy()
 mec['ml'] = mec.coord_SCs_x.abs()
@@ -403,7 +408,6 @@ def binned(df, axis, yvar, nbin=8):
             (g[yvar].std(ddof=1) / np.sqrt(g[yvar].size())).values)
 
 
-
 # ── M25 rate maps: the mediolateral gradient, shown rather than summarised ───
 # Four M25 sessions whose probes sat at different mediolateral positions, from
 # ~3000 um (medial) to ~3720 um (lateral). Cells are sampled PROPORTIONALLY --
@@ -418,7 +422,7 @@ from spatial_manifolds.grid.detection import _fill_nans_from_neighbors, compute_
 SRC = str(_paths.NWB_ROOT) + '/'
 RM_SESSIONS = [(24, 3000), (19, 3270), (22, 3540), (23, 3720)]
 RM_N, RM_COLS = 27, 3          # 27 cells per session, 9 rows of 3
-_cls = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications.csv')
+_cls = pd.read_csv(_configured_file('cell_classifications_csv_2', root=_paths.DATA_ROOT))
 
 
 _OF_CACHE = {}
@@ -429,9 +433,9 @@ def _of_session(mouse, day):
     both NWB files for each of them dominates the figure's runtime."""
     k = (mouse, day)
     if k not in _OF_CACHE:
-        stem = f'{SRC}M{mouse}/D{day}/OF1/sub-M{mouse}_ses-D{day}_typ-OF1'
-        _OF_CACHE[k] = (nap.load_file(f'{stem}_beh.nwb'),
-                        nap.load_file(f'{stem}_srt-kilosort4_clusters.npz'))
+        stem = _configured_file('m_mouse_d_day_of1_sub_m_mouse_ses_d_day_typ_of1_2', root=SRC, mouse=mouse, day=day)
+        _OF_CACHE[k] = (nap.load_file(_configured_file('stem_beh_nwb', stem=stem)),
+                        nap.load_file(_configured_file('stem_srt_kilosort4_clusters_npz', stem=stem)))
     return _OF_CACHE[k]
 
 
@@ -495,7 +499,7 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR as ANCH_C, NONANCH
 EXAMPLES = [('A', 25, 25), ('B', 26, 19), ('C', 28, 25), ('D', 29, 25)]
 TA_ = ListedColormap([NONANCH_C, ANCH_C])
 NORM_ = BoundaryNorm([-.5, .5, 1.5], TA_.N)
-_rr_all = pd.read_csv(f'{PS}/pc1_by_region.csv')
+_rr_all = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))
 
 
 def pc1_transitions(pc1, min_run=3):
@@ -529,7 +533,7 @@ def probe_axes(ax, mo, dy, cells):
     rank."""
     import probeinterface as pi
     from matplotlib.collections import PatchCollection
-    A_ = pd.read_csv(f'{SRC}M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv')
+    A_ = pd.read_csv(_configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv_2', root=SRC, mouse=mo, day=dy))
     A_['s'] = A_.device_contact_id.str.extract(r's(\d)e')[0].astype(int)
     order = A_.groupby('s').coord_SCs_x.apply(lambda v: v.abs().mean()).sort_values().index
     rank_of = {int(s_): r_ for r_, s_ in enumerate(order)}
@@ -845,7 +849,7 @@ def panel_slice(spec, letter, name, mouse, first):
     gg = spec.subgridspec(2, 1, height_ratios=[.34, 1], hspace=.04)
     axb = fig.add_subplot(gg[0])
     try:
-        png = render_brain(mouse, f'{RENDERS}/brain_m{mouse}.png')
+        png = render_brain(mouse, _configured_file('renders_brain_m_mouse_png', RENDERS=RENDERS, mouse=mouse))
         axb.imshow(trim_white(plt.imread(png)))
     except Exception as e:
         axb.text(.5, .5, f'render unavailable\n{type(e).__name__}', ha='center',
@@ -1067,7 +1071,7 @@ def region_legend(y, cells=False, simple=False, anchor=None):
 
 foll = mec.dropna(subset=['r'])
 N_ML_SESS = len(within_session(foll, 'ml', 'r')[0])
-_EX = pd.read_csv(f'{PS}/pc1_by_region.csv')[['mouse', 'day', 'cluster_id', 'excess']]
+_EX = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))[['mouse', 'day', 'cluster_id', 'excess']]
 follx = foll.merge(_EX, on=['mouse', 'day', 'cluster_id'], how='left')
 
 
@@ -1203,11 +1207,11 @@ def panel_axes(ax, letter):
     ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 
 
-# ── controls and extensions, computed by fig4_controls.py / fig4_factors.py ───
+# ── controls and extensions, computed by anatomical_gradient_controls.py / population_agreement_predictors.py ───
 import json as _json
-CTL = pd.read_csv(f'{PS}/fig4_controls_cells.csv')
+CTL = pd.read_csv(_configured_file('fig4_controls_cells_csv', root=PS))
 CM = CTL[CTL.mec]
-FAC = _json.load(open(f'{PS}/fig4_factors.json'))
+FAC = _json.load(open(_configured_file('fig4_factors_json', root=_paths.STATS_ROOT)))
 
 
 def _ws(df, y, min_cells=20):
@@ -1251,7 +1255,7 @@ def panel_steps(ax, letter):
         ax.annotate(f'p = {v["p"]:.2g}', (1.0, i), xycoords=('axes fraction', 'data'),
                     ha='right', va='center', fontsize=6.2, color='#a33' if v['p'] < .05 else '0.35')
     ax.axvline(0, color='0.6', lw=.8, ls=':')
-    # fig4_factors.py names the base model after the figure it was first drawn in
+    # population_agreement_predictors.py names the base model after the figure it was first drawn in
     _nm = {'Figure 4 model': 'identity, layer, rate'}
     ax.set_yticks(range(len(_st))); ax.set_yticklabels([_nm.get(k, k) for k, _ in _st], fontsize=6.5)
     ax.invert_yaxis()
@@ -1365,7 +1369,7 @@ _w = 1.5 * _ps.width
 _sch.set_position([_pm.x0 - .84 * _w, _ps.y0, _w, _ps.height])
 panel_ml(fig.add_subplot(g3[1]), 'E')
 # what predicts following (old F) is its own supplement, Figure S10, below
-out = f'{FIG}/fig4_subnetwork_anatomy.pdf'
+out = _configured_file("fig4_subnetwork_anatomy_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')
 plt.close(fig)
@@ -1379,7 +1383,7 @@ _bx = [example_row(_cell, _letter, _mo, _dy, merge_mec=True)
        for (_letter, _mo, _dy), _cell in zip([('A', 28, 25), ('B', 29, 25)], G)]
 _pb = _bx[1].get_position()
 region_legend(None, simple=True, anchor=(_pb.x1 + .012, _pb.y1 + .03))
-out = f'{FIG}/fig4_supp_anatomy_more.pdf'
+out = _configured_file("fig4_supp_anatomy_more_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')
 plt.close(fig)
@@ -1450,7 +1454,7 @@ panel_methods(fig.add_subplot(g1[1]), 'B')
 panel_forest(fig.add_subplot(g2[0]), 'C')
 panel_varparts(fig.add_subplot(g2[1]), 'D')
 panel_steps(fig.add_subplot(g2[2]), 'E')
-out = f'{FIG}/fig4_supp_factors.pdf'
+out = _configured_file("fig4_supp_factors_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')
 plt.close(fig)

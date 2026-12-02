@@ -31,6 +31,9 @@ is computed before and after.
 The trial is the independent unit throughout.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, sys, time, warnings
 import h5py, numpy as np, pandas as pd
@@ -51,8 +54,8 @@ BANDS = [('delta', 1, 4), ('theta', 6, 10), ('beta', 10, 20),
 MIN_RUN_S = 1.0
 
 def run_session(mo, dy, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
-    ana = f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
+    ana = _configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy)
     if not (os.path.exists(lf) and os.path.exists(ana)):
         return None
     f = h5py.File(lf, 'r')
@@ -70,7 +73,7 @@ def run_session(mo, dy, rng):
     # eye table was only ever the state source because it happened to carry
     # frac_anch; this keeps the LFP analyses on the same labels as every figure
     # and stops them going stale unnoticed when the classifier changes.
-    T = pd.read_csv(str(_paths.DATA_ROOT) + '/population_state/anchoring_trials.csv')
+    T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('population_state_anchoring_trials_csv_2'))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):
         f.close(); return None
@@ -121,7 +124,7 @@ def run_session(mo, dy, rng):
 
 if __name__ == '__main__':
     only = sys.argv[1] if len(sys.argv) > 1 else None
-    T = pd.read_csv(str(_paths.DATA_ROOT) + '/population_state/anchoring_trials.csv')
+    T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('population_state_anchoring_trials_csv_2'))
     sess = sorted(set(zip(T.mouse, T.day)))
     print(f'{len(sess)} sessions in the ENTm eye table')
     out, t0 = [], time.time()
@@ -144,8 +147,8 @@ if __name__ == '__main__':
     A = pd.concat(out, ignore_index=True)
     # a single-session run must not clobber the full table: that has already
     # happened once in this project and cost a 15-minute rerun
-    p = (f'{OUT}/lfp_power_by_anchoring.csv' if only is None
-         else f'{OUT}/lfp_power_by_anchoring_{only}.csv')
+    p = (_configured_file('lfp_power_by_anchoring_csv', root=OUT) if only is None
+         else _configured_file('lfp_power_by_anchoring_only_csv', root=OUT, only=only))
     A.to_csv(p, index=False)
     print(f'\n{A.trial.nunique()} trials from {A.groupby(["mouse","day"]).ngroups} '
           f'sessions -> {p}')

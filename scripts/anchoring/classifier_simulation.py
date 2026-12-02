@@ -47,6 +47,9 @@ so the figure cannot drift from the pipeline. Cached to CLF_CACHE and GATE_CACHE
 delete those to force a re-run.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import warnings
@@ -73,17 +76,17 @@ plt.rcParams['mathtext.bf'] = 'Arial:bold'
 
 plt.rcParams['pdf.fonttype'] = 42
 
-SIMDIR = str(_paths.DATA_ROOT) + '/classifier_sim'
+SIMDIR = str(_paths.DATA_ROOT) + _configured_file('classifier_sim')
 
 FIG = str(_paths.WORK_ROOT)
 
-OUT = f'{FIG}/fig1_supp_classifier.pdf'
+OUT = _configured_file("fig1_supp_classifier_pdf", root=FIG)
 
 os.makedirs(SIMDIR, exist_ok=True)
 
-CLF_CACHE = f'{SIMDIR}/classifier_validation_cache.npz'
+CLF_CACHE = _configured_file('classifier_validation_cache_npz', root=SIMDIR)
 
-GATE_CACHE = f'{SIMDIR}/classifier_gate_sweep_cache.npz'
+GATE_CACHE = _configured_file('classifier_gate_sweep_cache_npz', root=SIMDIR)
 
 MODULE_C = ['0.2', '#a6761d', '#e6ab02', '0.6']             # no red or blue: those are cell types
 

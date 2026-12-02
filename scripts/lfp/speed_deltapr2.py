@@ -44,6 +44,9 @@ Speed cells are capped at CAP per session, sampled at random from the
 positively speed-modulated set, to keep the run within a couple of hours.
 """
 
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 import time, warnings
 import numpy as np, pandas as pd
 import os as _os
@@ -54,8 +57,8 @@ warnings.filterwarnings('ignore')
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{OUT}/theta_frequency.csv')
-    C = pd.read_csv(f'{OUT}/speed_tuning_cells.csv')
+    T = pd.read_csv(_configured_file('theta_frequency_csv', root=OUT))
+    C = pd.read_csv(_configured_file('speed_tuning_cells_csv', root=OUT))
     C = C[(C.p_pool < .05) & (C.r_pool > 0)]                 # speed cells
     sess = sorted(set(zip(T.mouse, T.day)))
     out, t0 = [], time.time()
@@ -74,7 +77,7 @@ if __name__ == '__main__':
         if R is None or not len(R):
             continue
         out.append(R)
-        pd.concat(out, ignore_index=True).to_csv(f'{OUT}/speed_deltapr2.csv', index=False)
+        pd.concat(out, ignore_index=True).to_csv(_configured_file('speed_deltapr2_csv', root=OUT), index=False)
         print(f'[{i}/{len(sess)}] M{mo}D{dy}: {len(R)} cells, {time.time()-t0:.0f}s',
               flush=True)
     A = pd.concat(out, ignore_index=True)

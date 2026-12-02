@@ -49,6 +49,9 @@ Writes data/manifold/results/M{mo}D{dy}_trials.csv, _cells.csv, _session.json,
 _profiles.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import json
@@ -61,7 +64,7 @@ import pandas as pd
 
 warnings.filterwarnings('ignore')
 ROOT = str(_paths.REPO_ROOT)
-IND = f'{_paths.DATA_ROOT}/manifold'
+IND = _configured_file('manifold', root=_paths.DATA_ROOT)
 OUTD = f'{IND}/results'
 NB = 50                     # 4 cm bins
 BIN_CM = 4.0
@@ -228,10 +231,10 @@ def session(fn, rng):
             out[f'{c}_follow_grid'] = float((cc.r_grid - cc.r_null).mean())
             out[f'{c}_follow_track'] = float((cc.r_zero - cc.r_null).mean())
     os.makedirs(OUTD, exist_ok=True)
-    D.to_csv(f'{OUTD}/{key}_trials.csv', index=False)
-    Cc.to_csv(f'{OUTD}/{key}_cells.csv', index=False)
-    json.dump(out, open(f'{OUTD}/{key}_session.json', 'w'), indent=1)
-    np.savez_compressed(f'{OUTD}/{key}_profiles.npz', trials=np.array(list(local)),
+    D.to_csv(_configured_file('outd_key_trials_csv', OUTD=OUTD, key=key), index=False)
+    Cc.to_csv(_configured_file('outd_key_cells_csv', OUTD=OUTD, key=key), index=False)
+    json.dump(out, open(_configured_file('outd_key_session_json', OUTD=OUTD, key=key), 'w'), indent=1)
+    np.savez_compressed(_configured_file('outd_key_profiles_npz', OUTD=OUTD, key=key), trials=np.array(list(local)),
                         local=np.array(list(local.values())), anch=anch[list(local)],
                         Cex_keys=np.array([f'{t}_{g}' for t, g in Cex]),
                         Cex=np.array(list(Cex.values())))
@@ -239,7 +242,7 @@ def session(fn, rng):
 
 
 if __name__ == '__main__':
-    files = sorted(glob.glob(f'{IND}/M*D*.npz'))
+    files = sorted(glob.glob(_configured_file('ind_m_d_npz', IND=IND)))
     if len(sys.argv) > 1:
         files = [f for f in files if any(a in f for a in sys.argv[1:])]
     for fn in files:

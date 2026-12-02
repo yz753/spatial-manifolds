@@ -36,6 +36,9 @@ against what this set of correlations would give by chance.
 Writes data/population_state/attractor_phase_structure.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -51,8 +54,8 @@ from spatial_manifolds.anchoring.classifier import load_session_labels, smooth_n
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{PS}/attractor_phase_structure.csv'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file('attractor_phase_structure_csv', root=PS)
 
 BIN = 0.25
 MIN_GC = 12
@@ -63,7 +66,7 @@ N_SHUF = 200
 
 from spatial_manifolds.data.session import CLS, NBIN, TL, clip_trials, vr_paths
 
-CLS = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+CLS = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
 GRID = set(map(tuple, CLS.loc[CLS.cell_class_of1 == 'GC',
                               ['mouse', 'day', 'cluster_id']].values))
 
@@ -167,7 +170,7 @@ if __name__ == '__main__':
     rng = np.random.default_rng(0)
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     out, t0 = [], time.time()
     for mo, dy in sess:
         try:

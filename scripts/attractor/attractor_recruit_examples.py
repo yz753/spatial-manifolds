@@ -25,6 +25,9 @@ Writes data/population_state/attractor_recruit_speed.csv and
        data/population_state/attractor_recruit/M{mo}D{dy}.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -33,8 +36,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = str(_paths.REPO_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{PS}/attractor_recruit'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file('attractor_recruit', root=PS)
 NFOLD, BLOCK, NPERM = 5, 8, 20
 TL, DT = 200.0, 0.1
 
@@ -124,16 +127,16 @@ def run(f, CS, rng):
               ident=z['ident'], state=st, fold_p=fold_p, fold_t=fold_t,
               **{f'sel{f_}': chosen[f_] for f_ in chosen},
               **{f'ph{f_}': phases[f_] for f_ in phases})
-    np.savez_compressed(f'{OUT}/M{mo}D{dy}.npz', **sv)
+    np.savez_compressed(_configured_file('m_mouse_d_day_npz', root=OUT, mouse=mo, day=dy), **sv)
     return row
 
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    CS = pd.read_csv(f'{PS}/attractor_search_cells.csv')
+    CS = pd.read_csv(_configured_file('attractor_search_cells_csv', root=PS))
     rng, rows = np.random.default_rng(5), []
     only = os.environ.get('ONLY')
-    for f in sorted(glob.glob(f'{PS}/attractor_cache/M*D*.npz')):
+    for f in sorted(glob.glob(_configured_file('attractor_cache_m_d_npz', root=PS))):
         if only and only not in f:
             continue
         row = run(f, CS, rng)
@@ -143,5 +146,5 @@ if __name__ == '__main__':
               f"{row['rnull_mod_n']:.3f}) -> with chosen {row['r_both_a']:.3f}/{row['r_both_n']:.3f} "
               f"(null {row['rnull_both_a']:.3f}/{row['rnull_both_n']:.3f})", flush=True)
     if not only:
-        pd.DataFrame(rows).to_csv(f'{PS}/attractor_recruit_speed.csv', index=False)
+        pd.DataFrame(rows).to_csv(_configured_file('attractor_recruit_speed_csv', root=PS), index=False)
         print('wrote attractor_recruit_speed.csv')

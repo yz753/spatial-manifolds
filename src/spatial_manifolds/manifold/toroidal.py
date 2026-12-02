@@ -1,4 +1,6 @@
 
+
+
 import numpy as np
 from scipy.signal import spectrogram
 from sklearn.cluster import KMeans
@@ -48,7 +50,6 @@ def get_spectrogram(tcs, tl, bs, windowsize=8):
     Sxs = np.stack(Sxs)
     Sxs = np.nan_to_num(Sxs / (np.linalg.norm(Sxs, axis=1, keepdims=True) + 1e-5))
     return Sxs, phase_grams, f, t
-
 
 
 def spectral_analysis(tcs, tl, bs, windowsize=8, nperseg=1600, noverlap=1400):

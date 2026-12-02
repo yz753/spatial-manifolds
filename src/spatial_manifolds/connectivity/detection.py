@@ -1,5 +1,8 @@
 """Reusable connectivity detection methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import numpy as np
@@ -52,8 +55,8 @@ def poisson_p_low(obs, exp):
 
 def session_ccgs(mouse, day, jitter=False, rng=None):
     """All-to-all CCGs in spike counts, plus the hollow-Gaussian predictor."""
-    stem = f"{SRC}M{mouse}/D{day}/VR/sub-M{mouse}_ses-D{day}_typ-VR"
-    cp = f"{stem}_srt-kilosort4_clusters.npz"
+    stem = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr', root=SRC, mouse=mouse, day=day)
+    cp = _configured_file('stem_srt_kilosort4_clusters_npz', stem=stem)
     if not os.path.exists(cp):
         return None
     clusters = curate(nap.load_file(cp), mouse, day)

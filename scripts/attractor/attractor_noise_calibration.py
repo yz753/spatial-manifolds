@@ -13,6 +13,9 @@ Reads the attractor cache and the raw VR spike files (attractor_coherence.vr_pat
 Writes data/population_state/attractor_sim/recorded_noise.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import glob
 import os
 
@@ -23,7 +26,7 @@ import pynapple as nap
 from spatial_manifolds.attractor import coherence as AC                                  # noqa: E402
 
 rows = []
-for f in sorted(glob.glob(f'{AC.PS}/attractor_cache/M*D*.npz')):
+for f in sorted(glob.glob(_configured_file('ac_ps_attractor_cache_m_d_npz', AC_PS=AC.PS))):
     z = np.load(f)
     mo, dy = int(z['mouse']), int(z['day'])
     mod = [int(c) for c in z['module']]
@@ -52,8 +55,8 @@ for f in sorted(glob.glob(f'{AC.PS}/attractor_cache/M*D*.npz')):
                          shared_r=float(np.nanmean(rr))))
     print(f'  M{mo}D{dy}: {len(mod)} cells, rate median {np.median(C[:, ok].mean(1) / 0.1):.1f} Hz, '
           f'Fano median {np.median(fano):.2f}, shared r {np.nanmean(rr):+.3f}', flush=True)
-os.makedirs(f'{AC.PS}/attractor_sim', exist_ok=True)
+os.makedirs(_configured_file('ac_ps_attractor_sim', AC_PS=AC.PS), exist_ok=True)
 D = pd.DataFrame(rows)
-D.to_csv(f'{AC.PS}/attractor_sim/recorded_noise.csv', index=False)
+D.to_csv(_configured_file('ac_ps_attractor_sim_recorded_noise_csv', AC_PS=AC.PS), index=False)
 print(f'wrote recorded_noise.csv: {len(D)} grid cells; rate median {D.rate.median():.1f} Hz, '
       f'Fano median {D.fano.median():.2f}, shared r median {D.groupby(["mouse", "day"]).shared_r.first().median():+.3f}')

@@ -17,6 +17,9 @@ H    Position decoded from each embedding within each state (laps held out),
 Writes fig_supp_manifold.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -31,8 +34,8 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-RES = f'{_paths.DATA_ROOT}/manifold_supp/results'
-OUT = f'{FIG}/fig_supp_manifold.pdf'
+RES = _configured_file('manifold_supp_results', root=_paths.DATA_ROOT)
+OUT = _configured_file("fig_supp_manifold_pdf", root=FIG)
 EXAMPLE = 'M26D19'
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
@@ -42,7 +45,7 @@ SNAME = {'anch': 'anchored', 'non': 'non-anchored'}
 
 def load_all():
     R = []
-    for f in sorted(glob.glob(f'{RES}/M*D*.npz')):
+    for f in sorted(glob.glob(_configured_file('res_m_d_npz', RES=RES))):
         z = np.load(f, allow_pickle=True)
         d = dict(zip(z['dec_keys'], z['dec_vals']))
         r = dict(key=os.path.basename(f)[:-4], n_cells=int(z['n_cells']))
@@ -70,7 +73,7 @@ def scatter3(ax, E, c, **kw):
 if __name__ == '__main__':
     D = load_all()
     print(f'{len(D)} sessions')
-    z = np.load(f'{RES}/{EXAMPLE}.npz', allow_pickle=True)
+    z = np.load(_configured_file('res_example_npz', RES=RES, EXAMPLE=EXAMPLE), allow_pickle=True)
     a, pos = z['anch'].astype(bool), z['pos']
     fig = plt.figure(figsize=(10.4, 9.2))
     outer = fig.add_gridspec(3, 1, height_ratios=[1, .95, .9], hspace=.26,

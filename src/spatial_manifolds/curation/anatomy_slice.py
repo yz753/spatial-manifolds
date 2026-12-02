@@ -21,6 +21,9 @@ the same change as a figure rebuild. Until then, any edit here must be mirrored
 there -- see the open items in PAPER.md.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import math
 import re
@@ -31,7 +34,7 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 
 ROOT = str(_paths.REPO_ROOT)
 BG = str(_paths.ATLAS_ROOT)
-DC_PATH = str(_paths.DATA_ROOT) + '/device_contact_id_annotations.csv'  # build_device_contacts.py, from clark2025
+DC_PATH = str(_paths.DATA_ROOT) + _configured_file('device_contact_id_annotations_csv')  # build_device_contacts.py, from clark2025
 
 COL_HIPPO, COL_PREPARA = '#9C6A38', '#ABDBD2'
 COL_MEC, COL_VIS = '#2E7D6C', '#8C6BB1'
@@ -75,10 +78,10 @@ def _atlas():
     if _ann is None:
         import tifffile
         try:
-            _ann = tifffile.memmap(f'{BG}/annotation.tiff', mode='r')
+            _ann = tifffile.memmap(_configured_file("bg_annotation_tiff", BG=BG), mode='r')
         except (ValueError, OSError):
-            _ann = tifffile.imread(f'{BG}/annotation.tiff')
-        s = pd.read_csv(f'{BG}/structures.csv')
+            _ann = tifffile.imread(_configured_file("bg_annotation_tiff", BG=BG))
+        s = pd.read_csv(_configured_file('bg_structures_csv', BG=BG))
         _id_to_acr = dict(zip(s['id'], s['acronym']))
     return _ann, _id_to_acr
 

@@ -43,6 +43,9 @@ Writes fig5_supp_subnetwork.pdf; caches data/monosyn/subnetwork_{cells,coherence
 and data/monosyn/connection_direction.csv
 '''
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -61,8 +64,8 @@ from spatial_manifolds.anchoring.classifier import load_session_labels          
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = f'{_paths.WORK_ROOT}'
-MS, PS = f'{_paths.DATA_ROOT}/monosyn', f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{FIG}/fig5_supp_subnetwork.pdf'
+MS, PS = _configured_file('monosyn_2', root=_paths.DATA_ROOT), _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file("fig5_supp_subnetwork_pdf", root=FIG)
 GI = ('grid', 'putative interneuron')
 ICOL = {'grid': '#c04744', 'putative interneuron': '#d95f02'}
 EXC_C, INH_C = '#1b998b', '#6d2e9e'
@@ -76,11 +79,11 @@ N_ANG = 16                     # polar bins, angle of post from pre in the probe
 
 
 def tables():
-    U = pd.read_csv(f'{PS}/unit_table.csv')
+    U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
     ID = {(m, d, c): i for m, d, c, i in zip(U.mouse, U.day, U.cluster_id, U.identity)}
-    CN = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(f'{MS}/connections2_w*.csv'))])
-    K = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(f'{MS}/cells2_w*.csv'))])
-    R = pd.read_csv(f'{PS}/pc1_by_region.csv')
+    CN = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(_configured_file('ms_connections2_w_csv', MS=MS)))])
+    K = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(_configured_file('ms_cells2_w_csv', MS=MS)))])
+    R = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))
     R = R[R.is_mec]
     return ID, CN, K, R
 
@@ -110,7 +113,7 @@ def cell_table(ID, CN, K, R):
 
 def direction_table(CN, K):
     """Each MEC-MEC connection's dorsal offset and its expected chance of pointing dorsal."""
-    C = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+    C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
     reg = {(m, d, c): str(r) for m, d, c, r in zip(C.mouse, C.day, C.cluster_id, C.brain_region)}
     rows = []
     for (mo, dy), cc in CN.groupby(['mouse', 'day']):
@@ -183,7 +186,7 @@ def style(ax):
 
 def main():
     ID, CN, K, R = tables()
-    cpath, hpath = f'{MS}/subnetwork_cells.csv', f'{MS}/subnetwork_coherence.csv'
+    cpath, hpath = _configured_file('ms_subnetwork_cells_csv', MS=MS), _configured_file('ms_subnetwork_coherence_csv', MS=MS)
     D = cell_table(ID, CN, K, R)
     D.to_csv(cpath, index=False)
     O = pd.read_csv(hpath) if os.path.exists(hpath) else coherence(D)
@@ -192,7 +195,7 @@ def main():
     print(f'{len(D)} MEC grid cells and interneurons in {D.sess.nunique()} sessions, '
           f'{int(D.member.sum())} wired; {len(d)} switching')
 
-    dpath = f'{MS}/connection_direction.csv'
+    dpath = _configured_file('ms_connection_direction_csv', MS=MS)
     if not os.path.exists(dpath) or 'a0' not in pd.read_csv(dpath, nrows=1):
         direction_table(CN, K).to_csv(dpath, index=False)
     V = pd.read_csv(dpath)
@@ -214,7 +217,7 @@ def main():
     from matplotlib.collections import PatchCollection
     from matplotlib.patches import Rectangle
     probe = pi.get_probe('imec', 'NP2014')
-    A_ = pd.read_csv(f'{_paths.NWB_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv')
+    A_ = pd.read_csv(_configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=_paths.NWB_ROOT, mouse=mo, day=dy))
     on = set(zip(A_.coord_probe_x.round().astype(int), A_.coord_probe_y.round().astype(int)))
     xy = np.round(probe.contact_positions).astype(int)
     act = np.array([(x_, y_) in on for x_, y_ in xy])
@@ -269,7 +272,7 @@ def main():
 
     # B: identity-level co-following
     ax = fig.add_subplot(gs[0, 1])
-    P = pd.read_csv(f'{MS}/pairs_by_identity.csv')
+    P = pd.read_csv(_configured_file('ms_pairs_by_identity_csv', MS=MS))
     S = P.groupby(['mouse', 'day', 'pair']).r.mean().unstack()
     keys = [('grid+grid', ICOL['grid']), ('grid+int', '#7a5aa8'),
             ('int+int', ICOL['putative interneuron'])]

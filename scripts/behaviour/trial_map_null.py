@@ -24,6 +24,9 @@ quantity, so it does not need every session.
 Writes data/population_state/trial_map_null.csv.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -38,8 +41,8 @@ from spatial_manifolds.anchoring.classifier import load_session_labels, smooth_n
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{PS}/trial_map_null.csv'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file('trial_map_null_csv', root=PS)
 SIGMA, MIN_TEMPLATE, MIN_STATE = 2.0, 8, 5
 
 from spatial_manifolds.data.session import NBIN, TL, clip_trials, vr_paths
@@ -105,7 +108,7 @@ if __name__ == '__main__':
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 10
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     rng0 = np.random.default_rng(0)
     pick = [sess[i] for i in rng0.choice(len(sess), min(n, len(sess)), replace=False)]
     out = []

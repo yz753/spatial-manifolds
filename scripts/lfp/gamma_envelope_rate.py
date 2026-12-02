@@ -62,6 +62,9 @@ cross-correlation lag is recorded so the direction can at least be inspected.
 Writes data/lfp/gamma_envelope_rate.csv and data/lfp/gamma_envelope_peri.npz
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -79,8 +82,8 @@ from spatial_manifolds.lfp.session import FS, LFP_ROOT, clip_trials, vr_paths
 import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{_paths.DATA_ROOT}/lfp/gamma_envelope_rate.csv'
-OUT_PERI = f'{_paths.DATA_ROOT}/lfp/gamma_envelope_peri.npz'
+OUT = _configured_file('lfp_gamma_envelope_rate_csv', root=_paths.DATA_ROOT)
+OUT_PERI = _configured_file('lfp_gamma_envelope_peri_npz', root=_paths.DATA_ROOT)
 
 BANDS = {'slow': (30., 48.), 'fast': (60., 100.)}
 THETA = (6., 10.)
@@ -166,8 +169,8 @@ def xcorr_lag(yr, xr, maxlag):
 
 
 def run_session(mo, dy, ident, state, rng, peri):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
-    ana = f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
+    ana = _configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy)
     if not (os.path.exists(lf) and os.path.exists(ana)):
         # Say so rather than returning quietly. Under heavy I/O the LFP volume
         # drops out, os.path.exists goes False, and a silent [] is
@@ -354,8 +357,8 @@ def run_session(mo, dy, ident, state, rng, peri):
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
-    U = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/unit_table.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
+    U = pd.read_csv(_configured_file('population_state_unit_table_csv', root=_paths.DATA_ROOT))
     ident = {(int(a), int(b), int(c)): d for a, b, c, d in
              U[['mouse', 'day', 'cluster_id', 'identity']].itertuples(index=False)
              if isinstance(d, str)}

@@ -25,6 +25,9 @@ and the modulation index needs far more than that to be stable.
 Writes fig7_example_spectrogram.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -50,7 +53,7 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig7_example_spectrogram.pdf'
+OUT = _configured_file("fig7_example_spectrogram_pdf", root=FIG)
 
 MOUSE, DAY = 26, 18
 # 1024 at 1 kHz gives ~0.98 Hz bins. At 512 the resolution is 1.95 Hz, so the
@@ -78,7 +81,7 @@ BANDS = [('theta 6–10', 6, 10, '#7b4173'),
          ('fast gamma 60–100', 60, 100, '#c04744')]
 MAJOR_FILT = 9              # trials, odd; the Figure 1/2 major-transition rule
 
-lf = f'{LFP_ROOT}/M{MOUSE}/D{DAY}/VR/sub-M{MOUSE}_ses-D{DAY}_typ-VR_beh.nwb'
+lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb_2', root=LFP_ROOT, MOUSE=MOUSE, DAY=DAY)
 f = h5py.File(lf, 'r')
 names = [n.decode() for n in f['general/extracellular_ephys/electrodes/channel_name'][:]]
 M = mec_groups(MOUSE, DAY, names)
@@ -91,7 +94,7 @@ f.close()
 bp, cp = vr_paths(MOUSE, DAY)
 beh = nap.load_file(bp); clusters = nap.load_file(cp)
 trials, _ = clip_trials(beh['trials'].as_dataframe(), clusters)
-T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
 st = T[(T.mouse == MOUSE) & (T.day == DAY)]
 frac = dict(zip(st.trial.astype(int), st.frac_anch))
 pc1 = dict(zip(st.trial.astype(int), st.pc1))

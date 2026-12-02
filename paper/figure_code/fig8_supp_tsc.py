@@ -8,20 +8,23 @@ Figure 8 is whether anchored and non-anchored trials are built from different
 kinds of cycle, and whether the kind of cycle tracks what the MEC population
 encodes on it.
 
-All maps are the INDUCED maps of tsc_extract.py (theta-locked waveform removed,
+All maps are the INDUCED maps of theta_cycle_spectra.py (theta-locked waveform removed,
 so non-sinusoidal theta cannot pose as phase-locked gamma), normalised as in
-tsc_analyse.py. Components: tsc_analyse.fit, K = 4 by split-half stability.
+theta_spectral_components.py. Components: tsc_analyse.fit, K = 4 by split-half stability.
 
 (A) The four templates. (B) Speed-matched state difference in each component's
 weight and in the cycle's overall gamma level, per session, in units of that
 session's SD. (C) How well state can be read from the cycle: cross-validated
 AUC of a logistic regression on the four weights plus level, per session, on
 single cycles and on trial means. (D) Within each state, partial correlation of
-each weight with the cycle's decoding error (tsc_neural.py). (E) One session's
+each weight with the cycle's decoding error (theta_components_position_decoding.py). (E) One session's
 per-cycle population vectors embedded with UMAP and coloured three ways.
 
 Per-session numbers are cached in data/lfp/tsc_figure_cache.npz.
 """
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 
 from spatial_manifolds.common import paths as _paths
 import glob
@@ -45,9 +48,9 @@ from spatial_manifolds.attractor import spectral_components as A
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 
 ROOT = str(_paths.REPO_ROOT)
-LFP = f'{_paths.DATA_ROOT}/lfp'
-OUT = f'{FIG}/fig8_supp_tsc.pdf'
-CACHE = f'{LFP}/tsc_figure_cache.npz'
+LFP = _configured_file('lfp_2', root=_paths.DATA_ROOT)
+OUT = _configured_file("fig8_supp_tsc_pdf", root=FIG)
+CACHE = _configured_file('tsc_figure_cache_npz', root=LFP)
 EX = 'M28D25'                      # the manifold example (also in Figure 4)
 # Component colours avoid red and blue (cell types) and the state purple/teal.
 CCOL = ['#d95f02', '#e6ab02', '#e7298a', '#8c8c8c']
@@ -99,7 +102,7 @@ def session_stats(files, project):
 
 def manifold(key):
     import umap
-    z = np.load(f'{LFP}/tsc_neural_cycles/{key}.npz')
+    z = np.load(_configured_file('tsc_neural_cycles_key_npz', root=LFP, key=key))
     rng = np.random.default_rng(0)
     i = np.sort(rng.choice(len(z['err']), min(5000, len(z['err'])), replace=False))
     C = np.sqrt(z['counts'][i].astype(float))
@@ -134,15 +137,15 @@ def _box(ax, data, xs, cols, w=.55):
 
 
 if __name__ == '__main__':
-    files = sorted(f for f in glob.glob(f'{LFP}/tsc/M*D*.npz') if 'partial' not in f)
+    files = sorted(f for f in glob.glob(_configured_file('tsc_m_d_npz', root=LFP)) if 'partial' not in f)
     if not os.path.exists(CACHE) or '--rebuild' in sys.argv:
         build_cache(files)
     z = np.load(CACHE, allow_pickle=True)
     T, D = z['T'], pd.DataFrame(z['D'])
-    freqs = np.load(f'{LFP}/tsc_components.npz')['freqs']
-    nph = int(np.load(f'{LFP}/tsc_components.npz')['nph'])
-    N = pd.read_csv(f'{LFP}/tsc_neural.csv')
-    R = pd.read_csv(f'{LFP}/tsc_components_state.csv')
+    freqs = np.load(_configured_file('tsc_components_npz', root=LFP))['freqs']
+    nph = int(np.load(_configured_file('tsc_components_npz', root=LFP))['nph'])
+    N = pd.read_csv(_configured_file('tsc_neural_csv', root=LFP))
+    R = pd.read_csv(_configured_file('tsc_components_state_csv', root=LFP))
     K = len(T)
     ph = (np.arange(nph) + .5) * 360 / nph
 

@@ -46,20 +46,22 @@ Reads data/waveforms/clark2025_waveforms.npz; writes data/cell_classifications_v
 data/unit_quality/isi_excluded_units.csv and data/unit_quality/dorsal_island_units.csv.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np
 import pandas as pd
 from spatial_manifolds.curation.policy import isi_exclusion
 
 ROOT = str(_paths.REPO_ROOT)
-CSV = f'{_paths.DATA_ROOT}/cell_classifications_v2.csv'
-WAVE = f'{_paths.DATA_ROOT}/waveforms/clark2025_waveforms.npz'
-OUT = f'{_paths.DATA_ROOT}/unit_quality/isi_excluded_units.csv'
-ISI_MAX = _paths.parameter('curation', 'isi_max', 10)
-OUT_ISL = f'{_paths.DATA_ROOT}/unit_quality/dorsal_island_units.csv'
-ISLAND_GAP_UM = _paths.parameter('curation', 'island_gap_um', 300)      # 4x the 99th percentile of gaps between neighbouring units
-ISLAND_MAX_N = _paths.parameter('curation', 'island_max_n', 10)
-ISLAND_MAX_FRAC = _paths.parameter('curation', 'island_max_fraction', 0.10)
+CSV = _configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT)
+WAVE = _configured_file('waveforms_clark2025_waveforms_npz', root=_paths.DATA_ROOT)
+OUT = _configured_file('unit_quality_isi_excluded_units_csv', root=_paths.DATA_ROOT)
+ISI_MAX = _paths.parameter('curation', 'isi_max')
+OUT_ISL = _configured_file('unit_quality_dorsal_island_units_csv', root=_paths.DATA_ROOT)
+ISLAND_GAP_UM = _paths.parameter('curation', 'island_gap_um')      # 4x the 99th percentile of gaps between neighbouring units
+ISLAND_MAX_N = _paths.parameter('curation', 'island_max_n')
+ISLAND_MAX_FRAC = _paths.parameter('curation', 'island_max_fraction')
 TYPES = ('VR', 'OF1')
 
 W = np.load(WAVE, allow_pickle=True)

@@ -14,6 +14,9 @@ normalised rate map, tested against N_SHUF circular shifts of the cell's counts
 Writes data/population_state/region_spatial_info.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, time, warnings
 import numpy as np, pandas as pd
@@ -22,10 +25,10 @@ import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
 SRC = str(_paths.NWB_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{PS}/region_spatial_info.csv'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file('region_spatial_info_csv', root=PS)
 DT = .05; N_SHUF = 50; MIN_SHIFT_S = 20.; MIN_SPK = 50
-CX = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+CX = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
 
 
 def region(a):
@@ -85,7 +88,7 @@ def session_env(path_beh, path_cl, kind, ids, rng):
 
 
 if __name__ == '__main__':
-    R = pd.read_csv(f'{PS}/pc1_by_region.csv')
+    R = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))
     sess = sorted({(int(a), int(b)) for a, b in
                    R[R.brain_region.astype(str).str.startswith('VIS')][['mouse', 'day']].values})
     rows, t0 = [], time.time()
@@ -99,8 +102,8 @@ if __name__ == '__main__':
         rng = np.random.default_rng(mo * 100 + dy)
         out = {}
         for kind, ses in (('VR', 'VR'), ('OF', 'OF1')):
-            b = f'{SRC}/M{mo}/D{dy}/{ses}/sub-M{mo}_ses-D{dy}_typ-{ses}_beh.nwb'
-            p = f'{SRC}/M{mo}/D{dy}/{ses}/sub-M{mo}_ses-D{dy}_typ-{ses}_srt-kilosort4_clusters.npz'
+            b = _configured_file('m_mouse_d_day_session_sub_m_mouse_ses_d_day_typ_session_beh_nwb', root=SRC, mouse=mo, day=dy, session=ses)
+            p = _configured_file('_d_day_session_sub_m_mouse_ses_d_day_typ_session_srt_kilosort4_clusters_npz', root=SRC, mouse=mo, day=dy, session=ses)
             if os.path.exists(b) and os.path.exists(p):
                 try:
                     out[kind] = session_env(b, p, kind, ids, rng)

@@ -1,5 +1,6 @@
 """Reusable attractor ring_model methods; study execution lives in scripts/."""
 
+
 import numpy as np
 from scipy.signal import butter, filtfilt, hilbert, welch
 

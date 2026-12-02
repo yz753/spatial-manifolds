@@ -13,6 +13,8 @@ each tuning type, not data. Rate maps are rendered in viridis.
 Run:  python fig1A_stack.py
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 
 import numpy as np
 import matplotlib
@@ -453,5 +455,5 @@ def build_1d(out):
 
 
 if __name__ == "__main__":
-    build_2d(f"{HERE}/fig1A_stack.pdf")
-    build_1d(f"{HERE}/fig1A_stack_1D.pdf")
+    build_2d(_configured_file("here_fig1a_stack_pdf", HERE=HERE))
+    build_1d(_configured_file("here_fig1a_stack_1d_pdf", HERE=HERE))

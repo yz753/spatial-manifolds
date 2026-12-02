@@ -1,0 +1,659 @@
+# Explicit commands; no automatic full run. Scientific calculations come from the original source.
+# steps: current manuscript, main/supplementary figures, supporting data and statistics.
+# additional_steps: analyses not used by the current paper; shared prerequisites are in steps.
+# See analysis_workflow_readme.md and additional_analyses.md for order and known gaps.
+
+[[steps]]
+name = "probe_contacts"
+script = "scripts/curation/build_device_contacts.py"
+args = []
+
+[[steps]]
+name = "classify_cell_types"
+script = "scripts/curation/classify_cells.py"
+args = ["--worker", "0", "--workers", "1"]
+
+[[steps]]
+name = "merge_cell_types"
+script = "scripts/curation/classify_cells.py"
+args = ["--merge"]
+
+[[steps]]
+name = "preserve_atlas_regions"
+script = "scripts/curation/initialise_atlas.py"
+args = []
+
+[[steps]]
+name = "extract_waveforms"
+script = "scripts/curation/pack_waveforms.py"
+args = ["0", "1"]
+
+[[steps]]
+name = "merge_waveforms"
+script = "scripts/curation/pack_waveforms.py"
+args = ["--merge"]
+
+[[steps]]
+name = "exclude_isi_violations_before_anatomy"
+script = "scripts/curation/apply_isi_exclusion.py"
+args = []
+
+[[steps]]
+name = "estimate_anatomical_boundaries"
+script = "scripts/curation/anatomy_rules.py"
+args = []
+
+[[steps]]
+name = "apply_anatomical_regions"
+script = "scripts/curation/apply_rule_anatomy.py"
+args = []
+
+[[steps]]
+name = "exclude_isi_violations_after_anatomy"
+script = "scripts/curation/apply_isi_exclusion.py"
+args = []
+
+[[steps]]
+name = "legacy_cell_classifications"
+script = "scripts/curation/build_legacy_classifications.py"
+args = []
+
+[[steps]]
+name = "anchoring_labels"
+script = "scripts/anchoring/build_anchoring_labels.py"
+args = ["0", "1"]
+
+[[steps]]
+name = "merge_anchoring_labels"
+script = "scripts/anchoring/merge_labels.py"
+args = ["--workers", "1"]
+
+[[steps]]
+name = "cell_population_agreement"
+script = "scripts/anchoring/build_per_cell_pc1.py"
+args = []
+
+[[steps]]
+name = "heldout_population_agreement"
+script = "scripts/anchoring/build_heldout_pc1.py"
+args = []
+
+[[steps]]
+name = "anchoring_behaviour_trials"
+script = "scripts/anchoring/build_trial_table.py"
+args = []
+
+[[steps]]
+name = "open_field_speed_scores"
+script = "scripts/anchoring/of_speed_score.py"
+args = []
+
+[[steps]]
+name = "open_field_theta_index"
+script = "scripts/anchoring/of_theta_index.py"
+args = []
+
+[[steps]]
+name = "unit_summary"
+script = "scripts/anchoring/build_unit_table.py"
+args = ["--rebuild"]
+
+[[steps]]
+name = "regional_anchoring_behaviour"
+script = "paper/figure_code/fig1_supp_nonmec.py"
+args = []
+
+[[steps]]
+name = "trial_rate_map_summaries"
+script = "scripts/anchoring/build_trial_maps.py"
+args = []
+
+[[steps]]
+name = "trial_map_shift_null"
+script = "scripts/behaviour/trial_map_null.py"
+args = []
+
+[[steps]]
+name = "trial_firing_rate_speed"
+script = "scripts/behaviour/trial_rate_speed.py"
+args = []
+
+[[steps]]
+name = "population_coherence_significance"
+script = "scripts/anchoring/analyse_session_validity.py"
+args = []
+
+[[steps]]
+name = "pupil_and_gaze"
+script = "scripts/pupil/analyse_pupil.py"
+args = []
+
+[[steps]]
+name = "eye_video_frames"
+script = "scripts/pupil/cache_eye_frames.py"
+args = []
+
+[[steps]]
+name = "anchoring_dependence_by_cell_type"
+script = "scripts/anchoring/adi_by_identity.py"
+args = []
+
+[[steps]]
+name = "hit_rate_vs_chance"
+script = "scripts/behaviour/hit_rate_chance.py"
+args = []
+
+[[steps]]
+name = "anatomical_gradient_controls"
+script = "scripts/stats/anatomical_gradient_controls.py"
+args = []
+
+[[steps]]
+name = "population_agreement_predictors"
+script = "scripts/stats/population_agreement_predictors.py"
+args = []
+
+[[steps]]
+name = "attractor_coherence"
+script = "scripts/attractor/attractor_coherence.py"
+args = []
+
+[[steps]]
+name = "attractor_population_cache"
+script = "scripts/attractor/attractor_cache.py"
+args = []
+
+[[steps]]
+name = "attractor_trial_types"
+script = "scripts/attractor/attractor_trial_types.py"
+args = []
+
+[[steps]]
+name = "attractor_noise_calibration"
+script = "scripts/attractor/attractor_noise_calibration.py"
+args = []
+
+[[steps]]
+name = "attractor_session_simulation"
+script = "scripts/attractor/attractor_sim_session.py"
+args = []
+
+[[steps]]
+name = "attractor_speed_cycle"
+script = "scripts/attractor/attractor_speed_cycle.py"
+args = []
+
+[[steps]]
+name = "attractor_reliability"
+script = "scripts/attractor/attractor_reliability.py"
+args = []
+
+[[steps]]
+name = "attractor_multibump"
+script = "scripts/attractor/attractor_multibump.py"
+args = []
+
+[[steps]]
+name = "attractor_coherence_sigma_1bin"
+script = "scripts/attractor/attractor_coherence.py"
+args = ["--sigma", "1"]
+
+[[steps]]
+name = "attractor_coherence_sigma_0p01bin"
+script = "scripts/attractor/attractor_coherence.py"
+args = ["--sigma", "0.01"]
+
+[[steps]]
+name = "neighbour_trial_labels"
+script = "scripts/anchoring/build_neighbour_labels.py"
+args = []
+
+[[steps]]
+name = "neighbour_trial_prediction_pc1"
+script = "scripts/anchoring/neighbour_test.py"
+args = []
+
+[[steps]]
+name = "neighbour_trial_prediction_fraction"
+script = "scripts/anchoring/neighbour_test.py"
+args = ["frac"]
+
+[[steps]]
+name = "neighbour_example_rate_maps"
+script = "scripts/behaviour/build_fig2_example_maps.py"
+args = []
+
+[[steps]]
+name = "anchoring_classifier_simulation"
+script = "paper/figure_code/fig1_supp_classifier.py"
+args = []
+
+[[steps]]
+name = "population_state_simulation"
+script = "scripts/anchoring/population_state_sim.py"
+args = []
+
+[[steps]]
+name = "monosynaptic_connections"
+script = "scripts/connectivity/monosyn.py"
+args = ["batch", "0", "1"]
+
+[[steps]]
+name = "regional_state_dimensionality"
+script = "scripts/behaviour/region_state_dimensionality.py"
+args = []
+
+[[steps]]
+name = "theta_frequency_amplitude"
+script = "scripts/lfp/theta_freq.py"
+args = []
+
+[[steps]]
+name = "theta_additional_sessions"
+script = "scripts/lfp/theta_additional_sessions.py"
+args = []
+
+[[steps]]
+name = "speed_theta_coupling"
+script = "scripts/lfp/speed_theta.py"
+args = []
+
+[[steps]]
+name = "speed_tuning"
+script = "scripts/lfp/speed_tuning.py"
+args = []
+
+[[steps]]
+name = "speed_gain_by_state"
+script = "scripts/lfp/speed_state_glm.py"
+args = []
+
+[[steps]]
+name = "speed_gain_summary"
+script = "scripts/lfp/speed_state_summary.py"
+args = []
+
+[[steps]]
+name = "regional_speed_theta_coupling"
+script = "scripts/behaviour/regional_speed_theta_coupling.py"
+args = []
+
+[[steps]]
+name = "speed_theta_sliding_windows"
+script = "scripts/lfp/speed_theta_sliding_windows.py"
+args = []
+
+[[steps]]
+name = "speed_theta_controls"
+script = "scripts/lfp/speed_theta_controls.py"
+args = []
+
+[[steps]]
+name = "theta_phase_precession"
+script = "scripts/lfp/phase_precession.py"
+args = []
+
+[[steps]]
+name = "spike_theta_phase_locking"
+script = "scripts/lfp/phase_locking.py"
+args = []
+
+[[steps]]
+name = "lfp_power_by_state"
+script = "scripts/lfp/lfp_batch.py"
+args = []
+
+[[steps]]
+name = "lfp_spectra_phase_amplitude_coupling"
+script = "scripts/lfp/lfp_spectrum_pac.py"
+args = []
+
+[[steps]]
+name = "gamma_events"
+script = "scripts/lfp/gamma_events.py"
+args = []
+
+[[steps]]
+name = "gamma_event_statistics"
+script = "scripts/stats/gamma_event_models.py"
+args = []
+
+[[steps]]
+name = "spike_gamma_phase_locking"
+script = "scripts/lfp/gamma_locking.py"
+args = []
+
+[[steps]]
+name = "gamma_vs_position_decoding_error"
+script = "scripts/lfp/gamma_vs_decode_error.py"
+args = []
+
+[[steps]]
+name = "theta_phase_comodulogram"
+script = "scripts/lfp/theta_phase_comodulogram.py"
+args = []
+
+[[steps]]
+name = "theta_depth_profile"
+script = "scripts/lfp/theta_depth_profile.py"
+args = []
+
+[[steps]]
+name = "graphical_abstract_cache"
+script = "scripts/behaviour/build_graphical_abstract_cache.py"
+args = []
+
+[[additional_steps]]
+name = "position_decoding"
+script = "scripts/decoding/analyse_decoding.py"
+args = []
+
+[[additional_steps]]
+name = "pupil_disengagement"
+script = "scripts/pupil/pupil_disengagement.py"
+args = []
+
+[[additional_steps]]
+name = "theta_unexpected_speed"
+script = "scripts/lfp/theta_unexpected_speed.py"
+args = []
+
+[[additional_steps]]
+name = "gated_attractor_ring_simulation"
+script = "scripts/attractor/can_gate_model.py"
+args = []
+
+[[additional_steps]]
+name = "gated_attractor_sheet_simulation"
+script = "scripts/attractor/can_gate_model_2d.py"
+args = []
+
+[[additional_steps]]
+name = "encoding_open_field_tuning"
+script = "scripts/encoding/open_field_tuning.py"
+args = ["0", "1"]
+
+[[additional_steps]]
+name = "merge_open_field_tuning"
+script = "scripts/encoding/open_field_tuning.py"
+args = []
+
+[[additional_steps]]
+name = "open_field_tuning_examples"
+script = "scripts/encoding/build_open_field_tuning_examples.py"
+args = []
+
+[[additional_steps]]
+name = "theta_state_mixed_models"
+script = "scripts/stats/theta_state_mixed_models.py"
+args = []
+
+[[additional_steps]]
+name = "anchoring_score"
+script = "scripts/anchoring/anchoring_score.py"
+args = []
+
+[[additional_steps]]
+name = "neighbour_example_selection"
+script = "scripts/behaviour/pick_fig2_examples.py"
+args = []
+
+[[additional_steps]]
+name = "grid_drift_vs_remapping"
+script = "scripts/behaviour/drift_vs_remap.py"
+args = []
+
+[[additional_steps]]
+name = "grid_phase_diffusion_model"
+script = "scripts/attractor/phase_diffusion_model.py"
+args = []
+
+[[additional_steps]]
+name = "cue_rescue"
+script = "scripts/behaviour/cue_rescue.py"
+args = []
+
+[[additional_steps]]
+name = "visual_graded_anchoring"
+script = "scripts/behaviour/vis_graded_anchoring.py"
+args = []
+
+[[additional_steps]]
+name = "regional_axis_coherence"
+script = "scripts/behaviour/region_axis_coherence.py"
+args = []
+
+[[additional_steps]]
+name = "regional_spatial_information"
+script = "scripts/behaviour/region_spatial_info.py"
+args = []
+
+[[additional_steps]]
+name = "anchoring_transition_triggers"
+script = "scripts/behaviour/transition_triggers.py"
+args = []
+
+[[additional_steps]]
+name = "attractor_population_search"
+script = "scripts/attractor/attractor_population_search.py"
+args = []
+
+[[additional_steps]]
+name = "attractor_search_position_controls"
+script = "scripts/attractor/attractor_search_eval.py"
+args = []
+
+[[additional_steps]]
+name = "attractor_search_drift_controls"
+script = "scripts/attractor/attractor_search_drift.py"
+args = []
+
+[[additional_steps]]
+name = "attractor_recruited_cell_examples"
+script = "scripts/attractor/attractor_recruit_examples.py"
+args = []
+
+[[additional_steps]]
+name = "attractor_phase_structure"
+script = "scripts/attractor/attractor_phase_structure.py"
+args = []
+
+[[additional_steps]]
+name = "grid_module_coherence"
+script = "scripts/attractor/module_coherence.py"
+args = []
+
+[[additional_steps]]
+name = "gated_attractor_parameter_scan"
+script = "scripts/attractor/can_gate_scan.py"
+args = []
+
+[[additional_steps]]
+name = "two_loop_simulation"
+script = "scripts/attractor/two_loop_simulation.py"
+args = []
+
+[[additional_steps]]
+name = "manifold_trial_maps"
+script = "scripts/manifold/manifold_build.py"
+args = []
+
+[[additional_steps]]
+name = "manifold_track_alignment"
+script = "scripts/manifold/manifold_analyse.py"
+args = []
+
+[[additional_steps]]
+name = "manifold_time_binned_activity"
+script = "scripts/manifold/manifold_supp_build.py"
+args = []
+
+[[additional_steps]]
+name = "manifold_embeddings_and_topology"
+script = "scripts/manifold/manifold_supp.py"
+args = []
+
+[[additional_steps]]
+name = "grid_population_template_matching"
+script = "scripts/manifold/torus_persistence.py"
+args = []
+
+[[additional_steps]]
+name = "theta_cycle_spectra"
+script = "scripts/attractor/theta_cycle_spectra.py"
+args = []
+
+[[additional_steps]]
+name = "theta_spectral_components"
+script = "scripts/attractor/theta_spectral_components.py"
+args = []
+
+[[additional_steps]]
+name = "theta_components_position_decoding"
+script = "scripts/attractor/theta_components_position_decoding.py"
+args = []
+
+[[additional_steps]]
+name = "monosynaptic_oscillation_phase"
+script = "scripts/connectivity/monosyn_phase.py"
+args = []
+
+[[additional_steps]]
+name = "gamma_envelope_firing_rate"
+script = "scripts/lfp/gamma_envelope_rate.py"
+args = []
+
+[[additional_steps]]
+name = "gamma_peak_theta_phase"
+script = "scripts/lfp/gamma_theta_phase.py"
+args = []
+
+[[additional_steps]]
+name = "cross_region_gamma_coherence"
+script = "scripts/behaviour/cross_region_gamma.py"
+args = []
+
+[[additional_steps]]
+name = "speed_tuning_summary"
+script = "scripts/lfp/speed_tuning_summary.py"
+args = []
+
+[[additional_steps]]
+name = "unexpected_speed_firing"
+script = "scripts/lfp/residual_speed.py"
+args = []
+
+[[additional_steps]]
+name = "speed_unique_encoding"
+script = "scripts/lfp/speed_deltapr2.py"
+args = []
+
+[[additional_steps]]
+name = "speed_position_encoding_controls"
+script = "scripts/lfp/speed_position_encoding_controls.py"
+args = []
+
+[[additional_steps]]
+name = "speed_encoding_hinman"
+script = "scripts/lfp/hinman_speed.py"
+args = []
+
+[[additional_steps]]
+name = "speed_unique_encoding_hinman"
+script = "scripts/lfp/hinman_dpr2.py"
+args = []
+
+[[additional_steps]]
+name = "speed_encoding_rate_controls"
+script = "scripts/lfp/hinman_check.py"
+args = []
+
+[[additional_steps]]
+name = "open_field_speed_cells_by_state"
+script = "scripts/lfp/speed_cells_by_state.py"
+args = []
+
+[[additional_steps]]
+name = "speed_interneurons_by_state"
+script = "scripts/lfp/speed_interneurons.py"
+args = []
+
+[[additional_steps]]
+name = "population_rate_speed"
+script = "scripts/behaviour/population_rate_speed.py"
+args = []
+
+[[additional_steps]]
+name = "speed_theta_time_course"
+script = "scripts/lfp/speed_theta_time.py"
+args = []
+
+[[additional_steps]]
+name = "theta_gamma_mechanism_controls"
+script = "scripts/behaviour/theta_gamma_mechanism_controls.py"
+args = []
+
+[[additional_steps]]
+name = "theta_session_examples"
+script = "scripts/lfp/lfp_examples.py"
+args = []
+
+[[additional_steps]]
+name = "encoding_vr_linear_nonlinear"
+script = "scripts/lfp/glm_ln_vr.py"
+args = ["0", "1"]
+
+[[additional_steps]]
+name = "merge_vr_linear_nonlinear"
+script = "scripts/lfp/glm_ln_vr.py"
+args = []
+
+[[additional_steps]]
+name = "anatomical_boundary_unsupervised"
+script = "scripts/curation/boundary_unsupervised.py"
+args = []
+
+[[additional_steps]]
+name = "lfp_anatomical_boundary_profiles"
+script = "scripts/lfp/lfp_boundary.py"
+args = []
+
+[[additional_steps]]
+name = "pupil_head_movement_diagnostics"
+script = "scripts/pupil/head_movement_diagnostics.py"
+args = []
+
+[[additional_steps]]
+name = "pupil_stationary_epochs"
+script = "scripts/pupil/pupil_stationary.py"
+args = []
+
+[[additional_steps]]
+name = "pupil_state_decoding"
+script = "scripts/pupil/pupil_decode_state.py"
+args = []
+
+[[additional_steps]]
+name = "multicontext_anchoring_labels"
+script = "scripts/behaviour/build_multicontext_anchoring_labels.py"
+args = []
+
+[[additional_steps]]
+name = "multicontext_stop_learning"
+script = "scripts/behaviour/multicontext_stop_learning.py"
+args = []
+
+[[additional_steps]]
+name = "multicontext_anchoring"
+script = "scripts/behaviour/multicontext_anchoring.py"
+args = []
+
+[[additional_steps]]
+name = "cross_region_encoding_summary"
+script = "scripts/behaviour/cross_region_coupling.py"
+args = []
+
+[[additional_steps]]
+name = "rnn_open_field_rate_maps"
+script = "scripts/decoding/cache_rnn_of_ratemaps.py"
+args = []

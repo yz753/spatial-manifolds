@@ -16,6 +16,9 @@ Session paths, trial clipping, track length and bin count are imported from
 spatial_manifolds.data.session. Region-specific settings are defined below.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 
@@ -55,7 +58,7 @@ def row_widths(n_regions):
 
 WR = row_widths(3)          # retained for callers that lay out their own rows
 
-_CLS = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+_CLS = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
 
 
 def fam(r):

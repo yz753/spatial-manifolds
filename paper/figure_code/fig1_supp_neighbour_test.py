@@ -19,6 +19,9 @@ E     per structure, across sessions: how far the black-box state follows the
       the sessions of Figure 2D-F
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import numpy as np, pandas as pd
@@ -30,8 +33,8 @@ from spatial_manifolds.anchoring.neighbours import load, neighbours, NT, PS, REG
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
 RCOL = {'MEC': '#7b4173', 'VIS': '#3f9b4f', 'SUB': '#c0723a', 'CB': '#4c72b0'}
-R = pd.read_csv(f'{PS}/neighbour_test.csv')
-P = pd.read_csv(f'{PS}/neighbour_persistence.csv')
+R = pd.read_csv(_configured_file('neighbour_test_csv', root=PS))
+P = pd.read_csv(_configured_file('neighbour_persistence_csv', root=PS))
 EX, EX_TR, EX_TARGET = (21, 22), (40, 72), 55      # example session, trial window, target
 NAME = {'full': 'whole track', 'tz': 'task region', 'bb': 'black box'}
 TZ_C, BB_C = '#e6c86e', '0.25'                       # the two stretches of track
@@ -57,7 +60,7 @@ gs = fig.add_gridspec(4, 3, height_ratios=[1.25, 1, 1, .9], hspace=.75, wspace=.
 
 # ── A: the test on one session ──────────────────────────────────────────────
 g = gs[0, :].subgridspec(2, 1, height_ratios=[.55, 1], hspace=.08)
-mo, dy, beh, st = load(f'M{EX[0]}D{EX[1]}.npz')
+mo, dy, beh, st = load(_configured_file('m_ex_0_d_ex_1_npz', EX_0=EX[0], EX_1=EX[1]))
 tt, hit = beh.ttype.values, beh.hit.values
 i0, i1 = EX_TR
 x = np.arange(i0, i1)
@@ -197,7 +200,7 @@ lp(ax, 'D', x=-.25); clean(ax)
 # per session and structure, the correlation of the black-box state (fraction of
 # cells anchored) with the whole-track state, against how persistent the
 # whole-track state is from one trial to the next
-SES = pd.read_csv(f'{PS}/neighbour_sessions.csv')
+SES = pd.read_csv(_configured_file('neighbour_sessions_csv', root=PS))
 RNAME = {'MEC': 'MEC', 'VIS': 'visual cortex', 'SUB': 'subicular complex', 'CB': 'cerebellum'}
 EXS = {'MEC': ((20, 23), 'D'), 'SUB': ((28, 25), 'E'), 'VIS': ((26, 12), 'F')}   # Figure 2D-F
 ge = gs[3, :].subgridspec(1, 4, wspace=.4)
@@ -230,6 +233,6 @@ for j, r in enumerate(('MEC', 'SUB', 'VIS', 'CB')):
     clean(ax)
     print(f'  {r}: black box vs whole track, rho with persistence {rho:.2f} (p={p:.1g}, n={len(S_)})')
 
-out = f'{FIG}/fig1_supp_neighbour_test.pdf'
+out = _configured_file("fig1_supp_neighbour_test_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'saved {out}')

@@ -37,6 +37,9 @@ contrast is null the minimum detectable effect at 80% power, 2.8 SD / sqrt(n),
 is given, so that a null reads as a bound rather than an absence.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import warnings
@@ -58,8 +61,8 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR    
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = f'{_paths.WORK_ROOT}'
-EA = f'{_paths.DATA_ROOT}/eye_anchoring'
-CSV, NPZ = f'{EA}/pupil_disengagement.csv', f'{EA}/pupil_disengagement_profiles.npz'
+EA = _configured_file('eye_anchoring_2', root=_paths.DATA_ROOT)
+CSV, NPZ = _configured_file('ea_pupil_disengagement_csv', EA=EA), _configured_file('ea_pupil_disengagement_profiles_npz', EA=EA)
 
 RUN_C = '#2c7fb8'          # running
 LICK_C = '#78c679'         # stopped, licking: still in the task
@@ -238,7 +241,7 @@ def main():
             transform=ax.transAxes, fontsize=5.6, ha='center', va='top',
             color='0.25', linespacing=1.4)
 
-    out = f'{FIG}/fig6_supp_disengagement.pdf'
+    out = _configured_file("fig6_supp_disengagement_pdf", root=FIG)
     plt.savefig(out, dpi=200, bbox_inches='tight')
     print('saved', out)
 

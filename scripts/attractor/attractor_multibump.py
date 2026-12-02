@@ -32,6 +32,9 @@ Writes data/population_state/attractor_multibump.csv (per session and state)
        data/population_state/attractor_multibump_frames.npz (per frame, pooled)
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 
@@ -40,7 +43,7 @@ import pandas as pd
 from scipy.ndimage import maximum_filter
 
 ROOT = str(_paths.REPO_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 NG, SIG, NPERM, NPB, TL = 30, .62, 5, 40, 200.0
 MINSEP = np.pi / 2
 LAGS = [-10, -6, -4, -3, -2, -1, 1, 2, 3, 4, 6, 10]   # 100 ms bins
@@ -173,7 +176,7 @@ def run(f):
 
 if __name__ == '__main__':
     out, frames = [], []
-    for f in sorted(glob.glob(f'{PS}/attractor_cache/M*D*.npz')):
+    for f in sorted(glob.glob(_configured_file('attractor_cache_m_d_npz', root=PS))):
         r, fr = run(f)
         out += r
         frames.append(fr)
@@ -183,9 +186,9 @@ if __name__ == '__main__':
               f"{n['p2_null']:.3f}); bump {a['bump']:.3f}/{n['bump']:.3f}; distance to the "
               f"position-predicted phase, non-anchored: top {n['d_top']:.2f}, second "
               f"{n['d_second']:.2f}, chance {n['d_chance']:.2f}", flush=True)
-    pd.DataFrame(out).to_csv(f'{PS}/attractor_multibump.csv', index=False)
+    pd.DataFrame(out).to_csv(_configured_file('attractor_multibump_csv', root=PS), index=False)
     F = pd.concat(frames)
-    np.savez_compressed(f'{PS}/attractor_multibump_frames.npz',
+    np.savez_compressed(_configured_file('attractor_multibump_frames_npz', root=PS),
                         **{k: F[k].values for k in F.columns if k != 'state'},
                         state=(F.state == 'anchored').values)
     print('wrote attractor_multibump.csv')

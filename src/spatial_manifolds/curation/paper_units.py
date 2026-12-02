@@ -13,10 +13,12 @@ silently removed a third of the curated units from the analyses that used it.
     clusters = curate(nap.load_file(path), mouse, day)
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import pandas as pd
 
-CSV = str(_paths.DATA_ROOT) + '/cell_classifications_v2.csv'
+CSV = str(_paths.DATA_ROOT) + _configured_file('cell_classifications_v2_csv')
 _KEPT = None
 
 

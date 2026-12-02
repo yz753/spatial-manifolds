@@ -38,6 +38,9 @@ and unreadable as a raster. `blocky` is the median run length of the
 median-filtered state sequence; below about 6 the raster reads as noise.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -56,7 +59,7 @@ from spatial_manifolds.anchoring.classifier import ANCH_COLOR, load_session_labe
 
 plt.rcParams['font.family'] = 'Arial'
 FIG = str(_paths.WORK_ROOT)
-LFP = str(_paths.DATA_ROOT) + '/lfp'
+LFP = str(_paths.DATA_ROOT) + _configured_file('lfp')
 MINTR = 15
 # the four directional effects; all have a NEGATIVE population median, so the
 # oriented score is the negated value
@@ -65,7 +68,7 @@ EFFECTS = [('d_amp', 'theta\namplitude'), ('d_hz', 'theta\nfrequency'),
 
 
 def build():
-    T = pd.read_csv(f'{LFP}/theta_frequency.csv')
+    T = pd.read_csv(_configured_file('theta_frequency_csv', root=LFP))
     T['anch'] = T.anch.astype(bool)
     rows = []
     for (mo, dy), d in T.groupby(['mouse', 'day']):
@@ -101,7 +104,7 @@ S['typicality'] = -(Z - Z.median()).abs().mean(axis=1)
 S['legible'] = (S.blocky >= 6) & (S.ncell >= 60) & (S.ntr >= 100)
 S['abs_spd'] = S.d_spd.abs()
 S = S.sort_values('typicality', ascending=False).reset_index(drop=True)
-S.to_csv(f'{LFP}/fig6_session_ranking.csv', index=False)
+S.to_csv(_configured_file('fig6_session_ranking_csv', root=LFP), index=False)
 
 print(f'{len(S)} sessions with >= {MINTR} trials in both states\n')
 print('population medians: ' + '  '.join(
@@ -172,7 +175,7 @@ h = [plt.Line2D([], [], marker='s', ls='', color=ANCH_COLOR,
                 label='legible raster (outlined)')]
 fig.legend(handles=h, loc='lower center', ncol=3, fontsize=7.5, frameon=False,
            bbox_to_anchor=(.5, -.015))
-out = f'{FIG}/fig6_session_ranking.pdf'
+out = _configured_file("fig6_session_ranking_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')
-print(f'saved {LFP}/fig6_session_ranking.csv')
+print(_configured_file('saved_root_fig6_session_ranking_csv', root=LFP))

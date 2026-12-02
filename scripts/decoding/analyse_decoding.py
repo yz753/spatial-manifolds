@@ -1,4 +1,8 @@
 """Compute and summarise position decoding by anchoring state."""
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.decoding.decoder import ANCH, FIG, MIN_CELL, MIN_TR, NONANCH, OUT, SOURCE_PATH, run_condition, run_matrix, run_within_across, session_bins, vr_paths, wilcoxon
 import glob
 import numpy as np
@@ -15,7 +19,7 @@ def block_7():
 
     from spatial_manifolds.common import paths as _paths
     ONLY = None       # set to e.g. 'M22D35' for a single-session check
-    ds = sorted(glob.glob(f'{SOURCE_PATH}M*/D*/VR'))
+    ds = sorted(glob.glob(_configured_file('m_d_vr_2', root=SOURCE_PATH)))
     rows, t0 = [], time.time()
     for i, d in enumerate(ds, 1):
         m = re.search(r'M(\d+)/D(\d+)/VR', d); mo, dy = int(m.group(1)), int(m.group(2))
@@ -76,7 +80,7 @@ def block_7():
         print(f'[{i}/{len(ds)}] M{mo}D{dy}: cells {D["n_cells"]}, states {na}/{nn}, '
               f'{time.time()-t0:.0f}s', flush=True)
     R = pd.DataFrame(rows)
-    p = f'{OUT}/decoding_by_anchoring.csv'
+    p = _configured_file('decoding_by_anchoring_csv', root=OUT)
     R.to_csv(p, index=False)
     print(f'\n{len(R)} rows ({R.groupby(["mouse","day"]).ngroups} sessions) -> {p}')
 
@@ -96,7 +100,7 @@ def block_9():
 
     ANCH, NONANCH = '#9d5391', '#5f9ea0'
     FIG = str(_paths.WORK_ROOT)
-    D = pd.read_csv(str(_paths.DATA_ROOT) + '/decoding/decoding_by_anchoring.csv')
+    D = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('decoding_decoding_by_anchoring_csv'))
     CHANCE = 50.0        # mean |circular error| of a uniform guess on a 200 cm ring
     POPS = [p for p in ('all', 'GC', 'NGS') if (D['pop'] == p).any()]
     M = 'merr_'          # mean error; the median is chunky on 2 cm bins
@@ -215,8 +219,8 @@ def block_9():
         ax.tick_params(labelsize=8)
         ax.spines[['top', 'right']].set_visible(False)
     fig.suptitle('Position decoding by anchoring state (train → test)', fontsize=11, y=1.03)
-    plt.savefig(f'{FIG}/decoding_by_anchoring.pdf', dpi=200, bbox_inches='tight')
-    print('\nsaved', f'{FIG}/decoding_by_anchoring.pdf')
+    plt.savefig(_configured_file("decoding_by_anchoring_pdf", root=FIG), dpi=200, bbox_inches='tight')
+    print('\nsaved', _configured_file("decoding_by_anchoring_pdf", root=FIG))
 
 
 def main():

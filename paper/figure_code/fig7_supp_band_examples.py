@@ -34,6 +34,9 @@ harmonics are excluded from every band.
 Writes fig7_supp_band_examples.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -63,14 +66,14 @@ def merged_or_shards(stem):
     runs every step unsharded, so old shards beside it are stale)."""
     if os.path.exists(stem + '.csv'):
         return [stem + '.csv']
-    return sorted(glob.glob(stem + '_w*.csv'))
+    return sorted(glob.glob(stem + _configured_file('w_csv')))
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig7_supp_band_examples.pdf'
+OUT = _configured_file("fig7_supp_band_examples_pdf", root=FIG)
 
 # The TRACES are drawn from every trial, because a time series cannot skip the
 # unmatched ones and stay contiguous. The NUMBERS printed on each row come from
@@ -87,7 +90,7 @@ OUT = f'{FIG}/fig7_supp_band_examples.pdf'
 # sessions, 14,280 rows each); nothing enforces that, and a re-run of the shards
 # without a matching single-worker run would leave this supplement quietly
 # disagreeing with its parent figure.
-_shards = merged_or_shards(f'{_paths.DATA_ROOT}/lfp/spectrum_by_anchoring')
+_shards = merged_or_shards(_configured_file('lfp_spectrum_by_anchoring', root=_paths.DATA_ROOT))
 if not _shards:
     sys.exit('no spectrum_by_anchoring_w*.csv -- run lfp_spectrum_pac.py first')
 _SP = pd.concat([pd.read_csv(f) for f in _shards], ignore_index=True)
@@ -131,7 +134,7 @@ def not_mains(f):
 
 
 def compute(mo, dy):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
     if not os.path.exists(lf):
         return None
     f = h5py.File(lf, 'r')
@@ -150,7 +153,7 @@ def compute(mo, dy):
     bp, cp = vr_paths(mo, dy)
     beh = nap.load_file(bp); clusters = nap.load_file(cp)
     trials, _ = clip_trials(beh['trials'].as_dataframe(), clusters)
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     st = T[(T.mouse == mo) & (T.day == dy)]
     if not len(st):
         return None

@@ -1,5 +1,6 @@
 """Reusable lfp spectrum methods; study execution lives in scripts/."""
 
+
 import numpy as np
 from scipy.signal import butter
 from spatial_manifolds.lfp.session import FS

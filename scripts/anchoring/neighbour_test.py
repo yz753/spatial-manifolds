@@ -36,6 +36,9 @@ the outcomes (N_SHIFT shifts of at least SHIFT_MIN uncued trials), excess =
 AUC - mean null AUC. Signed against signed: both sides are AUCs.
 """
 
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 import os, sys
 import numpy as np, pandas as pd
 from spatial_manifolds.anchoring.neighbours import LAGS, MIN_CELLS, NT, PS, REGIONS, STATE, VARIANTS, auc_null, load, neighbours, persistence, profile_pcs, residual, speed_profiles, state_of
@@ -95,12 +98,12 @@ if __name__ == '__main__':
         R = pd.DataFrame(rows)
         for c in [c for c in R if c.endswith('_null')]:
             R[c.replace('_null', '_x')] = R[c.replace('_null', '')] - R[c]
-        R.to_csv(f'{PS}/neighbour_test_frac.csv', index=False)
-        sys.exit(f'wrote {PS}/neighbour_test_frac.csv')
+        R.to_csv(_configured_file('neighbour_test_frac_csv', root=PS), index=False)
+        sys.exit(_configured_file('wrote_root_neighbour_test_frac_csv', root=PS))
     # per session and structure: how far the black-box (and task-region) state
     # follows the whole-track state, and the session properties that might
     # explain it
-    C = pd.read_csv(f'{os.path.dirname(PS)}/cell_classifications_v2.csv')
+    C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=os.path.dirname(PS)))
     ses = []
     for f in files:
         z = np.load(f'{NT}/{f}', allow_pickle=True)
@@ -119,11 +122,11 @@ if __name__ == '__main__':
                             r_bb=np.corrcoef(ff[ok], fb[ok])[0, 1], r_tz=np.corrcoef(ff[ok], ft[ok])[0, 1],
                             ac_full=np.corrcoef(ff[:-1], ff[1:])[0, 1], hit_unc=z['hit'][u].mean(),
                             speed_pre_sd=np.nanstd(z['speed_pre'])))
-    pd.DataFrame(ses).to_csv(f'{PS}/neighbour_sessions.csv', index=False)
+    pd.DataFrame(ses).to_csv(_configured_file('neighbour_sessions_csv', root=PS), index=False)
 
     R = pd.DataFrame(rows)
     for c in [c for c in R if c.endswith('_null')]:
         R[c.replace('_null', '_x')] = R[c.replace('_null', '')] - R[c]
-    R.to_csv(f'{PS}/neighbour_test.csv', index=False)
-    pd.DataFrame(pers).to_csv(f'{PS}/neighbour_persistence.csv', index=False)
+    R.to_csv(_configured_file('neighbour_test_csv', root=PS), index=False)
+    pd.DataFrame(pers).to_csv(_configured_file('neighbour_persistence_csv', root=PS), index=False)
     print(R.groupby('region').size().to_dict())

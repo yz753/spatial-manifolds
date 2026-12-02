@@ -43,6 +43,9 @@ coefficient as the effect size.
 Writes data/population_state/phase_precession.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -59,8 +62,8 @@ from spatial_manifolds.anchoring.classifier import load_session_labels
 
 ROOT = str(_paths.REPO_ROOT)
 SOURCE = str(_paths.NWB_ROOT)
-OUT = f'{_paths.DATA_ROOT}/population_state/phase_precession.csv'
-CLS = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+OUT = _configured_file('population_state_phase_precession_csv', root=_paths.DATA_ROOT)
+CLS = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
 
 TL, BS = 200.0, 2.0
 NBIN = int(TL / BS)
@@ -74,9 +77,9 @@ SLOPES = np.linspace(-2.0, 2.0, 801)   # cycles per field traversal
 
 
 def vr_paths(mo, dy):
-    d = f'{SOURCE}/M{mo}/D{dy}/VR/'
+    d = _configured_file('m_mouse_d_day_vr', root=SOURCE, mouse=mo, day=dy)
     s = f'sub-M{mo}_ses-D{dy}_typ-VR'
-    return d + s + '_beh.nwb', d + s + '_srt-kilosort4_clusters.npz'
+    return d + s + _configured_file('beh_nwb'), d + s + _configured_file('srt_kilosort4_clusters_npz')
 
 
 def circ_lin(phase, x):
@@ -114,7 +117,7 @@ def main_field(tc):
 
 
 def run_session(mo, dy):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
     bp, cp = vr_paths(mo, dy)
     if not (os.path.exists(lf) and os.path.exists(bp)):
         return []
@@ -232,7 +235,7 @@ def run_session(mo, dy):
 def main():
     import glob, re
     sess = []
-    for d in sorted(glob.glob(f'{SOURCE}/M*/D*/VR')):
+    for d in sorted(glob.glob(_configured_file('m_d_vr', root=SOURCE))):
         m = re.search(r'M(\d+)/D(\d+)/VR', d)
         sess.append((int(m.group(1)), int(m.group(2))))
     w = int(sys.argv[1]) if len(sys.argv) > 2 else 0
@@ -251,8 +254,8 @@ def main():
         sys.exit('no rows')
     D = pd.DataFrame(rows)
     sfx = '' if nw == 1 else f'_w{w}'
-    D.to_csv(OUT.replace('.csv', f'{sfx}.csv'), index=False)
-    print(f'\nwrote {OUT.replace(".csv", f"{sfx}.csv")}: {len(D)} cells')
+    D.to_csv(OUT.replace('.csv', _configured_file('sfx_csv', sfx=sfx)), index=False)
+    print(f'\nwrote {OUT.replace(".csv", _configured_file("sfx_csv", sfx=sfx))}: {len(D)} cells')
 
 
 if __name__ == '__main__':

@@ -1,5 +1,8 @@
 """Reusable anchoring segments methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np, pandas as pd
 from spatial_manifolds.anchoring.classifier import trial_cluster_labels, null_mean_corr, smooth_nanaware
@@ -15,8 +18,8 @@ from spatial_manifolds.data.session import (
     vr_paths,
 )
 
-PS = str(_paths.DATA_ROOT) + "/population_state"
-OUT = f"{PS}/neighbour_test"
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
+OUT = _configured_file('neighbour_test', root=PS)
 PRE_CM = 50.0  # pre-zone segment 0-50 cm: before hits and misses diverge
 
 

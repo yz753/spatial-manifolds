@@ -1,5 +1,8 @@
 """Reusable lfp gamma_decoding methods; study execution lives in scripts/."""
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.data.session import classification_table
 from spatial_manifolds.common import paths as _paths
 import os
@@ -46,7 +49,7 @@ def session(mouse, day):
     ids = [int(c) for c in cls[cls.cell_class_of1.isin(["GC", "NGS"])].cluster_id if int(c) in clusters.index]
     if len(ids) < MIN_CELL:
         return None
-    T = pd.read_csv(f"{_paths.DATA_ROOT}/population_state/anchoring_trials.csv")
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     stx = T[(T.mouse == mouse) & (T.day == day)]
     if not len(stx):
         return None
@@ -83,7 +86,7 @@ def session(mouse, day):
 
 def gamma_env(mouse, day, t):
     """Band envelopes on the MEC channels, averaged into the decoder's bins."""
-    lf = f"{LFP_ROOT}/M{mouse}/D{day}/VR/sub-M{mouse}_ses-D{day}_typ-VR_beh.nwb"
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mouse, day=day)
     if not os.path.exists(lf):
         return None
     with h5py.File(lf, "r") as f_:

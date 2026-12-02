@@ -25,6 +25,9 @@ significance.
 Writes data/population_state/pc1_heldout.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -37,8 +40,8 @@ warnings.filterwarnings('ignore')
 from spatial_manifolds.anchoring.classifier import load_session_labels
 
 ROOT = str(_paths.REPO_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
-CLS_CSV = f'{_paths.DATA_ROOT}/cell_classifications_v2.csv'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+CLS_CSV = _configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT)
 N_SHIFT = 200
 N_SPLIT = 8
 MIN_HALF = 8          # cells per half before an axis is trusted
@@ -106,7 +109,7 @@ def session(mo, dy, rng):
 if __name__ == '__main__':
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     out, t0 = [], time.time()
     for k, (mo, dy) in enumerate(sess, 1):
         try:
@@ -125,6 +128,6 @@ if __name__ == '__main__':
                         'cell_class_of1', 'coord_SCs_x') if c in C.columns]
     A = A.merge(C[keep].drop_duplicates(['mouse', 'day', 'cluster_id']),
                 on=['mouse', 'day', 'cluster_id'], how='left')
-    A.to_csv(f'{PS}/pc1_heldout.csv', index=False)
+    A.to_csv(_configured_file('pc1_heldout_csv', root=PS), index=False)
     print(f'\n{len(A)} cells from {A.groupby(["mouse", "day"]).ngroups} sessions')
     print(f'  scored on >=1 split: {int(A.n_split.gt(0).sum())}')

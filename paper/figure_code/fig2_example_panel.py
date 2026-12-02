@@ -2,6 +2,7 @@
 fig1_supp_neighbour_bars.py (the figure) and pick_fig2_examples.py (the sheet
 of candidate sessions), so the candidates look exactly as the figure would."""
 
+
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap

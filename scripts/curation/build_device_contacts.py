@@ -13,6 +13,8 @@ This reproduces the table the figures were first built from
 Writes data/device_contact_id_annotations.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import re
@@ -21,10 +23,10 @@ import pandas as pd
 
 ROOT = str(_paths.REPO_ROOT)
 CLARK2025 = str(_paths.NWB_ROOT) + '/'
-OUT = f'{_paths.DATA_ROOT}/device_contact_id_annotations.csv'
+OUT = _configured_file('device_contact_id_annotations_csv_2', root=_paths.DATA_ROOT)
 
 if __name__ == '__main__':
-    fs = sorted(glob.glob(f'{CLARK2025}M*/D*/anatomy_M*_D*.csv'))
+    fs = sorted(glob.glob(_configured_file('m_d_anatomy_m_d_csv', root=CLARK2025)))
     if not fs:
         raise SystemExit(f'no anatomy_M*_D*.csv under {CLARK2025}')
     A = pd.concat([pd.read_csv(f) for f in fs], ignore_index=True)

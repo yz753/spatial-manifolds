@@ -10,6 +10,8 @@ data/population_state/attractor_cache/
 Writes data/population_state/attractor_trial_types.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 import glob
 
 import numpy as np
@@ -19,7 +21,7 @@ import pynapple as nap
 from spatial_manifolds.attractor import coherence as AC                                  # noqa: E402
 
 rows = []
-for f in sorted(glob.glob(f'{AC.PS}/attractor_cache/M*D*.npz')):
+for f in sorted(glob.glob(_configured_file('ac_ps_attractor_cache_m_d_npz', AC_PS=AC.PS))):
     z = np.load(f)
     mo, dy = int(z['mouse']), int(z['day'])
     bp, cp = AC.vr_paths(mo, dy)
@@ -31,5 +33,5 @@ for f in sorted(glob.glob(f'{AC.PS}/attractor_cache/M*D*.npz')):
         rows.append(dict(mouse=mo, day=dy, row=i, trial=int(r.number), type=r['type'],
                          anchored=bool(z['state'][i])))
     print(f'  M{mo}D{dy}: {len(t)} trials, {(t["type"] == "nb").mean():.0%} uncued', flush=True)
-pd.DataFrame(rows).to_csv(f'{AC.PS}/attractor_trial_types.csv', index=False)
+pd.DataFrame(rows).to_csv(_configured_file('ac_ps_attractor_trial_types_csv', AC_PS=AC.PS), index=False)
 print('wrote attractor_trial_types.csv')

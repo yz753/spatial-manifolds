@@ -50,14 +50,17 @@ two-sided permutation significance; `r_null_abs`, `r_null_signed` and
 which at least compares like with like, but `r` and `p` are what to report.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os, time, warnings
 import numpy as np, pandas as pd
 warnings.filterwarnings('ignore')
 from spatial_manifolds.anchoring.classifier import load_session_labels
 
-PS = str(_paths.DATA_ROOT) + '/population_state'
-CLS_CSV = str(_paths.DATA_ROOT) + '/cell_classifications_v2.csv'
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
+CLS_CSV = str(_paths.DATA_ROOT) + _configured_file('cell_classifications_v2_csv')
 N_SHIFT = 200
 
 
@@ -121,7 +124,7 @@ def session(mo, dy, rng):
 
 if __name__ == '__main__':
     sess = sorted({(int(f.split('M')[1].split('D')[0]), int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     out, t0 = [], time.time()
     for k, (mo, dy) in enumerate(sess, 1):
         try:
@@ -152,9 +155,9 @@ if __name__ == '__main__':
                         np.where(A.p >= .05, 'independent',
                                  np.where(A.r > 0, 'follows', 'opposes')))
     A['cell'] = A.groupby(['mouse', 'day']).cumcount()
-    A.to_csv(f'{PS}/pc1_by_region.csv', index=False)
+    A.to_csv(_configured_file('pc1_by_region_csv', root=PS), index=False)
     A[['mouse', 'day', 'cell', 'cluster_id', 'r', 'p', 'cls', 'frac_anch']].to_csv(
-        f'{PS}/per_cell_pc1.csv', index=False)
+        _configured_file('per_cell_pc1_csv', root=PS), index=False)
     print(f'\n{len(A)} cells from {A.groupby(["mouse","day"]).ngroups} sessions')
     f = A[A.is_mec].groupby(['mouse', 'day']).apply(lambda d: (d.p < .05).mean())
     print(f'  MEC cells following the axis: median {f.median():.3f} per session '

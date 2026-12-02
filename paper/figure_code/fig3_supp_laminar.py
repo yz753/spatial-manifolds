@@ -49,6 +49,9 @@ contact, which inherits whatever registration error the atlas fit carries.
 Writes fig3_supp_laminar.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -70,9 +73,9 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-PS = f'{_paths.DATA_ROOT}/population_state'
-DC = str(_paths.DATA_ROOT) + '/device_contact_id_annotations.csv'  # build_device_contacts.py, from clark2025
-OUT = f'{FIG}/fig3_supp_laminar.pdf'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+DC = str(_paths.DATA_ROOT) + _configured_file('device_contact_id_annotations_csv')  # build_device_contacts.py, from clark2025
+OUT = _configured_file("fig3_supp_laminar_pdf", root=FIG)
 
 MIN_SPAN_UM = 200.0        # as in Figure 3: two shank pitches
 # Superficial and deep get their own diverging pair (PuOr), chosen so neither
@@ -115,12 +118,12 @@ con = con[con.brain_region.astype(str).str.startswith('ENTm')].copy()
 con['sup'] = con.brain_region.str.extract(r'ENTm(\d)')[0].isin(['1', '2', '3'])
 con['ml'] = con.coord_SCs_x.abs()
 
-C = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
 C = C[C.brain_region.astype(str).str.startswith('ENTm')].copy()
 C['sup'] = C.brain_region.str.extract(r'ENTm(\d)')[0].isin(['1', '2', '3'])
 C['ml'] = C.coord_SCs_x.abs()
 C['supf'] = C.sup.astype(float)
-U = pd.read_csv(f'{PS}/unit_table.csv')[['mouse', 'day', 'cluster_id', 'r',
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))[['mouse', 'day', 'cluster_id', 'r',
                                          'in_population']]
 C = C.merge(U, on=['mouse', 'day', 'cluster_id'], how='left')
 SP = C[C.cell_class_of1.isin(['GC', 'NGS'])].copy()

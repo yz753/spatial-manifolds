@@ -39,6 +39,9 @@ rate difference.
 Writes data/population_state/trial_map_stats.csv, one row per cell.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -54,8 +57,8 @@ from spatial_manifolds.anchoring.classifier import load_session_labels, smooth_n
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{PS}/trial_map_stats.csv'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file('trial_map_stats_csv', root=PS)
 SIGMA = 2.0
 MIN_TEMPLATE = 8        # anchored trials needed before a template is trusted
 MIN_STATE = 5           # trials in a state before it is summarised
@@ -144,9 +147,9 @@ if __name__ == '__main__':
     w, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
     sess = sorted({(int(f.split('M')[1].split('D')[0]),
                     int(f.split('D')[1].split('.')[0]))
-                   for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+                   for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
     mine = [s for i, s in enumerate(sess) if i % nw == w]
-    path = OUT if nw == 1 else OUT.replace('.csv', f'_w{w}.csv')
+    path = OUT if nw == 1 else OUT.replace('.csv', _configured_file('w_w_csv', w=w))
     out, t0 = [], time.time()
     if os.path.exists(path):
         out.append(pd.read_csv(path))

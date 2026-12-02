@@ -85,6 +85,9 @@ FOUR TRAPS, and they are most of the work.
 Writes data/monosyn/monosyn_phase.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import glob
 import os
@@ -105,7 +108,7 @@ import pynapple as nap
 from spatial_manifolds.connectivity.cross_correlograms import _CCH_inner
 
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{_paths.DATA_ROOT}/monosyn/monosyn_phase.csv'
+OUT = _configured_file('monosyn_monosyn_phase_csv', root=_paths.DATA_ROOT)
 
 BIN_S, MAX_LAG_S = 0.001, 0.025
 # monosyn.py uses +-50 ms because its rejection rules examine the
@@ -222,8 +225,8 @@ def modulation(eff, ph):
 
 
 def run_session(mo, dy, con, ident, state, rng):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
-    ana = f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
+    ana = _configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy)
     if not (os.path.exists(lf) and os.path.exists(ana)):
         return []
     fh = h5py.File(lf, 'r')
@@ -391,13 +394,13 @@ def run_session(mo, dy, con, ident, state, rng):
 if __name__ == '__main__':
     wk, nw = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
     C = pd.concat([pd.read_csv(f) for f in
-                   sorted(glob.glob(f'{_paths.DATA_ROOT}/monosyn/connections2_w*.csv'))],
+                   sorted(glob.glob(_configured_file('monosyn_connections2_w_csv', root=_paths.DATA_ROOT)))],
                   ignore_index=True)
-    U = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/unit_table.csv')
+    U = pd.read_csv(_configured_file('population_state_unit_table_csv', root=_paths.DATA_ROOT))
     ident = {(int(a), int(b), int(c)): d for a, b, c, d in
              U[['mouse', 'day', 'cluster_id', 'identity']].itertuples(index=False)
              if isinstance(d, str)}
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     # The inhibitory side is the only one with the spikes for a phase-resolved
     # measurement, and a putative interneuron presynaptic cell is the pathway
     # Figure 5 found strongest and the model is about.
@@ -424,7 +427,7 @@ if __name__ == '__main__':
                   flush=True)
     D = pd.DataFrame(out)
     tag = '' if nw == 1 else f'_w{wk}'
-    dest = OUT.replace('.csv', f'{tag}.csv')
+    dest = OUT.replace('.csv', _configured_file('tag_csv', tag=tag))
     # Write to a temporary name and move it into place only on success. The
     # first version wrote straight to `dest`, so when the LFP volume
     # unmounted mid-run every worker truncated its own good output to a

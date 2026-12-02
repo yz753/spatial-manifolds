@@ -25,6 +25,9 @@ null. Pooling windows by state across sessions does resolve it, and does so for
 window widths of 15, 25 and 40 trials (p = 1e-3, 5e-4, 4e-3).
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
@@ -37,9 +40,9 @@ FIG = str(_paths.WORK_ROOT)
 WIN = 25            # trials per window; ~1/8 of a session, enough for a stable r
 NSHIFT = 2000
 SESSIONS = [(21, 22), (25, 23)]
-SUMMARY = (str(_paths.DATA_ROOT) + '/lfp/speed_theta_timecourse.csv')      # written by stt_all.py
+SUMMARY = (str(_paths.DATA_ROOT) + _configured_file('lfp_speed_theta_timecourse_csv'))      # written by speed_theta_sliding_windows.py
 
-T = pd.read_csv(str(_paths.DATA_ROOT) + '/lfp/theta_frequency.csv')
+T = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('lfp_theta_frequency_csv'))
 T['anch'] = T.anch.astype(bool)
 rng = np.random.default_rng(0)
 
@@ -137,6 +140,6 @@ ax.set_title(f'{len(P)} sessions — p = {wilcoxon(P.r_anch, P.r_non).pvalue:.2g
 for a in fig.axes:
     a.spines[['top', 'right']].set_visible(False)
     a.tick_params(labelsize=7.5)
-out = f'{FIG}/fig6_speed_theta_timecourse.pdf'
+out = _configured_file("fig6_speed_theta_timecourse_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print('saved', out)

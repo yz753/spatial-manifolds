@@ -21,6 +21,9 @@ between sessions with electrode position and reference.
 Writes data/lfp/gamma_theta_phase.csv
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import time
@@ -38,7 +41,7 @@ from spatial_manifolds.lfp.session import FS, LFP_ROOT, clip_trials, mec_groups,
 import pynapple as nap
 
 ROOT = str(_paths.REPO_ROOT)
-OUT = f'{_paths.DATA_ROOT}/lfp/gamma_theta_phase.csv'
+OUT = _configured_file('lfp_gamma_theta_phase_csv', root=_paths.DATA_ROOT)
 THETA = (6., 10.)
 BANDS = [('slow_gamma', 30., 48.), ('fast_gamma', 60., 100.)]
 MIN_SAMP = int(30 * FS)
@@ -68,8 +71,8 @@ def circ_mean(ang, w):
 
 
 def run_session(mo, dy):
-    lf = f'{LFP_ROOT}/M{mo}/D{dy}/VR/sub-M{mo}_ses-D{dy}_typ-VR_beh.nwb'
-    ana = f'{LFP_ROOT}/M{mo}/D{dy}/anatomy_M{mo}_D{dy}.csv'
+    lf = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb', root=LFP_ROOT, mouse=mo, day=dy)
+    ana = _configured_file('m_mouse_d_day_anatomy_m_mouse_d_day_csv', root=LFP_ROOT, mouse=mo, day=dy)
     if not (os.path.exists(lf) and os.path.exists(ana)):
         return None
     fh = h5py.File(lf, 'r')
@@ -117,7 +120,7 @@ def run_session(mo, dy):
 
 
 if __name__ == '__main__':
-    T = pd.read_csv(f'{_paths.DATA_ROOT}/population_state/anchoring_trials.csv')
+    T = pd.read_csv(_configured_file('population_state_anchoring_trials_csv', root=_paths.DATA_ROOT))
     sess = sorted(set(zip(T.mouse.astype(int), T.day.astype(int))))
     out, t0 = [], time.time()
     for mo, dy in sess:

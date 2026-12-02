@@ -44,6 +44,9 @@ the entorhinal kind.
 Writes fig6_region_examples.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import warnings
@@ -68,8 +71,8 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT = f'{FIG}/fig6_region_examples.pdf'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT = _configured_file("fig6_region_examples_pdf", root=FIG)
 
 # shared session plumbing (vr_paths, clip_trials, TL, NBIN)
 from spatial_manifolds.data.session import NBIN, TL, clip_trials, vr_paths
@@ -97,7 +100,7 @@ def fam(r):
     return 'other'
 
 
-C = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
 C['macro'] = C.brain_region.map(fam)
 CELLXYZ = C.dropna(subset=['coord_SCs_x', 'coord_SCs_y', 'coord_SCs_z'])
 
@@ -163,7 +166,7 @@ def trial_maps(mo, dy, want):
 # ---- choose the two sessions that bracket the range --------------------------
 sess = sorted({(int(f.split('M')[1].split('D')[0]),
                 int(f.split('D')[1].split('.')[0]))
-               for f in os.listdir(f'{PS}/labels') if f.endswith('.npz')})
+               for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
 cands = []
 for mo, dy in sess:
     d = collect(mo, dy)

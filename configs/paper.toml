@@ -1,4 +1,4 @@
-# Shared settings preserved from upstream. Rerun analyses in a new run after changes.
+# shared params. Analysis-specific params are defined separately in each file.
 [behaviour]
 track_length_cm = 200.0
 position_bin_cm = 2.0

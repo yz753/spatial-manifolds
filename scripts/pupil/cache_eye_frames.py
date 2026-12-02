@@ -16,6 +16,9 @@ clark2025, so this only goes stale if the pupil tracking is redone.
 Run with the lab volume mounted: python3 cache_eye_frames.py
 '''
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 import glob
 import os
 import shutil
@@ -32,8 +35,8 @@ FIRST = [(21, 19), (21, 22), (29, 17), (26, 18), (28, 19), (27, 19), (28, 25)]
 
 
 def remote_video(mo, dy):
-    for pat in (f'{F.VROOT}/M{mo}_D{dy}_*/*eye_zone.avi',
-                f'{F.VROOT}/M{mo}_D{dy}_*/sub-*video.avi'):
+    for pat in (_configured_file('m_mouse_d_day_eye_zone_avi', root=F.VROOT, mouse=mo, day=dy),
+                _configured_file('m_mouse_d_day_sub_video_avi', root=F.VROOT, mouse=mo, day=dy)):
         g = glob.glob(pat)
         if g:
             return g[0]
@@ -41,7 +44,7 @@ def remote_video(mo, dy):
 
 
 def copy_zone(mo, dy, src):
-    dst = f'{VID_DIR}/{os.path.basename(src)}'
+    dst = _configured_file('os_path_basename_src', root=VID_DIR, os_path_basename_src=os.path.basename(src))
     if os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src):
         return
     t0 = time.time()

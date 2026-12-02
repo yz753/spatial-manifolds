@@ -17,6 +17,9 @@ a rhythm it contributes nothing to.
 Writes fig7_supp_gamma_envelope.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import matplotlib
@@ -32,7 +35,7 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = str(_paths.WORK_ROOT)
-OUT = f'{FIG}/fig7_supp_gamma_envelope.pdf'
+OUT = _configured_file("fig7_supp_gamma_envelope_pdf", root=FIG)
 ANCH_COLOR, NONANCH_COLOR = '#a8559e', '#3f9b8f'
 # Figure 2 reserves red and blue for cell types, so the two populations here
 # take the interneuron orange of Figure S11 and a neutral grey.
@@ -62,8 +65,8 @@ def ptxt(p):
     return f'p = {p:.0e}'.replace('e-0', 'e-') if p < .01 else f'p = {p:.2f}'
 
 
-D = pd.read_csv(f'{_paths.DATA_ROOT}/lfp/gamma_envelope_rate.csv')
-P = np.load(f'{_paths.DATA_ROOT}/lfp/gamma_envelope_peri.npz')
+D = pd.read_csv(_configured_file('lfp_gamma_envelope_rate_csv', root=_paths.DATA_ROOT))
+P = np.load(_configured_file('lfp_gamma_envelope_peri_npz', root=_paths.DATA_ROOT))
 HW, DEC = int(P['hw']), int(P['dec'])
 
 # The session is the independent unit: a session contributes several envelope

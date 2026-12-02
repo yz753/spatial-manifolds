@@ -16,6 +16,9 @@ recording can be judged as units.
 Writes fig7_supp_more_examples.pdf
 '''
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 
 import matplotlib
@@ -26,7 +29,7 @@ import numpy as np
 import fig7_supp_vis_examples as S                                    # noqa: E402
 
 SESSIONS = [(25, 19), (29, 19), (28, 20), (21, 26), (26, 12)]
-WAVES = str(_paths.DATA_ROOT) + '/waveforms/clark2025_waveforms.npz'
+WAVES = str(_paths.DATA_ROOT) + _configured_file('waveforms_clark2025_waveforms_npz_2')
 _W = np.load(WAVES, allow_pickle=True)
 
 
@@ -92,7 +95,7 @@ def waveform_inset(fig, axsl, axlf, axh, mo, dy):
 
 def _x_of(axsl, j):
     return axsl._cells_x[j]
-OUT = f'{str(_paths.WORK_ROOT)}/fig7_supp_more_examples.pdf'
+OUT = _configured_file("fig7_supp_more_examples_pdf", root=str(_paths.WORK_ROOT))
 
 
 def main():

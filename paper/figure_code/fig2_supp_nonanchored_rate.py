@@ -22,15 +22,17 @@ G-J, so the combined figure reads A-J continuously.
 Writes fig2_supp_nonanchored_rate.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import os
 
 import pymupdf
 
 FIG = str(_paths.WORK_ROOT)
-STEPS = f'{FIG}/fig2_supp_classifier_steps.pdf'
-TOP = f'{FIG}/fig2_supp_nonanchored.pdf'
-OUT = f'{FIG}/fig2_supp_nonanchored_rate.pdf'
+STEPS = _configured_file("fig2_supp_classifier_steps_pdf", root=FIG)
+TOP = _configured_file("fig2_supp_nonanchored_pdf", root=FIG)
+OUT = _configured_file("fig2_supp_nonanchored_rate_pdf", root=FIG)
 GAP = 14.0          # points between the two halves
 
 

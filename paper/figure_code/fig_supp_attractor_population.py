@@ -25,6 +25,9 @@ the tests across sessions (attractor_search_eval.py, attractor_search_drift.py).
 Writes fig_supp_attractor_population.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 
@@ -44,8 +47,8 @@ plt.rcParams['mathtext.fontset'] = 'custom'
 plt.rcParams['mathtext.rm'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
 FIG = str(_paths.WORK_ROOT)
-PS = str(_paths.DATA_ROOT) + '/population_state'
-OUT = f'{FIG}/fig_supp_attractor_population.pdf'
+PS = str(_paths.DATA_ROOT) + _configured_file('population_state_2')
+OUT = _configured_file("fig_supp_attractor_population_pdf", root=FIG)
 ANCH, NON = '#a8559e', '#3f9b8f'
 TA = ListedColormap([NON, ANCH])
 NORM = BoundaryNorm([-0.5, 0.5, 1.5], TA.N)
@@ -62,11 +65,11 @@ rng = np.random.default_rng(0)
 
 
 def load(sfx):
-    out = dict(S=pd.read_csv(f'{PS}/attractor_search_sessions{sfx}.csv'),
-               C=pd.read_csv(f'{PS}/attractor_search_cells{sfx}.csv'),
-               K=pd.read_csv(f'{PS}/attractor_search_curves{sfx}.csv'),
-               E=pd.read_csv(f'{PS}/attractor_search_eval{sfx}.csv'))
-    f = f'{PS}/attractor_search_drift{sfx}.csv'
+    out = dict(S=pd.read_csv(_configured_file('attractor_search_sessions_sfx_csv', root=PS, sfx=sfx)),
+               C=pd.read_csv(_configured_file('attractor_search_cells_sfx_csv', root=PS, sfx=sfx)),
+               K=pd.read_csv(_configured_file('attractor_search_curves_sfx_csv', root=PS, sfx=sfx)),
+               E=pd.read_csv(_configured_file('attractor_search_eval_sfx_csv_2', root=PS, sfx=sfx)))
+    f = _configured_file('attractor_search_drift_sfx_csv', root=PS, sfx=sfx)
     out['D'] = pd.read_csv(f) if os.path.exists(f) else None
     return out
 
@@ -97,8 +100,8 @@ def ttl(ax, s, fs=7.2, **k):
 
 R_, N_ = load(''), load('_null')
 mo, dy = EXAMPLE
-Zc = np.load(f'{PS}/attractor_cache/M{mo}D{dy}.npz')
-Zr = np.load(f'{PS}/attractor_recruit/M{mo}D{dy}.npz')
+Zc = np.load(_configured_file('attractor_cache_m_mouse_d_day_npz', root=PS, mouse=mo, day=dy))
+Zr = np.load(_configured_file('attractor_recruit_m_mouse_d_day_npz', root=PS, mouse=mo, day=dy))
 cells = list(Zc['cells'])
 mod_i = np.array([cells.index(c) for c in Zc['module']])
 R = Zc['R'].astype(float)
@@ -115,7 +118,7 @@ _pair = min(((0, 1), (0, 2), (1, 2)),
             key=lambda p: abs(np.mean(np.exp(1j * (_tm[p[0]] - _tm[p[1]])))))
 K_ALONG, K_ACROSS = sorted(_pair, key=lambda k: -_adv[k])
 # the example cells: chosen in all five folds, the top score of each identity
-_cs = pd.read_csv(f'{PS}/attractor_search_cells.csv')
+_cs = pd.read_csv(_configured_file('attractor_search_cells_csv', root=PS))
 _cs = _cs[(_cs.mouse == EXAMPLE[0]) & (_cs.day == EXAMPLE[1]) & ~_cs.module]
 _cs = _cs.groupby(['cluster_id', 'identity']).agg(sel=('selected', 'mean'), z=('z', 'mean')).reset_index()
 EX_CELLS = [int(_cs[(_cs.identity == i) & (_cs.sel == 1)].sort_values('z').cluster_id.iloc[-1])
@@ -444,7 +447,7 @@ bare(ax)
 
 # J: the bump's speed
 ax = fig.add_subplot(GS[4]); lp(ax, 'J', x=-.3)
-V = pd.read_csv(f'{PS}/attractor_recruit_speed.csv').set_index(['mouse', 'day'])
+V = pd.read_csv(_configured_file('attractor_recruit_speed_csv', root=PS)).set_index(['mouse', 'day'])
 sm = (V.n_mod < MIN_RELIABLE).values
 pv = []
 for s_i, (stt, c_st) in enumerate((('a', ANCH), ('n', NON))):

@@ -9,13 +9,16 @@ The minimum detectable change is for 80% power at alpha 0.05, from the SD of
 the paired per-session log ratio.
 """
 
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from spatial_manifolds.common import paths as _paths
 import numpy as np, pandas as pd
 from scipy.stats import wilcoxon, norm
 
 ROOT = str(_paths.DATA_ROOT)
-C = pd.read_csv(f'{ROOT}/lfp/speed_tuning_cells.csv')
-U = pd.read_csv(f'{ROOT}/population_state/unit_table.csv')
+C = pd.read_csv(_configured_file('lfp_speed_tuning_cells_csv', root=ROOT))
+U = pd.read_csv(_configured_file('population_state_unit_table_csv', root=ROOT))
 U = U.rename(columns={'cluster_id': 'cluster'})[['mouse', 'day', 'cluster', 'identity',
                                                  'speed_r', 'speed_p']]
 D = C.merge(U, on=['mouse', 'day', 'cluster'])

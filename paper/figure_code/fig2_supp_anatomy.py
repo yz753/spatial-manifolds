@@ -63,6 +63,9 @@ mouse is not sufficient: it removes between-ANIMAL placement but leaves
 between-session placement within an animal, which is where the effect lives.
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 
@@ -84,13 +87,13 @@ MIN_SPAN_UM = 200.0
 plt.rcParams['font.family'] = 'Arial'
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
 ORDER = ['grid', 'non-grid spatial', 'non-spatial', 'putative interneuron']
 ICOL = {'grid': '#c04744', 'non-grid spatial': '#3171ae',
         'non-spatial': '#888888', 'putative interneuron': '#d95f02'}
 
-U = pd.read_csv(f'{PS}/unit_table.csv')
-C = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')[
+U = pd.read_csv(_configured_file('unit_table_csv', root=PS))
+C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))[
     ['mouse', 'day', 'cluster_id', 'coord_SCs_x', 'coord_SCs_y']]
 M = (U[U.in_population & U.r.notna() & U.identity.isin(ORDER)]
      .merge(C, on=['mouse', 'day', 'cluster_id'], how='left'))
@@ -202,6 +205,6 @@ ax.set_title('D  within session: M–L only\n(sessions spanning ≥ 200 µm)',
              fontsize=7.5, loc='left')
 ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 
-out = f'{FIG}/fig2_supp_anatomy.pdf'
+out = _configured_file("fig2_supp_anatomy_pdf", root=FIG)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 print(f'\nsaved {out}')

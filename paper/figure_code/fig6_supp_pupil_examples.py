@@ -19,6 +19,8 @@ M25 and M22 the blocks differ little or not at all), then the next best overall
 Writes fig6_supp_pupil_examples.pdf
 '''
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
 
 import cv2
 import matplotlib
@@ -30,7 +32,7 @@ from matplotlib.colors import BoundaryNorm, ListedColormap
 import fig5_pupil_arousal as F6                                       # noqa: E402
 
 SESSIONS = [(26, 18), (28, 19), (27, 19), (21, 22), (28, 25)]
-OUT = f'{F6.FIG}/fig6_supp_pupil_examples.pdf'
+OUT = _configured_file("f6_fig_fig6_supp_pupil_examples_pdf", F6_FIG=F6.FIG)
 NB_MEAN, NB_MAP = 25, 40
 ZLIM = 2
 

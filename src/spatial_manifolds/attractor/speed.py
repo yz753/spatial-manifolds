@@ -1,5 +1,6 @@
 """Reusable attractor speed methods; study execution lives in scripts/."""
 
+
 import numpy as np
 
 TL, DT, NPERM, NDRAW, MINFRAC = 200.0, 0.1, 20, 20, 0.8

@@ -67,6 +67,9 @@ Writes data/population_state/region_state_dimensionality.csv
        fig6_supp_dimensionality.pdf
 """
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import os
 import sys
@@ -95,10 +98,10 @@ plt.rcParams['pdf.fonttype'] = 42
 
 ROOT = str(_paths.REPO_ROOT)
 FIG = f'{_paths.WORK_ROOT}'
-PS = f'{_paths.DATA_ROOT}/population_state'
-OUT_CSV = f'{PS}/region_state_dimensionality.csv'
-OUT_PDF = f'{FIG}/fig6_supp_dimensionality.pdf'
-OUT_SIM = f'{PS}/region_state_dimensionality_sim.csv'
+PS = _configured_file('population_state', root=_paths.DATA_ROOT)
+OUT_CSV = _configured_file('region_state_dimensionality_csv', root=PS)
+OUT_PDF = _configured_file("fig6_supp_dimensionality_pdf", root=FIG)
+OUT_SIM = _configured_file('region_state_dimensionality_sim_csv', root=PS)
 SIM_CELLS, SIM_TRIALS, SIM_SESS, SIM_REP = 100, 220, 30, 30
 SIM_FOLLOW = .30          # calibrated: one-state PC1 excess 0.034 at n = 8 (MEC 0.035)
 SIM_BLOCK, SIM_OWN_BLOCK = 15, 8     # mean block length (trials) of a state, of a cell's own labels
@@ -334,7 +337,7 @@ def main():
         make_figure(D, S)
         report(D)
         return
-    C = pd.read_csv(f'{_paths.DATA_ROOT}/cell_classifications_v2.csv')
+    C = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
     C['macro'] = C.brain_region.map(fam)
     rng = np.random.default_rng(0)
     sess = sorted({(int(m), int(d)) for m, d in

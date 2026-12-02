@@ -5,6 +5,9 @@ Exporting from the SAME composition retains overlays, shared annotations and
 schematics. The analysis and drawing code is never duplicated for panels.
 """
 
+
+from spatial_manifolds.common.config import file_path as _configured_file
+
 from pathlib import Path
 
 
@@ -41,7 +44,7 @@ def export_panels(source, destination, figure_id, panels, selected=None):
                 rect[2] * page.rect.width,
                 rect[3] * page.rect.height,
             )
-            target = destination / f"{figure_id}_{label}.pdf"
+            target = destination / _configured_file("figure_id_label_pdf", figure_id=figure_id, label=label)
             with pymupdf.open() as out:
                 out.new_page(width=clip.width, height=clip.height).show_pdf_page(
                     pymupdf.Rect(0, 0, clip.width, clip.height), doc, index, clip=clip

@@ -1,4 +1,7 @@
 
+from spatial_manifolds.common.config import file_path as _configured_file
+
+
 from spatial_manifolds.common import paths as _paths
 import warnings
 import numpy as np, pandas as pd
@@ -25,12 +28,11 @@ from spatial_manifolds.anchoring.classifier import NONANCH_COLOR
 
 ANCH, NONANCH = ANCH_COLOR, NONANCH_COLOR
 FIG = str(_paths.WORK_ROOT)
-DATA_DIR = str(_paths.DATA_ROOT) + '/eye_anchoring'
-TRIALS_CSV = f'{DATA_DIR}/eye_anchoring_trials.csv'
+DATA_DIR = str(_paths.DATA_ROOT) + _configured_file('eye_anchoring')
+TRIALS_CSV = _configured_file('eye_anchoring_trials_csv', root=DATA_DIR)
 
 LM = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw']   # DLC pupil perimeter landmarks
 LIK_MIN = 0.5        # mean landmark likelihood below this = blink / tracking loss
-
 
 
 """Detect head-movement artifacts in the pupil centroid trace.
@@ -143,7 +145,7 @@ derived quantity whose definition is not recoverable from the file. The
 landmark radius is transparent and reproducible; eye_dilation is not.
 """
 
-# Imports, paths, LM, LIK_MIN, and the VR loaders all come from the setup cell.
+# The VR loaders and landmark definitions above are shared by analysis and figures.
 
 def eye_channels(beh):
     return all(f'eye_{k}_{c}' in beh.keys() for k in LM for c in ('x', 'y', 'likelihood'))
