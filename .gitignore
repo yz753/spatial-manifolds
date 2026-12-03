@@ -18,3 +18,4 @@ results/
 
 tests/compare_results.py
 configs/comparison.toml
+temp_results_comparison.md
