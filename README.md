@@ -1,105 +1,142 @@
 # Spatial-manifolds
 
-Analysis code and publication materials for the spatial-manifolds study. Reusable methods are in `src/`; study programs are in `scripts/`. The same scientific programs run inside Eddie jobs or another institution's computing environment.
-
-# **TODO: Redo pupil engagement inverted U, there's no code doing the described analysis in original branch**
+Refactored from [Harry's repo, commit 40e65c2](https://github.com/HDClark94/spatial-manifolds). Core, reusable methods are in `src/`. `scripts/` applies those methods to our data. `paper/figure_code/` uses the results to rebuild the figures.
 
 # **TODO: Check the reconstructed gamma-event LMMs and validate their results against the manuscript.**
 
-## Folders
-
-```text
-src/spatial_manifolds/    Reusable methods, grouped by scientific topic
-scripts/                 Analysis commands and study programs
-  encoding/, decoding/   Neural prediction and position decoding
-  curation/, ...         Classification and other study analyses
-  stats/                 Statistical analyses
-  eddie/                 Eddie-specific submission and transfer code
-  manuscript/            Manuscript builders
-configs/                 Input paths, filenames, shared parameters and command lists
-results/                 Generated numerical outputs; ignored by Git
-  analysis/              Tables and arrays, grouped by analysis topic
-  stats/                 Statistical reports and figure-program transcripts
-  logs/                  Execution logs and scheduler scripts
-paper/
-  figure_code/           Publication compositions and plotting helpers
-  assets/                Authored illustrations
-  figures/               Generated full figures and individual panels; ignored by Git
-  manuscript/            Manuscript text, captions and references
-    build/               Generated PDF/DOCX documents; ignored by Git
-tests/                   Fast tests and the refactor-comparison tool
-```
-
-There is no run-name subfolder. Temporary drawing/build files use `results/.work/`. Existing historical output directories are not moved or imported automatically.
-
-## Setup and data
+## Setup
 
 From the repository root:
 
 ```bash
-uv sync --locked --extra analysis --extra manuscript --extra dev
+uv sync --locked --extra analysis --extra manuscript --extra dev --extra anatomy
+brainglobe install -a allen_mouse_10um # downloads atlas to reproduce anatomy figures
 source .venv/bin/activate
 cp configs/paths.example.toml configs/paths.local.toml
 ```
 
-Edit `configs/paths.local.toml` for your processed NWB recordings, cluster files, LFP, anatomy and output locations. Local settings override `paths.example.toml`. Recordings stay outside Git. The supplied starting inputs include formatted NWB/sorted spikes, 1 kHz LFP/theta, per-session tuning-score tables and extracted eye landmarks. Their upstream generation is outside this workflow; downstream measurements and statistics are recomputed here.
+Edit `configs/paths.local.toml` based on paths on local machine. There is no need to modify `paths.example.toml`. The inputs to this workflow are nwb/sorted spikes after proprocessing, 1 kHz LFP/theta, per-session tuning-score tables and extracted eye landmarks. Their upstream generation is outside this repository.
 
-For anatomy figures, also install the anatomy dependencies and atlas:
+## Reproduce the paper on one go
+To reproduce the whole paper starting from the inputs on one go, from the repository root:
 
 ```bash
-uv sync --locked --extra analysis --extra manuscript --extra dev --extra anatomy
-brainglobe install -a allen_mouse_10um
+# delete previous results, stats, logs, caches, temp files, etc. first
+rm -rf -- \
+  results/analysis \
+  results/stats \
+  results/logs \
+  results/.work \
+  results/.cache \
+  results/.matplotlib \
+  results/.numba \
+  paper/figures \
+  paper/manuscript/build
+
+python scripts/reproduce_paper.py
 ```
 
-## Choose the workflow
+**However, it is very highly recommended to read through the step-by-step guidance below before running this command!**
 
-- **[Analysis pipeline to reproduce the paper](analysis_workflow_readme.md)** — the current main figures, supplementary figures, underlying data, tables, statistics, text-only reported analyses and manuscript. Start here to reproduce the paper. The supplied inputs, restored calculations and missing original implementations are listed explicitly.
-- **[Additional analyses not used by the paper](additional_analyses.md)** — the separate neural encoding assays, other unused analyses and extra figures E1–E4. These are not required to reproduce the paper. This guide includes the original Eddie jobs, an aims table and complete submission commands.
+## Step-by-step guidance
 
-Both guides give full commands in dependency order. Additional analyses that reuse paper classifications or labels link to those shared prerequisites. **Supplementary figures belong to the paper workflow; extra figures do not.** Despite its filename, `paper/manuscript/supplement.md` contains removed analyses for the separate extra document.
+### 1. Run an analysis
 
-## Run an analysis
+**Only [Analysis pipeline to reproduce the paper](analysis_workflow_readme.md)** is required to reproduce all main figures, supplementary figures, tables, and statistics in the manuscript.
 
-`run_analysis.py` runs **one explicit workload**. It never starts the whole paper or runs prerequisites automatically. `--list` displays available commands from both workflows; availability does not mean a command is used in the paper. The `steps` and `additional_steps` lists in [configs/analysis_steps.toml](configs/analysis_steps.toml) match the two guides.
+**[Additional analyses not used by the paper](additional_analyses.md)** contains some additional analyses that have been removed from the manuscript.
+
+The two README guides give full commands in dependency order. Additional analyses that reuse paper classifications or labels link to those shared prerequisites.
+
+All the analyses to reproduce the paper can be run locally. `run_analysis.py` runs **one explicit workload** specified by `--analysis`. To reproduce the whole paper, follow the full command sequence in [Analysis pipeline to reproduce the paper](analysis_workflow_readme.md).
+
+To have a quick look at the available commands we can run:
 
 ```bash
 python scripts/run_analysis.py --list
-python scripts/run_analysis.py --analysis probe_contacts --check
-python scripts/run_analysis.py --analysis probe_contacts
-
-# One classification worker; run all indices 0–7 before merging:
-python scripts/run_analysis.py --analysis classify_cell_types --worker 0 --workers 8
-python scripts/run_analysis.py --analysis merge_cell_types
 ```
 
-`--list` marks commands supporting workers. Follow the selected guide for all workers, collection steps and prerequisites; a single worker is not a full rerun. The original Eddie launchers are documented in the additional-analysis guide. `run_eddie.py` can also submit ordinary study commands; other institutions can schedule the same Python programs using their own scheduler. The scheduler does not change the scientific method.
-
-## Statistics, figures and manuscript
-
-Statistical programs use existing analysis results. For example:
+To quickly check if we have all the required data/files for certain analysis:
 
 ```bash
-python scripts/run_analysis.py --analysis speed_gain_summary
+python scripts/run_analysis.py --analysis probe_contacts --check
+```
+
+To run the analysis:
+
+```bash
+python scripts/run_analysis.py --analysis probe_contacts
+```
+
+A few analyses support dividing the job into multiple parallel tasks based on worker number. `--workers N` launches all N workers concurrently and waits for them to finish.
+
+```bash
+python scripts/run_analysis.py --analysis classify_cell_types --workers 8 && \
+  python scripts/run_analysis.py --analysis merge_cell_types # merge workers' results
+```
+
+Add the optional `--worker K` to run only worker K, numbered from 0 to N−1:
+
+```bash
+python scripts/run_analysis.py --analysis classify_cell_types --worker 0 --workers 8
+```
+
+The stats of some analyses require running a separate command. Again, for detailed command instructions, follow [Analysis pipeline to reproduce the paper](analysis_workflow_readme.md) and [Additional analyses not used by the paper](additional_analyses.md).
+
+### 2. Making figures
+
+The prerequisite of these commands is all required analysis results have been produced from commands above.
+
+To selectively generate one figure,
+
+```bash
 python scripts/generate_figures.py --figure fig06 --full
-python scripts/generate_figures.py --figure fig06 --panel A C
+python scripts/generate_figures.py --figure fig06 --panel
 python scripts/generate_figures.py --figure fig06 --both
+```
+
+`--full` only generates one big figure combining all the panels. `--panel` only generates individual panels and stores them separately. `--both` generates and stores both final figure and individual panels.
+
+To generate supplementary figures,
+
+```bash
 python scripts/generate_figures.py --figure figs06 --both
+```
+
+To generate all figures in the manuscript,
+
+```bash
+python scripts/generate_figures.py --figure paper --both
+```
+
+To generate all addtional figures (not required to reproduce the manuscript),
+
+```bash
+python scripts/generate_figures.py --figure extra --both
+```
+
+### 3. Building manuscript
+
+Finally, to build the whole manuscript,
+
+```bash
 python scripts/build_manuscript.py --format cell
 ```
 
-Use the paper guide for the complete main/supplementary figure sequence and the additional guide for E1–E4. `--figure all` includes both sets, so it is not a paper-only build. `--format extra` builds the separate extra document; `cell`, `nature` and `docx` use the paper figure set.
+`--format cell` and `--format nature` create PDFs with Cell-type or Nature-style formatting, `--format docx` produces Word.
 
-Figures go to `paper/figures/{main,supplementary,extra}/`; panels go to `paper/figures/panels/`. Main IDs are `fig01`–`fig10`, supplements `figs01`–`figs19` plus `figs15b`, and extras `fige01`–`fige04`. `--panel` without letters exports all panels; panels are crops of the full composition. Use `--format docx` for Word. Some figure programs still calculate statistics: their console reports are saved in `results/stats/`. Analysis diagnostics remain in their outputs/logs, not all statistical estimates have separate machine-readable tables.
+Figures are saved in `paper/figures/{main,supplementary,extra}/`. Panels are saved in `paper/figures/panels/`. Final manuscripts are saved in `paper/manuscript/build/`.
 
-## Validate the refactor
+## Better reproduce the paper on one go
+
+`--workers` and `--format` are accepted by `python scripts/reproduce_paper.py`.
 
 ```bash
-python scripts/run_tests.py
-python tests/compare_results.py --reference /path/to/original/analysis
+python scripts/reproduce_paper.py --workers 8 --format cell
 ```
 
-The comparison reads original outputs without copying them into the new analysis. It matches unchanged relative paths and uniquely named moved files, and reports ambiguous/missing files. Tolerances in `configs/comparison.toml` cover numerical roundoff; they do not excuse stochastic differences. Keep original results separately and use fresh configured output locations when validating changed code. Batch outputs are protected unless explicitly resumed; other explicitly selected analysis commands may replace their own outputs.
+will divide analyses which accept `--workers` into 8 parallel jobs and merge their results automatically. This will speed things up :)
 
-**Full-data equivalence is not yet verified.** The legacy classification tables and travel lags now have their original producer, and the state-pure pupil transitions are retained. The pupil–performance models remain to be implemented. Gamma-event LMMs are now explicitly reconstructed and await scientific/result validation, as marked above. The pupil calibration table is a supporting threshold check, not an input required by the pupil pipeline. Follow the paper guide for the supplied-input boundary and remaining manuscript discrepancies. Full-data reruns, numerical comparisons and final visual checks remain necessary; document builds do not update literal manuscript numbers.
+## Licenses
 
 Licensing and credits: [LICENSE](LICENSE), [THIRD_PARTY.md](THIRD_PARTY.md).
