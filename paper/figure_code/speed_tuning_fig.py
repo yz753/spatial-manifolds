@@ -28,13 +28,13 @@ import numpy as np, pandas as pd
 warnings.filterwarnings('ignore')
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import statsmodels.formula.api as smf
+from spatial_manifolds.statistics.results import read_values
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 # Import GLM helpers, then the summary functions and constants.
 from spatial_manifolds.lfp.speed_glm import binned_full, BIN, OUT, common_support
-from spatial_manifolds.lfp.speed_summary import GROUP_ORDER, hboot, load, per_session, smf
+from spatial_manifolds.lfp.speed_summary import GROUP_ORDER, load, per_session
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
@@ -47,17 +47,12 @@ GLAB = {'speed interneurons': 'speed\ninterneurons', 'speed principal': 'speed\n
 
 D = load()
 SS = pd.read_csv(_configured_file('speed_state_glm_sessions_csv', root=OUT)).dropna(subset=['dec_r_a', 'dec_r_n'])
-rng = np.random.default_rng(0)
-RES, RES0, PS_ = {}, {}, {}
+estimates = read_values('speed_tuning')
+RES, RES0 = estimates['held'], estimates['unadjusted']
+PS_ = {}
 for g in GROUP_ORDER:
-    for cols, store in (({}, RES), (dict(col_n='b_n_nopos', col_i='b_int_nopos',
-                                         col_se='se_int_nopos'), RES0)):
-        S = per_session(D[D.group == g], **cols)
-        S = S[S.n >= 2]
-        lo, hi = hboot(S, rng)
-        p = smf.mixedlm('b_i ~ 1', S, groups=S['mouse']).fit(reml=True).pvalues['Intercept']
-        store[g] = dict(pct=100 * S.b_i.mean() / S.b_n.mean(), lo=lo, hi=hi, p=p, S=S)
-    PS_[g] = RES[g]['S']
+    S = per_session(D[D.group == g])
+    PS_[g] = S[S.n >= 2]
 
 fig = plt.figure(figsize=(10.2, 6.6))
 gs = fig.add_gridspec(2, 3, hspace=.55, wspace=.42, width_ratios=[1, 1.25, 1])
@@ -157,7 +152,7 @@ def pairs(ax, a, n, ylab, title, letter):
     for x_, v, c in ((0, n, NONANCH_COLOR), (1, a, ANCH_COLOR)):
         ax.scatter(np.full(len(v), x_), v, s=10, color=c, lw=0, zorder=2)
         ax.plot([x_ - .2, x_ + .2], [np.median(v)] * 2, color=c, lw=2, zorder=3)
-    p = smf.mixedlm('d ~ 1', SS.assign(d=a - n), groups=SS['mouse']).fit(reml=True).pvalues['Intercept']
+    p = estimates['paired'][letter]
     ax.set_xticks([0, 1]); ax.set_xticklabels(['non-\nanchored', 'anchored'], fontsize=7)
     ax.set_xlim(-.5, 1.5); ax.set_ylabel(ylab, fontsize=8)
     ax.set_title(f'{title}\n{len(a)} sessions, {(a > n).sum()} higher anchored; {star(p)}',

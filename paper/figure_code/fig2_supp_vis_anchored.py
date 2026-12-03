@@ -37,6 +37,7 @@ that the visual scene, rather than position, is what the cells follow.
 Writes fig2_supp_vis_anchored.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -58,7 +59,6 @@ import pynapple as nap
 
 from spatial_manifolds.curation import anatomy_slice as ANA
 from scipy.ndimage import median_filter
-from scipy.stats import kstest, wilcoxon
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels, major_transitions, smooth_nanaware
 
 plt.rcParams['font.family'] = 'Arial'
@@ -600,7 +600,7 @@ if __name__ == '__main__':
                           [r for r in V if r['speed_p'] >= .05])):
         CA, CB = cue_split(_rows_)
         n = min(len(CA), len(CB))
-        w = wilcoxon(CA[:n][:, rzm].mean(1), CB[:n][:, rzm].mean(1))
+        w = read_value('fig2_supp_vis_anchored', f"reward_zone_{_tag}")
         print(f'  cued vs uncued in the reward zone, {_tag}: '
               f'p = {w.pvalue:.3g} ({n} cells)')
 
@@ -610,11 +610,11 @@ if __name__ == '__main__':
     for _nm, _P in (('VIS', PV), ('ENT', PE)):
         _pk = x[np.argmax(_P, axis=1)]
         print(f'  {_nm} peak positions vs uniform: '
-              f'p = {kstest(_pk / TL, "uniform").pvalue:.3g}')
+              f'p = {read_value("fig2_supp_vis_anchored", f"peak_uniformity_{_nm}").pvalue:.3g}')
     for _nm, _r in (('VIS', _rv), ('MEC', _rm)):
         _f = _r[np.isfinite(_r)]
         print(f'  {_nm} corr with pupil: mean {np.mean(_f):+.3f} '
-              f'median {np.median(_f):+.3f} p = {wilcoxon(_f).pvalue:.3g}')
+              f'median {np.median(_f):+.3f} p = {read_value("fig2_supp_vis_anchored", f"peak_reward_fraction_{_nm}"):.3g}')
 
     # ---- E, F: the two confounds, tested properly, and where the rest is ----
     # THE CHANCE LEVEL IS THE WHOLE PROBLEM HERE, and two earlier versions of
@@ -638,19 +638,6 @@ if __name__ == '__main__':
     # soaks up.
     _SPD = speed_profile(sorted({(r['mouse'], r['day'])
                                  for r in V + E_}), len(x))
-    N_SUR = 500
-
-    def _z(v):
-        v = np.asarray(v, float)
-        return (v - np.nanmean(v)) / (np.nanstd(v) + 1e-12)
-
-    _rng = np.random.default_rng(0)
-
-    def _surrogate(v):
-        F_ = np.fft.rfft(np.asarray(v, float) - np.mean(v))
-        ph = _rng.uniform(0, 2 * np.pi, len(F_)); ph[0] = 0.
-        return _z(np.fft.irfft(np.abs(F_) * np.exp(1j * ph), n=len(v)))
-
     # Four groups, because the speed split is the question here rather than a
     # selection criterion. Pooling each structure across it was tried and is
     # wrong for visual cortex: the luminance relationship lives entirely in
@@ -665,6 +652,10 @@ if __name__ == '__main__':
             '#7b4173'),
            ('ENT+', [r for r in E_ if r['speed_p'] < .05], 'ENT\nspeed-mod',
             '#bb8bb0')]
+    def _z(v):
+        v = np.asarray(v, float)
+        return (v - np.nanmean(v)) / (np.nanstd(v) + 1e-12)
+
     _PROF = {}
     for _gn, _rows_, _, _ in _GL:
         _PROF[_gn] = np.array([_z(np.nanmean(r['maps'], 0) -
@@ -672,22 +663,12 @@ if __name__ == '__main__':
                                for r in _rows_
                                if np.isfinite(np.nanmean(r['maps'], 0)).all()])
 
-    def _medr(Pm, col):
-        return float(np.median(Pm @ _z(col) / Pm.shape[1]))
-
     _REG = [('running speed', _SPD, '#4a7fb5'),
             ('luminance (pupil)', _pup_i, '#b8860b')]
     _ST = {}
     for _rn_, _reg, _ in _REG:
         for _gn, _, _, _ in _GL:
-            obs = _medr(_PROF[_gn], _reg)
-            nul = np.array([_medr(_PROF[_gn], _surrogate(_reg))
-                            for _ in range(N_SUR)])
-            pv = (np.sum(np.abs(nul) >= abs(obs)) + 1) / (N_SUR + 1)
-            _ST[(_rn_, _gn)] = (obs, np.percentile(nul, [2.5, 50, 97.5]), pv)
-            print(f'  {_rn_:18} {_gn:7} median r {obs:+.3f}, '
-                  f'surrogate |r| 95th pct {np.percentile(np.abs(nul), 95):.3f}, '
-                  f'p = {pv:.3f}')
+            _ST[(_rn_, _gn)] = read_value('fig2_supp_vis_anchored', f'surrogate_{_rn_}_{_gn}')
 
     # ---- E: how lopsided each population is ---------------------------------
     _u = pd.read_csv(_configured_file('unit_table_csv', root=PS))

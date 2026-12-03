@@ -1,5 +1,7 @@
 """Draw Figure 1 schematics, example-session panels and population summaries."""
 
+from spatial_manifolds.statistics.results import read_value
+from spatial_manifolds.behaviour.performance import session_performance
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -386,7 +388,6 @@ def block_18():
     from matplotlib.colors import ListedColormap, BoundaryNorm
     from matplotlib.patches import Rectangle
     import pynapple as nap
-    from scipy.stats import wilcoxon
     from sklearn.metrics import roc_auc_score
 
     pass
@@ -529,34 +530,8 @@ def block_18():
     if not os.path.exists(TABLE):
         from _execution import execute_script
         execute_script(_paths.REPO_ROOT / "scripts/anchoring/build_trial_table.py")
-    H = load_trial_table()
-    H['anch'] = H.frac_anch > 0.5
-    H['hit'] = (H.perf == 'hit').astype(float)
+    HR = session_performance(load_trial_table())
     MIN_N = 10
-    rows = []
-    for (mo, dy), g in H.groupby(['mouse', 'day']):
-        r = dict(mouse=mo, day=dy)
-        ok = True
-        for tt, tn_ in (('b', 'cued'), ('nb', 'uncued')):
-            for st, sn in ((True, 'A'), (False, 'N')):
-                m = (g.ttype == tt) & (g.anch == st)
-                if m.sum() < MIN_N:
-                    ok = False
-                r[f'{tn_}_{sn}'] = g.hit[m].mean() if m.sum() >= MIN_N else np.nan
-        # ADI: how much better does the anchoring state predict success when the
-        # goal is NOT cued? AUC is used rather than correlation because the two trial
-        # types have very different base rates, and AUC is invariant to prevalence.
-        for tt, tn_ in (('b', 'cued'), ('nb', 'uncued')):
-            m = g.ttype == tt
-            y = g.hit[m].values
-            x = g.frac_anch[m].values
-            v = np.isfinite(x) & np.isfinite(y)
-            r[f'auc_{tn_}'] = (roc_auc_score(y[v], x[v])
-                               if v.sum() >= 25 and 0 < y[v].mean() < 1 else np.nan)
-        if ok:
-            rows.append(r)
-    HR = pd.DataFrame(rows)
-    HR['ADI'] = HR.auc_uncued - HR.auc_cued
     print(f'hit-rate panel: {len(HR)} sessions with >={MIN_N} trials in all four cells')
     print(f'ADI panel: {int(HR.ADI.notna().sum())} sessions with both AUCs')
 
@@ -763,7 +738,7 @@ def block_18():
     for x0, x1, k0, k1 in ((0, 0.80, 'cued_A', 'cued_N'), (2.1, 2.90, 'uncued_A', 'uncued_N')):
         a, b = HR[k0].values, HR[k1].values
         m = np.isfinite(a) & np.isfinite(b)
-        p = wilcoxon(a[m], b[m])[1]
+        p = read_value('figure1_panels', k0)
         yy = 1.03
         ax.plot([x0, x0, x1, x1], [yy, yy + .03, yy + .03, yy], color='0.3', lw=.9)
         star = 'n.s.' if p > .05 else ('*' if p > .01 else ('**' if p > .001 else '***'))
@@ -802,7 +777,7 @@ def block_18():
                     lw=1.3, capsize=6, capthick=1.2, marker='_', ms=16, zorder=4)
     ax.axhline(.5, color='0.5', ls='--', lw=.9, zorder=0)
     ax.text(1.31, .5, 'chance', fontsize=6.5, color='0.45', ha='right', va='bottom')
-    p_adi = wilcoxon(A.ADI)[1]
+    p_adi = read_value('figure1_panels', 'ADI')
     star = 'n.s.' if p_adi > .05 else ('*' if p_adi > .01 else ('**' if p_adi > .001 else '***'))
     ax.plot([0, 0, 1, 1], [1.02, 1.05, 1.05, 1.02], color='0.3', lw=.9)
     ax.text(.5, 1.07, star, ha='center', fontsize=7.5, color='0.2')
@@ -826,7 +801,7 @@ def block_18():
         a, b = HR[k0].values, HR[k1].values
         m = np.isfinite(a) & np.isfinite(b)
         print(f'  {nm}: anchored - non-anchored = {np.mean(a[m]-b[m]):+.3f}, '
-              f'p={wilcoxon(a[m],b[m])[1]:.3g}, higher in {int((a[m]>b[m]).sum())}/{m.sum()}')
+              f'p={read_value("figure1_panels", k0):.3g}, higher in {int((a[m]>b[m]).sum())}/{m.sum()}')
     print(f'\nADI: AUC cued {A.auc_cued.median():.3f}, uncued {A.auc_uncued.median():.3f}, '
           f'ADI {A.ADI.median():+.3f}, p={p_adi:.3g}, >0 in {int((A.ADI>0).sum())}/{len(A)}')
 

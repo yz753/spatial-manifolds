@@ -62,6 +62,7 @@ structure filled a fifth of the colour range.
 Computed by theta_phase_comodulogram.py. Writes fig7_supp_comodulogram.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -69,7 +70,6 @@ from spatial_manifolds.common import paths as _paths
 
 import matplotlib
 import numpy as np
-from scipy.stats import wilcoxon
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -206,11 +206,6 @@ def band_phase(M, lo, hi):
     return np.angle((r * np.exp(1j * cent)[None, :]).sum(1))
 
 
-def paired(a, b):
-    """Wrapped within-session difference, its circular mean, and a p value."""
-    d = np.degrees(np.angle(np.exp(1j * (a - b))))
-    return (float(np.degrees(np.angle(np.mean(np.exp(1j * np.radians(d)))))),
-            float(np.median(d)), float(wilcoxon(d).pvalue), d)
 
 
 def star(p):
@@ -221,17 +216,16 @@ def star(p):
 STATS = {}
 for _nm, (_lo, _hi) in (('slow', SLOW), ('fast', FAST)):
     _pa, _pn = band_phase(A, _lo, _hi), band_phase(N, _lo, _hi)
-    STATS[_nm] = paired(_pa, _pn)
+    STATS[_nm] = read_value('fig7_supp_comodulogram', f"state_{_nm}")
     print(f'  {_nm} {_lo:.0f}-{_hi:.0f} Hz, anchored - non-anchored: '
           f'circular mean {STATS[_nm][0]:+.1f} deg, median {STATS[_nm][1]:+.1f}, '
           f'p = {STATS[_nm][2]:.3g} ({star(STATS[_nm][2])}, n = {NS})')
 # the gradient itself, which is what the panel is for, IS present in each state
 for _tag, _M in (('anchored', A), ('non-anchored', N)):
-    _m, _md, _p, _ = paired(band_phase(_M, *SLOW), band_phase(_M, *FAST))
+    _m, _md, _p, _ = read_value('fig7_supp_comodulogram', f"separation_{_tag}")
     print(f'  slow-minus-fast separation, {_tag}: {_m:+.1f} deg '
           f'(median {_md:+.1f}, p = {_p:.3g})')
-_m, _md, _p, _ = paired(band_phase(A, *SLOW) - band_phase(A, *FAST),
-                        band_phase(N, *SLOW) - band_phase(N, *FAST))
+_m, _md, _p, _ = read_value('fig7_supp_comodulogram', 'separation_state')
 print(f'  is that separation state-dependent? {_m:+.1f} deg, p = {_p:.3g} '
       f'({star(_p)})')
 
@@ -379,7 +373,7 @@ for i, L in enumerate(LAYERS):
     d = np.degrees(np.angle(np.exp(1j * (a[m] - n_[m]))))
     # the reference layer is zero by construction: its "difference" is rounding
     # noise, and a test on it can come out significant
-    pv = wilcoxon(d).pvalue if m.sum() >= 5 and L != REF_LAYER else np.nan
+    pv = read_value('fig7_supp_comodulogram', f"laminar_{L}") if m.sum() >= 5 and L != REF_LAYER else np.nan
     print(f'    {L}: n={int(m.sum()):>3}  anchored '
           f'{np.degrees(np.angle(np.mean(np.exp(1j * a[m])))):+7.1f} deg  '
           f'non {np.degrees(np.angle(np.mean(np.exp(1j * n_[m])))):+7.1f}  '

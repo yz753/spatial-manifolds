@@ -49,6 +49,7 @@ contact, which inherits whatever registration error the atlas fit carries.
 Writes fig3_supp_laminar.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -63,7 +64,6 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import spearmanr, wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.fontset'] = 'custom'
@@ -91,19 +91,6 @@ def _lp(ax, s, dx=-.20, dy=1.0):
             va='bottom', ha='right')
 
 
-def within_session(df, xv, yv, restrict=True):
-    """Per-session Spearman, on sessions that actually span the axis."""
-    out = []
-    for _, g in df.dropna(subset=[xv, yv]).groupby(['mouse', 'day']):
-        if restrict and (g[xv].max() - g[xv].min()) < MIN_SPAN_UM:
-            continue
-        if len(g) < 20 or g[xv].nunique() < 2 or g[yv].nunique() < 2:
-            continue
-        r = spearmanr(g[xv], g[yv])[0]
-        if np.isfinite(r):
-            out.append(r)
-    out = np.array(out)
-    return out, (wilcoxon(out).pvalue if len(out) >= 6 else np.nan)
 
 
 def quartile_profile(df, mlcol, supcol):
@@ -153,16 +140,14 @@ ax.plot(p.ml, p.sup * 100, '-o', color=SUP_C, lw=2.0, ms=5, zorder=4)
 for _, r_ in p.iterrows():
     ax.annotate(f'{int(r_.n)}', (r_.ml, r_.sup * 100), textcoords='offset points',
                 xytext=(0, 8), ha='center', fontsize=5.6, color='0.45', zorder=5)
-rho, pv = spearmanr(con.ml, con.sup.astype(float))
-ws = np.array([spearmanr(g.ml, g.sup.astype(float))[0]
-               for _, g in con.groupby('mouse')
-               if g.ml.nunique() > 1 and g.sup.nunique() > 1])
+rho, pv = read_value('fig3_supp_laminar', 'pooled_contacts')
+ws = read_value('fig3_supp_laminar', 'contact_correlations')
 ws = ws[np.isfinite(ws)]
 ax.set_title(f'recording sites\npooled rho = {rho:+.3f} (p = {pv:.0e})',
              fontsize=7.4, loc='left', color='0.25')
 ax.text(.03, .06, f'within mouse median {np.median(ws):+.2f}\n'
                   f'negative in {(ws < 0).sum()}/{len(ws)} mice, '
-                  f'p = {wilcoxon(ws).pvalue:.3f}',
+                  f'p = {read_value("fig3_supp_laminar", "contact_wilcoxon"):.3f}',
         transform=ax.transAxes, fontsize=6.0, color='0.4', linespacing=1.4,
         zorder=6, bbox=dict(facecolor='white', edgecolor='none', pad=1.4,
                             alpha=.85))
@@ -188,7 +173,7 @@ ax.plot(p.ml, p.sup * 100, '-o', color=SUP_C, lw=2.0, ms=5, zorder=4)
 for _, r_ in p.iterrows():
     ax.annotate(f'{int(r_.n)}', (r_.ml, r_.sup * 100), textcoords='offset points',
                 xytext=(0, 8), ha='center', fontsize=5.6, color='0.45', zorder=5)
-w, pw = within_session(C, 'ml', 'supf')
+w, pw = read_value('fig3_supp_laminar', 'superficial_gradient')
 ax.set_title(f'the cells analysed\nwithin session rho = {np.median(w):+.3f} '
              f'(p = {pw:.3f})', fontsize=7.4, loc='left', color='0.25')
 ax.set_xlabel('medial–lateral (µm)', fontsize=8)
@@ -204,7 +189,7 @@ for k, (df, yv, nm, col, letter) in enumerate((
     strata = [('all\nlayers', df), ('superficial', df[df.sup]),
               ('deep', df[~df.sup])]
     for i, (lab, s) in enumerate(strata):
-        w, pw = within_session(s, 'ml', yv)
+        w, pw = read_value('fig3_supp_laminar', f"stratum_{yv}_{lab}")
         if not len(w):
             continue
         c = col if i == 0 else (SUP_C if i == 1 else DEEP_C)

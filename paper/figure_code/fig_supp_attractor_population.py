@@ -25,6 +25,7 @@ the tests across sessions (attractor_search_eval.py, attractor_search_drift.py).
 Writes fig_supp_attractor_population.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -39,8 +40,6 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
-import statsmodels.formula.api as smf
-from scipy.stats import wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.fontset'] = 'custom'
@@ -87,11 +86,6 @@ def star(p):
     return f'p = {p:.1e}'.replace('e-0', 'e-') if p < 1e-3 else f'p = {p:.2g}'
 
 
-def mixed_p(d):
-    """p for a per-session difference with mouse as a random effect."""
-    d = d.dropna().reset_index()
-    d.columns = ['mouse', 'day', 'y']
-    return smf.mixedlm('y ~ 1', d, groups=d.mouse).fit(reml=True).pvalues.iloc[0]
 
 
 def ttl(ax, s, fs=7.2, **k):
@@ -373,7 +367,7 @@ for x, v, c in ((0, kr, 'k'), (1, kn, '0.6')):
 ax.set_xticks([0, 1]); ax.set_xticklabels(['recorded', 'null'], fontsize=6.6); ax.set_xlim(-.5, 1.5)
 ax.set_ylabel('cells chosen (median of folds)', fontsize=6.8)
 ttl(ax, f'{len(kr)} sessions: {np.median(kr):.0f} vs\n{np.nanmedian(kn):.0f} '
-        f'({star(wilcoxon(kr, kn).pvalue)})', fs=6.8)
+        f'({star(read_value("fig_supp_attractor_population", "number_recruited"))})', fs=6.8)
 bare(ax)
 
 # G: which cells
@@ -410,8 +404,8 @@ ax.axhline(0, color='k', lw=.6, ls=(0, (3, 2)))
 ax.set_xticks(list(xs.values()))
 ax.set_xticklabels(['module', '+\nchosen', 'module', '+\nchosen'], fontsize=6.0)
 ax.set_ylabel('held-out bump\nabove phase shuffle', fontsize=6.8)
-pa = mixed_p(S_.both_a - S_.mod_a)
-pn = mixed_p(S_.both_n - S_.mod_n)
+pa = read_value('fig_supp_attractor_population', 'S__both_a_minus_S__mod_a')
+pn = read_value('fig_supp_attractor_population', 'S__both_n_minus_S__mod_n')
 ttl(ax, f'anchored {S_.mod_a.median():.3f} to {S_.both_a.median():.3f}\n({star(pa)}); '
         f'non-anchored\n{S_.mod_n.median():.3f} to {S_.both_n.median():.3f} ({star(pn)})', fs=6.6)
 bare(ax)
@@ -433,8 +427,8 @@ for s_i, (stt, c_st) in enumerate((('a', ANCH), ('n', NON))):
         ax.plot([x - .28, x + .28], [v.median()] * 2, color=c_st, lw=2, zorder=4)
     e = D0.dropna(subset=[f'sel_{stt}', f'half_{stt}', f'un_{stt}'])
     txt.append(f'{"anchored" if stt == "a" else "non-anch."}: chosen {e[f"sel_{stt}"].median():.2f}, '
-               f'half A {e[f"half_{stt}"].median():.2f} ({star(mixed_p(e[f"sel_{stt}"] - e[f"half_{stt}"]))});\n'
-               f'   vs unchosen {star(mixed_p(e[f"sel_{stt}"] - e[f"un_{stt}"]))}')
+               f'half A {e[f"half_{stt}"].median():.2f} ({star(read_value("fig_supp_attractor_population", f"e_sel_{stt}_minus_e_half_{stt}"))});\n'
+               f'   vs unchosen {star(read_value("fig_supp_attractor_population", f"e_sel_{stt}_minus_e_un_{stt}"))}')
 ax.axhline(0, color='k', lw=.6, ls=(0, (3, 2)))
 lbl = [s[1] for s in series]
 ax.set_xticks(list(range(len(lbl))) + [len(lbl) + .8 + i for i in range(len(lbl))])
@@ -461,7 +455,7 @@ for s_i, (stt, c_st) in enumerate((('a', ANCH), ('n', NON))):
         ax.scatter(np.full(len(v), x)[sm], v[sm], s=8, facecolor='none', edgecolor=c_st, lw=.6,
                    zorder=3)
         ax.plot([x - .2, x + .2], [np.median(v)] * 2, color=c_st, lw=2)
-    pv.append((np.median(a_), np.median(b_), mixed_p(b_ - a_)))
+    pv.append((np.median(a_), np.median(b_), read_value('fig_supp_attractor_population', f"speed_{stt}")))
 ax.axhline(0, color='k', lw=.6, ls=(0, (3, 2)))
 ax.set_xticks([0, 1, 2.4, 3.4])
 ax.set_xticklabels(['module', '+\nchosen', 'module', '+\nchosen'], fontsize=6.0)

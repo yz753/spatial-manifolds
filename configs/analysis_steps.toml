@@ -99,7 +99,7 @@ args = ["--rebuild"]
 
 [[steps]]
 name = "regional_anchoring_behaviour"
-script = "paper/figure_code/fig1_supp_nonmec.py"
+script = "scripts/behaviour/regional_anchoring.py"
 args = []
 
 [[steps]]
@@ -224,7 +224,7 @@ args = []
 
 [[steps]]
 name = "anchoring_classifier_simulation"
-script = "paper/figure_code/fig1_supp_classifier.py"
+script = "scripts/anchoring/classifier_simulation.py"
 args = []
 
 [[steps]]
@@ -269,8 +269,8 @@ args = []
 
 [[steps]]
 name = "speed_gain_summary"
-script = "scripts/lfp/speed_state_summary.py"
-args = []
+script = "scripts/stats/speed.py"
+args = ["--analysis", "speed_gain_summary"]
 
 [[steps]]
 name = "regional_speed_theta_coupling"
@@ -284,8 +284,8 @@ args = []
 
 [[steps]]
 name = "speed_theta_controls"
-script = "scripts/lfp/speed_theta_controls.py"
-args = []
+script = "scripts/stats/speed.py"
+args = ["--analysis", "speed_theta_controls"]
 
 [[steps]]
 name = "theta_phase_precession"

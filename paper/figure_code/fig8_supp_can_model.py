@@ -18,6 +18,7 @@ only draws them.
 Writes fig8_supp_can_model.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -32,7 +33,6 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
-from scipy.stats import wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.fontset'] = 'custom'
@@ -401,7 +401,7 @@ w = .26
 for j, (nm, lo, hi) in enumerate(BANDS):
     g = measured(lo, hi)
     se = g.std() / np.sqrt(len(g))
-    p = wilcoxon(g).pvalue
+    p = read_value('fig8_supp_can_model', f"gain_{nm}")
     m1 = (Z['f'] >= lo) & (Z['f'] <= hi)
     ax.bar(j - w, g.mean(), w, color=DATA_C, lw=0,
            label='recordings' if not j else None)

@@ -29,6 +29,7 @@ Writes fig8_supp_attractor_more.pdf; with --sim (or SIM=1), Figure 9:
 fig8_supp_attractor_sim.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -43,11 +44,9 @@ import pandas as pd
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import statsmodels.formula.api as smf
 
 from spatial_manifolds.attractor import speed as SC                               # noqa: E402
 from matplotlib.colors import BoundaryNorm, ListedColormap
-from scipy.stats import spearmanr, wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.fontset'] = 'custom'
@@ -93,12 +92,6 @@ def star(p):
     return f'p = {p:.1e}'.replace('e-0', 'e-') if p < 1e-3 else f'p = {p:.2g}'
 
 
-def mixed(y):
-    """Mean and p of a per-session quantity, mouse as a random effect."""
-    d = y.dropna().reset_index()
-    d.columns = ['mouse', 'day', 'y']
-    r = smf.mixedlm('y ~ 1', d, groups=d.mouse).fit(reml=True)
-    return r.params.iloc[0], r.pvalues.iloc[0]
 
 
 def of_maps(mo, dy, cells):
@@ -588,9 +581,9 @@ ax.set_xlim(-.45, 1.45); ax.set_xticks([0, 1])
 ax.set_xticklabels(['anchored', 'non-\nanchored'], fontsize=6.4)
 ax.set_ylabel('bump above shuffle', fontsize=6.8)
 bare(ax)
-pa, pn_ = wilcoxon(D.bump_anch).pvalue, wilcoxon(D.bump_non).pvalue
-pd_ = wilcoxon(D.bump_anch - D.bump_non).pvalue
-psp = wilcoxon(D.sm_anch - D.sm_non).pvalue
+pa, pn_ = read_value('fig8_supp_attractor_more', 'D.bump_anch'), read_value('fig8_supp_attractor_more', 'D.bump_non')
+pd_ = read_value('fig8_supp_attractor_more', 'D.bump_anch-D.bump_non')
+psp = read_value('fig8_supp_attractor_more', 'D.sm_anch-D.sm_non')
 ax.set_ylim(-.004, D.bump_anch.max() * 1.45)
 ax.text(.5, .99, f'both above zero: {star(max(pa, pn_))}\nanchored higher: {star(pd_)}\n'
         f'speeds equated: {star(psp)}', transform=ax.transAxes, fontsize=5.8, ha='center',
@@ -641,9 +634,9 @@ for (mo_s, dy_s), g in BT.groupby(['mouse', 'day']):
             segs.append(q)
 SEG = np.array(segs)
 step = np.nanmean(SEG[:, WLAG:WLAG + 3], 1) - np.nanmean(SEG[:, WLAG - 3:WLAG], 1)
-p_step = wilcoxon(step[np.isfinite(step)]).pvalue
+p_step = read_value('fig8_supp_attractor_more', 'step[np.isfinite(step)]')
 sl_non = np.array([v for s_, v in slopes if not s_])
-p_slope = wilcoxon(sl_non).pvalue
+p_slope = read_value('fig8_supp_attractor_more', 'sl_non')
 print(f'  across the switch (not shown): {len(SEG)} switches, step {np.nanmean(step):+.4f} '
       f'(p = {p_step:.2g}), slope within non-anchored epochs {np.median(sl_non):+.5f} '
       f'(p = {p_slope:.2g})', flush=True)
@@ -653,8 +646,8 @@ print(f'  across the switch (not shown): {len(SEG)} switches, step {np.nanmean(s
 _pt = BT.groupby(['mouse', 'day', 'anch']).bump.mean().unstack()
 sl_anc = np.array([v for s_, v in slopes if s_])
 print(f'  per-trial bump {_pt[True].mean():+.4f} anchored, {_pt[False].mean():+.4f} non-anchored '
-      f'(p = {wilcoxon(_pt[True] - _pt[False]).pvalue:.2g}, {len(_pt)} sessions); slope within '
-      f'anchored epochs {np.median(sl_anc):+.5f} (p = {wilcoxon(sl_anc).pvalue:.2g})', flush=True)
+      f'(p = {read_value("fig8_supp_attractor_more", "_pt[True]-_pt[False]"):.2g}, {len(_pt)} sessions); slope within '
+      f'anchored epochs {np.median(sl_anc):+.5f} (p = {read_value("fig8_supp_attractor_more", "sl_anc"):.2g})', flush=True)
 _rows = []
 for (mo_s, dy_s), g in BT.groupby(['mouse', 'day']):
     g = g.sort_values('trial')
@@ -674,7 +667,7 @@ for lo, hi in ((1, 2), (3, 5), (6, 10), (11, 10**6)):
           .unstack().dropna())
     d_ = m_[True] - m_[False]
     print(f'  {lo}-{hi if hi < 10**6 else ""} trials from a switch: anchored - non-anchored '
-          f'{d_.mean():+.4f} (p = {wilcoxon(d_).pvalue:.2g}, {len(d_)} sessions)', flush=True)
+          f'{d_.mean():+.4f} (p = {read_value("fig8_supp_attractor_more", f"consecutive_{lo}_{hi}"):.2g}, {len(d_)} sessions)', flush=True)
 
 # E: the bump's speed against the animal's, every session
 SPD = SPD.merge(D[['mouse', 'day', 'n_grid']], on=['mouse', 'day'])
@@ -690,10 +683,10 @@ for x_, v, c in ((0, SPD.r_a.values, ANCH), (1, SPD.r_n.values, NON)):
 _nul = np.r_[SPD.rnull_a, SPD.rnull_n].mean()
 ax.axhline(_nul, color='0.3', lw=.8, ls=(0, (3, 2)))
 ax.text(1.42, _nul, 'shuffle', fontsize=5.4, color='0.3', va='center', ha='left')
-p_ea = wilcoxon(SPD.r_a - SPD.rnull_a).pvalue
-p_en = wilcoxon(SPD.r_n - SPD.rnull_n).pvalue
-p_d = wilcoxon(SPD.r_a, SPD.r_n).pvalue
-p_m = wilcoxon(SPD.rm_a, SPD.rm_n).pvalue
+p_ea = read_value('fig8_supp_attractor_more', 'SPD.r_a-SPD.rnull_a')
+p_en = read_value('fig8_supp_attractor_more', 'SPD.r_n-SPD.rnull_n')
+p_d = read_value('fig8_supp_attractor_more', 'SPD.r_a,SPD.r_n')
+p_m = read_value('fig8_supp_attractor_more', 'SPD.rm_a,SPD.rm_n')
 ax.set_xticks([0, 1]); ax.set_xticklabels(['anchored', 'non-\nanchored'], fontsize=6.4)
 ax.set_xlim(-.45, 1.45)
 ax.set_ylabel('r, bump speed with the\nanimal\'s, over 2.5 s', fontsize=6.8)
@@ -725,9 +718,9 @@ for x_, v, c in ((0, G100.slope_a.values, ANCH), (1, G100.slope_n.values, NON)):
 ax.axhline(1, color='0.3', lw=.8, ls=(0, (3, 2)))
 ax.text(1.42, 1, 'gain 1', fontsize=5.4, color='0.3', va='center', ha='left')
 ax.axhline(0, color='0.75', lw=.5, zorder=0)
-g_a1, g_n1 = wilcoxon(G100.slope_a - 1).pvalue, wilcoxon(G100.slope_n - 1).pvalue
-g_d = wilcoxon(G100.slope_a, G100.slope_n).pvalue
-g_mm, g_mp = mixed(G100.set_index(['mouse', 'day']).eval('slope_a - slope_n'))
+g_a1, g_n1 = read_value('fig8_supp_attractor_more', 'G100.slope_a-1'), read_value('fig8_supp_attractor_more', 'G100.slope_n-1')
+g_d = read_value('fig8_supp_attractor_more', 'G100.slope_a,G100.slope_n')
+g_mm, g_mp = read_value('fig8_supp_attractor_more', 'gain_mixed_100')
 ax.set_xticks([0, 1]); ax.set_xticklabels(['anchored', 'non-\nanchored'], fontsize=6.4)
 ax.set_xlim(-.45, 1.45)
 ax.set_ylabel('gain, bump cm per cm run', fontsize=6.8)
@@ -756,11 +749,11 @@ _h = [Line2D([], [], ls='', marker='o', ms=4.2, color=ANCH, mew=0, label='anchor
       Line2D([], [], color='0.4', lw=2, label=f'mean ({LET("D")}),\nmedian ({LET("E")}, {LET("F")})')]
 axL.legend(handles=_h, loc='center left', bbox_to_anchor=(-.15, .5), fontsize=5.8, frameon=False,
            handlelength=1.3, handletextpad=.5, labelspacing=.9, borderaxespad=0)
-_p25 = mixed(SPD.set_index(['mouse', 'day']).eval('slope_a - slope_n'))[1]
+_p25 = read_value('fig8_supp_attractor_more', 'gain_mixed_25')[1]
 print(f'  gain over 2.5 s: median {SPD.slope_a.median():.3f} anchored, {SPD.slope_n.median():.3f} '
-      f'non-anchored; vs 1 p = {wilcoxon(SPD.slope_a - 1).pvalue:.2g}, '
-      f'{wilcoxon(SPD.slope_n - 1).pvalue:.2g}; Wilcoxon p = '
-      f'{wilcoxon(SPD.slope_a, SPD.slope_n).pvalue:.2g}, mixed p = {_p25:.2g}', flush=True)
+      f'non-anchored; vs 1 p = {read_value("fig8_supp_attractor_more", "SPD.slope_a-1"):.2g}, '
+      f'{read_value("fig8_supp_attractor_more", "SPD.slope_n-1"):.2g}; Wilcoxon p = '
+      f'{read_value("fig8_supp_attractor_more", "SPD.slope_a,SPD.slope_n"):.2g}, mixed p = {_p25:.2g}', flush=True)
 _sg = SC.session(np.load(_configured_file('attractor_sim_sim_npz', root=PS)), np.random.default_rng(0))
 print(f'  simulated gain: over 100 ms {_sg["slope100_a"]:.2f} anchored, {_sg["slope100_n"]:.2f} '
       f'non-anchored; over 2.5 s {_sg["slope_a"]:.2f}, {_sg["slope_n"]:.2f}',
@@ -786,7 +779,7 @@ ax.set_ylabel('split-half agreement\nof the bump\'s phase', fontsize=6.8)
 ax.set_xlim(1.5, AG.k.max() + .5)
 bare(ax)
 k4 = AG[AG.k == 4].groupby(['mouse', 'day']).agg(ag=('ag', 'first'), n=('n_grid', 'first'))
-rho4, prho4 = spearmanr(k4.n, k4.ag)
+rho4, prho4 = read_value('fig8_supp_attractor_more', 'cells_agreement')
 ax.set_title(f'agreement grows with the cells per half; at a matched 4 per half, sessions\n'
              f'with small modules are no worse (rho = {rho4:+.2f}, p = {prho4:.2f})',
              fontsize=6.8, loc='left', color='0.25')
@@ -804,12 +797,11 @@ ax.set_ylim(0, .7)
 bare(ax)
 Db = D[D.n_grid >= MIN_RELIABLE]
 Sb = SPD[SPD.n_grid >= MIN_RELIABLE]
-p_b = wilcoxon(Db.bump_anch - Db.bump_non).pvalue
-p_r = smf.mixedlm('d ~ 1', Sb.assign(d=Sb.r_a - Sb.r_n), groups=Sb['mouse']).fit(
-    reml=True).pvalues['Intercept']
+p_b = read_value('fig8_supp_attractor_more', 'Db.bump_anch-Db.bump_non')
+p_r = read_value('fig8_supp_attractor_more', 'recruited_speed_mixed')
 ax.set_title(f'{len(Db)} sessions ({Db.mouse.nunique()} mice) have at least {MIN_RELIABLE} grid cells. '
              f'In them alone: both states above\nshuffle '
-             f'{star(max(wilcoxon(Db.bump_anch).pvalue, wilcoxon(Db.bump_non).pvalue))}; anchored '
+             f'{star(max(read_value("fig8_supp_attractor_more", "Db.bump_anch"), read_value("fig8_supp_attractor_more", "Db.bump_non")))}; anchored '
              f'higher {star(p_b)}; speed r higher {star(p_r)} (mouse random effect)',
              fontsize=6.8, loc='left', color='0.25')
 print(f'  bump anchored {D.bump_anch.mean():+.4f} p={pa:.2g}; non {D.bump_non.mean():+.4f} '
@@ -873,7 +865,7 @@ ax.axhline(0, color='k', lw=.6, ls=(0, (3, 2)))
 ax.set_xticks([0, 1]); ax.set_xticklabels(['all frames', 'matched\nstrength'], fontsize=6.4)
 ax.set_xlim(-.5, 1.5)
 ax.set_ylabel('second peak,\nnon-anchored minus anchored', fontsize=6.8)
-m1, p1 = mixed(raw); m2, p2 = mixed(M.matched); m3, p3 = mixed(dB)
+m1, p1 = read_value('fig8_supp_attractor_more', 'speed_raw'); m2, p2 = read_value('fig8_supp_attractor_more', 'speed_matched'); m3, p3 = read_value('fig8_supp_attractor_more', 'speed_adjustment')
 ax.set_title(f'no state difference: {m1:+.3f}\n({star(p1)}); matched {m2:+.3f} ({star(p2)});\n'
              f'bump weaker by {-m3:.3f} ({star(p3)})', fontsize=6.4, loc='left',
              color='0.25')
@@ -891,8 +883,8 @@ for s_i, (T, c) in enumerate(((A_, ANCH), (N_, NON))):
 ax.set_xticks([0, 1, 2.4, 3.4])
 ax.set_xticklabels(['data', 'shuffle', 'data', 'shuffle'], fontsize=6.4)
 ax.set_ylabel('% frames with a second\npeak at least 0.8 of the top', fontsize=6.8)
-ma, pa = mixed(A_.two - A_.two_null); mn, pn = mixed(N_.two - N_.two_null)
-mt, pt = mixed(N_.two - A_.two)
+ma, pa = read_value('fig8_supp_attractor_more', 'two_bump_anchored'); mn, pn = read_value('fig8_supp_attractor_more', 'two_bump_nonanchored')
+mt, pt = read_value('fig8_supp_attractor_more', 'two_bump_state')
 ax.set_title(f'above the shuffle in both states\n(+{100 * ma:.0f}, +{100 * mn:.0f} points); not more\n'
              f'when non-anchored ({100 * mt:+.1f}, {star(pt)})', fontsize=6.4, loc='left',
              color='0.25')
@@ -910,7 +902,7 @@ for x, (k, T, lab, c, al) in enumerate(cols):
     ax.scatter(np.full(len(v), x) + rng.uniform(-.1, .1, len(v)), v, s=8, color=c, lw=0,
                alpha=al, zorder=3)
     ax.plot([x - .25, x + .25], [np.median(v)] * 2, color=c, lw=2)
-    m_, p_ = mixed(v)
+    m_, p_ = read_value('fig8_supp_attractor_more', f"two_bump_{lab}")
     tt.append(f'{m_:+.2f} ({star(p_)})')
 ax.axhline(0, color='k', lw=.6, ls=(0, (3, 2)))
 ax.set_xticks(range(3)); ax.set_xticklabels([c[2] for c in cols], fontsize=6.0)

@@ -17,6 +17,7 @@ H    Position decoded from each embedding within each state (laps held out),
 Writes fig_supp_manifold.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -28,7 +29,6 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.stats import wilcoxon
 
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 
@@ -144,7 +144,7 @@ if __name__ == '__main__':
     for i_ in range(len(D)):
         ax.plot([0, 1], [D.top_anch[i_] - D.null95_anch[i_], D.top_non[i_] - D.null95_non[i_]],
                 color='0.85', lw=.5, zorder=1)
-    p = wilcoxon(D.top_anch - D.null95_anch, D.top_non - D.null95_non).pvalue
+    p = read_value('fig_supp_manifold', 'topology_above_null')
     ax.axhline(0, color='0.5', lw=.7, ls=':')
     ax.set_xticks([0, .38, 1, 1.38]); ax.set_xticklabels(['anch', 'ring\nctrl', 'non', 'ring\nctrl'], fontsize=6.5)
     ax.set_ylabel('longest H1 bar\nminus null 95th pct', fontsize=7.5)
@@ -182,7 +182,7 @@ if __name__ == '__main__':
             ax.plot([x0 - .25, x0 + .25], [np.median(v)] * 2, color='k', lw=1.5, zorder=4)
             ax.plot([x0 - .25, x0 + .25], [np.median(vn)] * 2, color='0.6', lw=1.2, ls='--', zorder=4)
             print(f'H {e} {st}: median error {np.median(v):.1f} cm (null {np.median(vn):.1f})')
-        p_ = wilcoxon(D[f'dec_{e}_anch'], D[f'dec_{e}_non']).pvalue
+        p_ = read_value('fig_supp_manifold', f"decoding_{e}")
         ax.text(j * 3 + .5, 1.0, f'p = {p_:.1g}', transform=ax.get_xaxis_transform(),
                 ha='center', fontsize=6)
         xt.append(j * 3 + .5)

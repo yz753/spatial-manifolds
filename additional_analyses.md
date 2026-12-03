@@ -101,7 +101,7 @@ Here 0–50 selects target-cell indices 0–49 in the classification order. Full
 
 Complete the applicable shared prerequisites in section 2 first, then follow the order within each branch below. The branches are independent unless an input dependency is stated. Do not run the paper's figure/manuscript build merely to start these additional calculations.
 
-The worker commands below use worker `0` of `1` to specify a complete workload. Where `--list` marks worker support, replace this with all indices `0` through `N-1`, each with the same `--workers N`. Wait for all workers, then run the merge once; `merge_anchoring_labels` must receive that same `--workers N`. Connectivity and neighbour-label consumers read worker/session files directly. A one-worker example is not a recommendation to run the full dataset on a laptop.
+The worker commands below use `--workers 1` for a complete workload. Where `--list` marks worker support, use `--workers N` to launch all N workers concurrently and wait for them. Add `--worker K` only to run one selected part. After all workers succeed, run the merge once; `merge_anchoring_labels` must receive the same `--workers N`. Use `&&` when chaining analysis and merge commands so a failed analysis stops the sequence. Connectivity and neighbour-label consumers read worker/session files directly.
 
 ### Position decoding and pupil disengagement
 
@@ -121,7 +121,7 @@ python scripts/run_analysis.py --analysis theta_unexpected_speed
 ```bash
 python scripts/run_analysis.py --analysis gated_attractor_ring_simulation
 python scripts/run_analysis.py --analysis gated_attractor_sheet_simulation
-python scripts/run_analysis.py --analysis encoding_open_field_tuning --worker 0 --workers 1
+python scripts/run_analysis.py --analysis encoding_open_field_tuning --workers 1
 # Wait for every corresponding worker to succeed before collecting.
 python scripts/run_analysis.py --analysis merge_open_field_tuning
 python scripts/run_analysis.py --analysis open_field_tuning_examples
@@ -235,7 +235,7 @@ python scripts/run_analysis.py --analysis rnn_open_field_rate_maps
 
 Run both the real and shuffled (`NULL=1`) attractor searches before their matching controls; recruited-cell examples use the real search. `grid_drift_vs_remapping` precedes its phase-diffusion fit. The manifold and theta-cycle chains are listed producer first. `speed_theta_time_course` reads the sliding-window summary generated in the paper guide.
 
-For open-field encoding, the original local launcher used eight workers: run all eight indices, wait for success, then `merge_open_field_tuning` once. The one-worker invocation above expresses the same full workload. The VR linear/nonlinear collector can omit missing session files, so verify every expected file and worker log before merging. The speed rate-control program uses its original 20-session diagnostic subset. `theta_state_mixed_models` is an alternative statistical analysis, not the producer of the currently quoted theta tests.
+For open-field encoding, the original local launcher used eight workers: use `--workers 8` without `--worker`, wait for success, then run `merge_open_field_tuning` once. The one-worker invocation above expresses the same full workload. The VR linear/nonlinear collector can omit missing session files, so verify every expected file and worker log before merging. The speed rate-control program uses its original 20-session diagnostic subset. `theta_state_mixed_models` is an alternative statistical analysis, not the producer of the currently quoted theta tests.
 
 For optional waveform inspection after the paper's extraction and merge:
 
@@ -252,14 +252,21 @@ Analysis commands above write their own numerical files and diagnostic plots/rep
 Once those figure inputs are complete:
 
 ```bash
-python scripts/generate_figures.py --figure fige01 --both
-python scripts/generate_figures.py --figure fige02 --both
-python scripts/generate_figures.py --figure fige03 --both
-python scripts/generate_figures.py --figure fige04 --both
+python scripts/run_statistics.py --figure extra
+python scripts/generate_figures.py --figure extra --both
 python scripts/build_manuscript.py --format extra
 ```
 
-`--both` exports full figures and separate panels; use `--full` for a complete figure only, or `--panel` (optionally followed by letters) for panels. These are crops from the composition. Figures go to `paper/figures/extra/`, panels to `paper/figures/panels/`, and the extra document to `paper/manuscript/build/`. Statistical transcripts from compositions go to `results/stats/`. Do not use `--figure all` for this scope: it also includes the paper figures.
+`--both` exports full figures and separate panels; use `--full` for a complete figure only, or `--panel` (optionally followed by letters) for panels. These are crops from the composition. Figures go to `paper/figures/extra/`, panels to `paper/figures/panels/`, and the extra document to `paper/manuscript/build/`. Statistical programs write numerical CSV/JSON reports to `results/stats/`; drawing logs go to `results/logs/`. Drawing reads saved comparisons and does not rerun the tests. `--figure extra` selects E1–E4 and expects their analysis inputs and saved statistics to exist; it does not run the analysis commands above. Individual figure IDs still work. `--figure paper` selects main/supplementary figures, and `--figure all` includes both groups.
+
+For the retained pupil-disengagement diagnostic, first run its measurement command in section 3, then:
+
+```bash
+python scripts/run_statistics.py --analysis pupil_disengagement
+python paper/figure_code/fig6_supp_disengagement.py
+```
+
+`python scripts/run_statistics.py --list` lists the other retained diagnostic comparison programs. Their names match the corresponding drawing filenames (for example, `--analysis fig6_layouts` before drawing `fig6_layouts.py`). These diagnostics are separate from E1–E4; `--figure extra` runs only the statistics needed for that four-figure set. `--figure all` covers both registered sets and the paper's text reports, not every diagnostic.
 
 ## 5. Check the outputs
 

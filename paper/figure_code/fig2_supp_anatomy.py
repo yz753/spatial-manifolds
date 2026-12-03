@@ -63,6 +63,7 @@ mouse is not sufficient: it removes between-ANIMAL placement but leaves
 between-session placement within an animal, which is where the effect lives.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -77,8 +78,7 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import statsmodels.formula.api as smf
-from scipy.stats import spearmanr, wilcoxon
+from scipy.stats import spearmanr
 
 # a session must span at least two shank pitches (250 um) on an axis before a
 # within-session correlation along that axis means anything
@@ -116,31 +116,14 @@ print(f'{len(M)} cells with coordinates, {M.groupby(["mouse","day"]).ngroups} '
       f'sessions, {M.mouse.nunique()} mice\n')
 
 
-def fit(dv, terms):
-    """`groups` is passed by NAME, not as a Series.
-
-    Passing M['mouse'] makes statsmodels align it by index against a design
-    matrix patsy has already subset, and every fit dies with an off-by-one
-    IndexError. The column name lets it do the subsetting itself.
-    """
-    try:
-        return smf.mixedlm(f'{dv} ~ {terms}', data=M, groups='mouse',
-                           vc_formula={'sess': '0 + C(sess)'}).fit(
-                               reml=False, method='lbfgs')
-    except Exception:
-        try:
-            return smf.mixedlm(f'{dv} ~ {terms}', data=M, groups='mouse').fit(
-                reml=False, method='lbfgs')
-        except Exception:
-            return None
 
 
 print(f'{"axis":22s} {"rho":>7s} {"LMM p (alone)":>14s} {"LMM p (+identity)":>18s}')
 res = {}
 for a, lab in AXES:
     rho = spearmanr(M[a], M.r)[0]
-    m1 = fit('r', f'z_{a}')
-    m2 = fit('r', f'z_{a} + C(identity)')
+    m1 = read_value('fig2_supp_anatomy', f"axis_{a}")
+    m2 = read_value('fig2_supp_anatomy', f"identity_adjusted_{a}")
     p1 = float(m1.pvalues[f'z_{a}']) if m1 is not None else np.nan
     p2 = float(m2.pvalues[f'z_{a}']) if m2 is not None else np.nan
     b2 = float(m2.params[f'z_{a}']) if m2 is not None else np.nan
@@ -180,7 +163,7 @@ for k, (a, lab) in enumerate(AXES):
         lambda d: spearmanr(d[a], d.r)[0]
         if (d[a].max() - d[a].min()) >= MIN_SPAN_UM and len(d) >= 20
         and d[a].nunique() >= 2 else np.nan).dropna()
-    pw = wilcoxon(ws).pvalue if len(ws) >= 6 else np.nan
+    pw = read_value('fig2_supp_anatomy', f"within_session_{a}") if len(ws) >= 6 else np.nan
     ax.set_title(f'{"ABC"[k]}  pooled rho = {rho:+.2f} (p = {p1:.0e})\n'
                  f'WITHIN SESSION rho = {ws.median():+.3f}, p = {pw:.2g}',
                  fontsize=6.6, loc='left')

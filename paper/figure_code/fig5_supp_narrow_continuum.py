@@ -45,6 +45,7 @@ Caches data/monosyn/pairs_by_cell.csv (every tested pair's label correlation,
 probe distance and whether connected, with cell ids).
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -61,9 +62,6 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import statsmodels.api as sm
-import statsmodels.formula.api as smf
-from scipy.stats import gaussian_kde, mannwhitneyu
 
 ROOT = str(_paths.REPO_ROOT)
 from spatial_manifolds.anchoring.classifier import load_session_labels            # noqa: E402
@@ -151,36 +149,10 @@ def binned(D, f):
     return np.array(out)
 
 
-def frac_ci(g, col):
-    k, n = (g[col] > 0).sum(), len(g)
-    p = k / n; z = 1.96
-    c = (p + z * z / (2 * n)) / (1 + z * z / n)
-    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
-    return 100 * p, 100 * (c - h), 100 * (c + h)
 
 
-def pct_ratio(num, den):
-    """Pooled % of pairs, with a cell bootstrap interval."""
-    def f(g):
-        rng = np.random.default_rng(0)
-        x, y = g[num].values, g[den].values
-        bs = [x[i].sum() / max(y[i].sum(), 1) for i in
-              (rng.integers(0, len(x), len(x)) for _ in range(500))]
-        return 100 * x.sum() / max(y.sum(), 1), *(100 * np.percentile(bs, [2.5, 97.5]))
-    return f
 
 
-def step_test(D, y, offset='n_part'):
-    """Poisson, offset log partners: the straight-line slope on log rate, and
-    the step at the cut over a smooth function of log rate."""
-    d = D.assign(off=np.log(D[offset]))
-    cl = dict(cov_type='cluster', cov_kwds={'groups': d.sess.astype('category').cat.codes})
-    m1 = smf.glm(f'Q("{y}") ~ lr', d, family=sm.families.Poisson(), offset=d.off).fit(**cl)
-    w = near(d)
-    m2 = smf.glm(f'Q("{y}") ~ dl * above', w, family=sm.families.Poisson(), offset=w.off).fit(
-        cov_type='cluster', cov_kwds={'groups': w.sess.astype('category').cat.codes})
-    return (m1.params['lr'], m1.pvalues['lr'], np.exp(m2.params['above']), m2.pvalues['above'],
-            np.exp(m2.conf_int().loc['above']).values, len(w))
 
 
 def near(D):
@@ -189,40 +161,13 @@ def near(D):
     return D[(D.lr - lc).abs() < RD_BW].assign(dl=lambda d: d.lr - lc)
 
 
-def silverman(x, n_boot=500, seed=0):
-    """Silverman's test of unimodality: the smallest KDE bandwidth giving one
-    mode, and how often smoothed bootstrap samples need a larger one."""
-    grid = np.linspace(x.min() - .5, x.max() + .5, 800)
-    sd = x.std(ddof=1)
-
-    def modes(h, v):
-        y = gaussian_kde(v, bw_method=h / v.std(ddof=1))(grid)
-        return int(((y[1:-1] > y[:-2]) & (y[1:-1] > y[2:])).sum())
-    lo, hi = 1e-3, 1.
-    for _ in range(40):
-        mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if modes(mid, x) > 1 else (lo, mid)
-    rng = np.random.default_rng(seed)
-    k = 0
-    for _ in range(n_boot):
-        v = rng.choice(x, len(x))
-        v = v.mean() + (v - v.mean() + hi * rng.standard_normal(len(x))) / np.sqrt(1 + hi ** 2 / sd ** 2)
-        k += modes(hi, v) > 1
-    return hi, (k + 1) / (n_boot + 1)
 
 
-def matched_ratio(y, offset='n_part', lo=1.5, hi=CUT):
-    """Narrow over broad at matched rate below the cut: Poisson with log rate."""
-    d = K[(K.firing_rate >= lo) & (K.firing_rate < hi)]
-    d = d.assign(off=np.log(d[offset]), narrow=d.nar.astype(int))
-    m = smf.glm(f'{y} ~ lr + narrow', d, family=sm.families.Poisson(),
-                offset=d.off).fit(cov_type='cluster', cov_kwds={'groups': d.sess.astype('category').cat.codes})
-    return np.exp(m.params['narrow']), np.exp(m.conf_int().loc['narrow']).values, m.pvalues['narrow']
 
 
-def two_lines(ax, f, ylab, title, letter, stats=None, right=False):
+def two_lines(ax, ylab, title, letter, stats=None, right=False):
     for D, col, nm in ((B, BRD_C, 'broad'), (N, NAR_C, 'narrow')):
-        a = binned(D, f)
+        a = read_value('fig5_supp_narrow_continuum', f"interval_{letter}_{nm}")
         ax.fill_between(a[:, 0], a[:, 2], a[:, 3], color=col, alpha=.22, lw=0, edgecolor='none')
         ax.plot(a[:, 0], a[:, 1], '-o', color=col, ms=3.2, lw=1.4, label=nm)
     _ratex(ax); ax.set_ylabel(ylab, fontsize=8)
@@ -244,7 +189,7 @@ bins = np.linspace(-1, 2.3, 34)
 ax.hist(10 ** lrb, bins=10 ** bins, density=False, weights=np.full(len(lrb), len(lrn) / len(lrb)),
         histtype='step', color=BRD_C, lw=1.1, label='broad (scaled)')
 ax.hist(10 ** lrn, bins=10 ** bins, color=NAR_C, alpha=.85, lw=0, label='narrow')
-h_crit, p_uni = silverman(lrn)
+h_crit, p_uni = read_value('fig5_supp_narrow_continuum', 'narrow_rate_unimodality')
 _ratex(ax, 'Firing rate (Hz)'); ax.set_xlim(.1, 200)
 ax.set_xticks([.1, 1, 10, 100]); ax.set_xticklabels(['0.1', '1', '10', '100'])
 ax.set_ylabel('Cells', fontsize=8)
@@ -257,14 +202,13 @@ print(f'A narrow log rate: Silverman critical bandwidth {h_crit:.3f}, p = {p_uni
       f'one mode ({len(lrn)} cells, {(lrn < np.log10(CUT)).mean():.0%} below the cut)')
 
 # B: any inhibitory target
-sN = step_test(N, 'inh_out')
-rB = matched_ratio('inh_out')
-two_lines(fig.add_subplot(G[0, 1]), lambda g: frac_ci(g, 'inh_out'),
-          'Cells inhibiting ≥1 partner (%)',
+sN = read_value('fig5_supp_narrow_continuum', 'inhibitory_step')
+rB = read_value('fig5_supp_narrow_continuum', 'inhibitory_ratio')
+two_lines(fig.add_subplot(G[0, 1]), 'Cells inhibiting ≥1 partner (%)',
           'inhibiting at least one partner', 'B')
 # C: out-degree
 ax = fig.add_subplot(G[0, 2])
-two_lines(ax, pct_ratio('inh_out', 'n_part'), 'Partners inhibited (%)',
+two_lines(ax, 'Partners inhibited (%)',
           'inhibitory out-degree', 'C',
           f'narrow, jump at cut x{sN[2]:.2f} (p = {sN[3]:.2g})\n'
           f'narrow / broad, 1.5-{CUT:.1f} Hz: x{rB[0]:.1f} (p = {rB[2]:.1g})')
@@ -275,24 +219,24 @@ print(f'B/C inh out, narrow: slope {sN[0]:+.2f} per log10 Hz (p {sN[1]:.2g}), st
 # D: inhibition from narrow cells onto each postsynaptic class
 ax = fig.add_subplot(G[1, 0])
 for c in POST:
-    a = binned(N, pct_ratio(f'inh_to_{c}', f'np_{c}'))
+    a = read_value('fig5_supp_narrow_continuum', f"target_interval_{c}")
     ax.plot(a[:, 0], a[:, 1], '-o', color=ICOL[c], ms=3, lw=1.3,
             label={'non-grid spatial': 'NGS', 'non-spatial': 'NS'}.get(c, c))
     ax.fill_between(a[:, 0], a[:, 2], a[:, 3], color=ICOL[c], alpha=.13, lw=0, edgecolor='none')
-a = binned(B, pct_ratio('inh_out', 'n_part'))
+a = read_value('fig5_supp_narrow_continuum', 'broad_inhibitory_interval')
 ax.plot(a[:, 0], a[:, 1], '--', color='k', lw=1, label='broad pre, all post')
 _ratex(ax, 'Presynaptic firing rate (Hz)'); ax.set_ylabel('Inhibited (% of pairs)', fontsize=8)
 ax.set_title('inhibition from narrow cells,\nby postsynaptic class', fontsize=7.5, loc='left')
 ax.legend(fontsize=5.6, frameon=False, loc='upper left', title='postsynaptic', title_fontsize=5.6)
 _lp(ax, 'D'); _style(ax)
 for c in POST:
-    s = step_test(N.assign(npc=N[f'np_{c}']).query('npc > 0'), f'inh_to_{c}', 'npc')
+    s = read_value('fig5_supp_narrow_continuum', f"inhibitory_target_{c}")
     print(f'D narrow -> {c}: slope {s[0]:+.2f} (p {s[1]:.2g}), step x{s[2]:.2f} (p {s[3]:.2g})')
 
 # E: excitatory output
-sE = step_test(N, 'exc_out')
-rE = matched_ratio('exc_out')
-two_lines(fig.add_subplot(G[1, 1]), pct_ratio('exc_out', 'n_part'), 'Partners excited (%)',
+sE = read_value('fig5_supp_narrow_continuum', 'excitatory_step')
+rE = read_value('fig5_supp_narrow_continuum', 'excitatory_ratio')
+two_lines(fig.add_subplot(G[1, 1]), 'Partners excited (%)',
           'excitatory output', 'E',
           f'narrow, jump at cut x{sE[2]:.2f} (p = {sE[3]:.2g})\n'
           f'narrow / broad, 1.5-{CUT:.1f} Hz: x{rE[0]:.2f} (p = {rE[2]:.2g})', right=True)
@@ -300,9 +244,9 @@ print(f'E exc out, narrow: slope {sE[0]:+.2f} (p {sE[1]:.2g}), step x{sE[2]:.2f}
       f'narrow/broad below cut x{rE[0]:.2f} {rE[1].round(2)} p {rE[2]:.2g}')
 
 # F: excitatory input received
-sF = step_test(N, 'exc_in')
-rF = matched_ratio('exc_in')
-two_lines(fig.add_subplot(G[1, 2]), pct_ratio('exc_in', 'n_part'), 'Partners exciting it (%)',
+sF = read_value('fig5_supp_narrow_continuum', 'input_step')
+rF = read_value('fig5_supp_narrow_continuum', 'input_ratio')
+two_lines(fig.add_subplot(G[1, 2]), 'Partners exciting it (%)',
           'excitatory input received', 'F',
           f'narrow, jump at cut x{sF[2]:.2f} (p = {sF[3]:.2g})\n'
           f'narrow / broad, 1.5-{CUT:.1f} Hz: x{rF[0]:.2f} (p = {rF[2]:.2g})', right=True)
@@ -326,10 +270,9 @@ for D, col, nm in ((L[~L.nar], BRD_C, 'broad'), (L[L.nar], NAR_C, 'narrow')):
 Ln = L[L.nar].assign(sess=lambda d: d.mouse.astype(str) + '_' + d.day.astype(str),
                      above=lambda d: (d.rate >= CUT).astype(int))
 _cl = dict(cov_type='cluster', cov_kwds={'groups': Ln.sess.astype('category').cat.codes})
-mL1 = smf.ols('lat ~ lr', Ln).fit(**_cl)
+mL1 = read_value('fig5_supp_narrow_continuum', 'latency_rate')
 _w = near(Ln)
-mL = smf.ols('lat ~ dl * above', _w).fit(
-    cov_type='cluster', cov_kwds={'groups': _w.sess.astype('category').cat.codes})
+mL = read_value('fig5_supp_narrow_continuum', 'latency_step')
 _ratex(ax, 'Presynaptic firing rate (Hz)'); ax.set_ylabel('Inhibitory latency (ms)', fontsize=8)
 ax.set_ylim(1.5, 4)
 ax.set_title('inhibitory latency', fontsize=7.5, loc='left')
@@ -356,20 +299,15 @@ for D, col, nm in ((R[~R.nar], BRD_C, 'broad'), (R[R.nar], NAR_C, 'narrow')):
     ax.fill_between(a[:, 0], a[:, 2], a[:, 3], color=col, alpha=.22, lw=0, edgecolor='none')
     ax.plot(a[:, 0], a[:, 1], '-o', color=col, ms=3.2, lw=1.4, label=nm)
 Rn = R[R.nar]
-mH1 = smf.mixedlm('excess ~ lr', Rn, groups=Rn['mouse'],
-                  vc_formula={'sess': '0 + sess'}).fit(reml=True)
+mH1 = read_value('fig5_supp_narrow_continuum', 'narrow_following_rate')
 _w = near(Rn)
-mH = smf.mixedlm('excess ~ dl * above', _w, groups=_w['mouse'],
-                 vc_formula={'sess': '0 + sess'}).fit(reml=True)
+mH = read_value('fig5_supp_narrow_continuum', 'narrow_following_step')
 # does rate account for the narrow cells' stronger following? all MEC cells
 Ra = R.assign(narrow=R.nar.astype(int))
-mH3 = smf.mixedlm(f'excess ~ {SMOOTH} + narrow', Ra, groups=Ra['mouse'],
-                  vc_formula={'sess': '0 + sess'}).fit(reml=True)
-mH0 = smf.mixedlm('excess ~ narrow', Ra, groups=Ra['mouse'],
-                  vc_formula={'sess': '0 + sess'}).fit(reml=True)
+mH3 = read_value('fig5_supp_narrow_continuum', 'following_smooth_rate')
+mH0 = read_value('fig5_supp_narrow_continuum', 'following_unadjusted')
 Rm = R[(R.firing_rate >= 1.5) & (R.firing_rate < CUT)].assign(narrow=lambda d: d.nar.astype(int))
-mH2 = smf.mixedlm('excess ~ lr + narrow', Rm, groups=Rm['mouse'],
-                  vc_formula={'sess': '0 + sess'}).fit(reml=True)
+mH2 = read_value('fig5_supp_narrow_continuum', 'following_matched_rate')
 _ratex(ax); ax.set_ylabel('Agreement above chance', fontsize=8)
 ax.set_title('state following (MEC switching cells)', fontsize=7.5, loc='left')
 ax.text(.02, .98, f'narrow, jump at cut {mH.params["above"]:+.3f} (p = {mH.pvalues["above"]:.2g})\n'
@@ -438,7 +376,7 @@ for t in range(3):
         if len(cand):
             ctl.append(cand.sample(min(N_CTRL, len(cand)), random_state=0).r.values)
     ctl = np.concatenate(ctl) if ctl else np.array([])
-    p_ = mannwhitneyu(a.r, ctl).pvalue
+    p_ = read_value('fig5_supp_narrow_continuum', f"pair_correlation_{t}")
     sd = np.sqrt((a.r.var(ddof=1) * (len(a) - 1) + ctl.var(ddof=1) * (len(ctl) - 1))
                  / (len(a) + len(ctl) - 2))
     mde = 2.80 * sd * np.sqrt(1 / len(a) + 1 / len(ctl))

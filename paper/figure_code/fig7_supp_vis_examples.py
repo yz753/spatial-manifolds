@@ -44,6 +44,7 @@ least 25 cells in each structure and the clearest contrast between them, from
 mice not already shown (M26 D18, M28 D19).
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -174,127 +175,25 @@ def _region_axis(L, frac):
     return -pc if np.corrcoef(pc, np.nan_to_num(frac))[0, 1] < 0 else pc
 
 
-def _shift_r(x, y, guard=5):
-    """r(x, y) and r for every circular shift of x by >= guard trials (FFT)."""
-    x = (x - x.mean()) / (x.std() + 1e-12); y = (y - y.mean()) / (y.std() + 1e-12)
-    n = len(x)
-    c = np.real(np.fft.ifft(np.conj(np.fft.fft(x)) * np.fft.fft(y))) / n
-    sh = np.r_[guard:n - guard + 1]
-    return float(c[0]), c[sh]
 
 
-def _switches(pc):
-    """Switch trials and direction (+1 into anchored) of a PC1."""
-    t = major_transitions(pc)
-    d = [np.sign(np.mean(pc[k:k + 3])) or 1. for k in t]
-    return np.array(t, int), np.array(d)
 
 
-def _split_half(L, frac, rng, n=100):
-    """Spearman-Brown reliability of a structure's PC1 from random half splits."""
-    rs = []
-    for _ in range(n):
-        p = rng.permutation(len(L)); h = len(L) // 2
-        rs.append(abs(np.corrcoef(_region_axis(L[p[:h]], frac),
-                                  _region_axis(L[p[h:]], frac))[0, 1]))
-    r = float(np.mean(rs))
-    return 2 * r / (1 + r)
+
+
+
 
 
 def shared_state(exclude=False):
-    """Per session (F, and the traces behind E) and per cell (G)."""
+    """Read the regional-state estimates prepared by the statistics stage."""
     sfx = f'_ex{int(EXCLUDE_UM)}' if exclude else ''
     f_s, f_c, f_t = (SH_SESS.replace('.csv', sfx + '.csv'), SH_CELL.replace('.csv', sfx + '.csv'),
                      SH_TRIG.replace('.npz', sfx + '.npz'))
-    if all(os.path.exists(f) for f in (f_s, f_c, f_t)):
-        return pd.read_csv(f_s), pd.read_csv(f_c), dict(np.load(f_t))
-    near = near_border() if exclude else set()
-    srows, crows, trig = [], [], {}
-    for (mo, dy), g in REG.groupby(['mouse', 'day']):
-        z = load_session_labels(int(mo), int(dy))
-        if z is None:
-            continue
-        ids = np.array([int(c) for c in z['cluster_id']])
-        lab = np.asarray(z['labels'], float)
-        frac = np.asarray(z['frac_anch'], float)
-        g = g.set_index('cluster_id')
-        struct = np.array([('' if (int(mo), int(dy), int(c)) in near else
-                            'MEC' if str(g.brain_region.get(c, '')).startswith('ENTm') else
-                            'VIS' if str(g.brain_region.get(c, '')).startswith('VIS') else '')
-                           for c in ids])
-        ok = ~np.isnan(lab).all(axis=1)
-        var = ok & (np.nanstd(lab, axis=1) > 0)
-        if min((var & (struct == k)).sum() for k in ('MEC', 'VIS')) < MIN_AXIS:
-            continue
-        rng = np.random.default_rng(int(mo) * 100 + int(dy))
-        ax_ = {k: _region_axis(lab[ok & (struct == k)], frac) for k in ('MEC', 'VIS')}
-        # fraction of each structure's varying cells in the anchored mode
-        fr = {k: np.nanmean(lab[var & (struct == k)], axis=0) for k in ('MEC', 'VIS')}
-        n_tr = lab.shape[1]
-        # ---- E: switch-triggered averages, per session, both triggers
-        for trg in ('MEC', 'VIS'):
-            t, d = _switches(ax_[trg])
-            t_ok = (t >= WIN) & (t <= n_tr - WIN)
-            t, d = t[t_ok], d[t_ok]
-            if not len(t):
-                continue
-            lags = np.arange(-WIN, WIN)
-            for k in ('MEC', 'VIS'):
-                X = np.array([dd * (fr[k][tt + lags] - fr[k][tt - 5:tt].mean())
-                              for tt, dd in zip(t, d)])
-                trig.setdefault(f'{trg}>{k}', []).append(X.mean(0))
-                # null: the same switches, the traced structure shifted in time
-                N = []
-                for s_ in rng.integers(WIN, n_tr - WIN, N_TRIG_NULL):
-                    f_ = np.roll(fr[k], s_)
-                    N.append(np.mean([dd * (f_[tt + lags] - f_[tt - 5:tt].mean())
-                                      for tt, dd in zip(t, d)], axis=0))
-                trig.setdefault(f'{trg}>{k}_null', []).append(np.array(N))
-            trig.setdefault(f'{trg}_n', []).append(len(t))
-        # ---- F: r against the reliability ceiling
-        r_mv, null = _shift_r(ax_['MEC'], ax_['VIS'], guard=10)
-        relM = _split_half(lab[ok & (struct == 'MEC')], frac, rng)
-        relV = _split_half(lab[ok & (struct == 'VIS')], frac, rng)
-        srows.append(dict(mouse=int(mo), day=int(dy), n_trials=n_tr,
-                          n_mec=int((var & (struct == 'MEC')).sum()),
-                          n_vis=int((var & (struct == 'VIS')).sum()),
-                          r_mv=r_mv, null95=float(np.percentile(np.abs(null), 95)),
-                          p_mv=float((np.sum(np.abs(null) >= abs(r_mv)) + 1) / (len(null) + 1)),
-                          rel_mec=relM, rel_vis=relV,
-                          ceiling=float(np.sqrt(max(relM, 0) * max(relV, 0)))))
-        # ---- G: every cell against each structure's axis (own: leave-one-out)
-        for i in np.flatnonzero(ok & np.isin(struct, ['MEC', 'VIS'])):
-            own = struct[i]
-            row = dict(mouse=int(mo), day=int(dy), cluster_id=int(ids[i]), structure=own,
-                       locked=bool(not var[i]))
-            if var[i]:
-                for k in ('MEC', 'VIS'):
-                    if k == own:
-                        m_ = ok & (struct == k); m_[i] = False
-                        pc = _region_axis(lab[m_], frac)
-                    else:
-                        pc = ax_[k]
-                    r, nl = _shift_r(np.nan_to_num(lab[i]), pc)
-                    row[f'r_{k}'] = r
-                    row[f'cat_{k}'] = ('follows' if r > np.percentile(nl, 95) else
-                                       'opposes' if r < np.percentile(nl, 5) else 'neither')
-            crows.append(row)
-        print(f'  M{mo}D{dy}: r {r_mv:+.2f}, ceiling {srows[-1]["ceiling"]:.2f}', flush=True)
-    S, C = pd.DataFrame(srows), pd.DataFrame(crows)
-    T = {}
-    for k, v in trig.items():
-        T[k] = np.array(v) if not k.endswith('_null') else np.stack(v)   # sessions x ...
-    for X, f in ((S, f_s), (C, f_c)):
-        X.to_csv(f + '.partial', index=False); os.replace(f + '.partial', f)
-    np.savez(f_t + '.partial.npz', **T); os.replace(f_t + '.partial.npz', f_t)
-    return S, C, T
+    return pd.read_csv(f_s), pd.read_csv(f_c), dict(np.load(f_t))
 
 
-def _excess(x, pc, rng):
-    r = float(np.corrcoef(x, pc)[0, 1])
-    null = np.abs([np.corrcoef(np.roll(x, s_), pc)[0, 1]
-                   for s_ in rng.integers(5, len(x) - 5, N_SHIFT)])
-    return r, abs(r) - float(np.nanmean(null))
+
+
 
 
 def _xcorr_lag(a, b, max_lag=10):
@@ -321,122 +220,11 @@ def single_shank_sessions():
 
 
 def border_agreement():
-    """Per cell and per session, in the single-shank sessions.
-
-    Cells: distance to the other structure, agreement above chance with the
-    other structure's PC1 (E, F), and, for every cell, with its OWN
-    structure's PC1 rebuilt without it (H).
-    Sessions: the two PC1s compared (G) and the visual PC1 rebuilt from the
-    visual cells nearer and farther than the session's median distance to MEC (I).
-    """
-    if os.path.exists(BORDER_CSV) and os.path.exists(SESS_CSV):
-        return pd.read_csv(BORDER_CSV), pd.read_csv(SESS_CSV)
-    from scipy.spatial import cKDTree
-    ann, id2 = ANA._atlas()
-    want = {k: {i for i, a in id2.items() if str(a).startswith(p)}
-            for k, p in (('MEC', 'ENTm'), ('VIS', 'VIS'))}
-    cx = F.CELLXYZ.set_index(['mouse', 'day', 'cluster_id'])
-    single = single_shank_sessions()
-    rows, srows = [], []
-    for (mo, dy), g in REG.groupby(['mouse', 'day']):
-        if (mo, dy) not in single:
-            continue
-        z = load_session_labels(int(mo), int(dy))
-        if z is None:
-            continue
-        ids = np.array([int(c) for c in z['cluster_id']])
-        lab = np.asarray(z['labels'], float)
-        frac = np.asarray(z['frac_anch'], float)
-        g = g.set_index('cluster_id')
-        struct = np.array([('MEC' if str(g.brain_region.get(c, '')).startswith('ENTm') else
-                            'VIS' if str(g.brain_region.get(c, '')).startswith('VIS') else '')
-                           for c in ids])
-        ok = ~np.isnan(lab).all(axis=1)
-        var = ok & (np.nanstd(lab, axis=1) > 0)
-        if min((var & (struct == k)).sum() for k in ('MEC', 'VIS')) < MIN_AXIS:
-            continue
-        axes = {k: _region_axis(lab[ok & (struct == k)], frac) for k in ('MEC', 'VIS')}
-        key = [(int(mo), int(dy), int(c)) for c in ids]
-        have = np.array([k in cx.index for k in key])
-        P = np.full((len(ids), 3), np.nan)
-        P[have] = ANA.to_ccf(cx.loc[[k for k, h in zip(key, have) if h]].reset_index(),
-                             ('coord_SCs_z', 'coord_SCs_y', 'coord_SCs_x'))
-        lo = np.maximum((np.nanmin(P, 0) / 10).astype(int) - 150, 0)
-        hi = np.minimum((np.nanmax(P, 0) / 10).astype(int) + 150, ann.shape)
-        cube = np.asarray(ann[lo[0]:hi[0], lo[1]:hi[1], lo[2]:hi[2]])
-        trees = {}
-        for k in ('MEC', 'VIS'):
-            vox = np.argwhere(np.isin(cube, list(want[k])))
-            trees[k] = cKDTree((vox + lo) * 10.) if len(vox) else None
-        if trees['MEC'] is None or trees['VIS'] is None:
-            continue
-        # I uses every cell for both structures' axes (BORDER_AXIS_EXCLUDE_UM = 0);
-        # set it to EXCLUDE_UM to build them, as F-H do, without near-border cells.
-        dcell = np.full(len(ids), np.nan)
-        for k, other_ in (('MEC', 'VIS'), ('VIS', 'MEC')):
-            mk = have & (struct == k)
-            if mk.any():
-                dcell[mk] = trees[other_].query(P[mk])[0]
-        axis_ok = ok & (np.nan_to_num(dcell, nan=np.inf) >= BORDER_AXIS_EXCLUDE_UM)
-        if min((axis_ok & var & (struct == k)).sum() for k in ('MEC', 'VIS')) < MIN_AXIS:
-            continue
-        axes = {k: _region_axis(lab[axis_ok & (struct == k)], frac) for k in ('MEC', 'VIS')}
-        rng = np.random.default_rng(int(mo) * 100 + int(dy))
-        for i in np.flatnonzero(var & have & np.isin(struct, ['MEC', 'VIS'])):
-            own = struct[i]; other = 'VIS' if own == 'MEC' else 'MEC'
-            x = np.nan_to_num(lab[i])
-            r, ex = _excess(x, axes[other], rng)
-            # own axis without the cell itself
-            mine = axis_ok & (struct == own); mine[i] = False
-            r_own, ex_own = _excess(x, _region_axis(lab[mine], frac), rng)
-            rows.append(dict(mouse=int(mo), day=int(dy), cluster_id=int(ids[i]),
-                             structure=own, other=other,
-                             dist=float(trees[other].query(P[i])[0]),
-                             r=r, excess=ex, r_own=r_own, excess_own=ex_own))
-        # ---- the two axes against each other
-        m, v = axes['MEC'], axes['VIS']
-        r_mv = float(np.corrcoef(m, v)[0, 1])
-        null = np.array([np.corrcoef(m, np.roll(v, s_))[0, 1]
-                         for s_ in rng.integers(10, len(v) - 10, 1000)])
-        same = float(np.mean(np.sign(_z(m)) == np.sign(_z(v))))
-        # ---- the visual axis from near and far visual cells
-        iv = np.flatnonzero(var & have & (struct == 'VIS'))
-        dv = np.array([trees['MEC'].query(P[i])[0] for i in iv])
-        near, far = iv[dv <= np.median(dv)], iv[dv > np.median(dv)]
-        r_near = r_far = np.nan
-        if len(near) >= MIN_HALF and len(far) >= MIN_HALF:
-            r_near = float(np.corrcoef(m, _region_axis(lab[near], frac))[0, 1])
-            r_far = float(np.corrcoef(m, _region_axis(lab[far], frac))[0, 1])
-        srows.append(dict(mouse=int(mo), day=int(dy), n_trials=len(m),
-                          n_mec=int((var & (struct == 'MEC')).sum()),
-                          n_vis=int((var & (struct == 'VIS')).sum()),
-                          r_mv=r_mv, null95=float(np.percentile(np.abs(null), 95)),
-                          p_mv=float((np.sum(np.abs(null) >= abs(r_mv)) + 1) / (len(null) + 1)),
-                          sign_agree=same, lag=_xcorr_lag(_z(m), _z(v)),
-                          d_split=float(np.median(dv)), d_near=float(np.median(dv[dv <= np.median(dv)])),
-                          d_far=float(np.median(dv[dv > np.median(dv)])),
-                          r_near=r_near, r_far=r_far))
-        print(f'  M{mo}D{dy}: r(MEC,VIS) {r_mv:+.2f}, near {r_near:+.2f}, far {r_far:+.2f}', flush=True)
-    D, S = pd.DataFrame(rows), pd.DataFrame(srows)
-    for X, f in ((D, BORDER_CSV), (S, SESS_CSV)):
-        X.to_csv(f + '.partial', index=False); os.replace(f + '.partial', f)
-    return D, S
+    """Read per-cell and per-session agreement prepared before drawing."""
+    return pd.read_csv(BORDER_CSV), pd.read_csv(SESS_CSV)
 
 
-def border_stats(d, y='excess'):
-    from scipy.stats import spearmanr, wilcoxon
-    import statsmodels.formula.api as smf
-    d = d.rename(columns={y: '_y'})
-    ws = [spearmanr(g.dist, g._y)[0] for _, g in d.groupby(['mouse', 'day'])
-          if len(g) >= MIN_CELLS and g.dist.nunique() > 2]
-    ws = np.array([w for w in ws if np.isfinite(w)])
-    dd = d.assign(sess=d.mouse.astype(str) + '_' + d.day.astype(str), dist_mm=d.dist / 1000)
-    fit = smf.mixedlm('_y ~ dist_mm', dd, groups=dd['sess']).fit(method='lbfgs')
-    return dict(n_cells=len(d), n_sess=d.groupby(['mouse', 'day']).ngroups,
-                rho_pooled=spearmanr(d.dist, d._y)[0], n_ws=len(ws),
-                rho_ws=float(np.median(ws)), p_ws=float(wilcoxon(ws).pvalue),
-                neg_ws=int((ws < 0).sum()), b=float(fit.params['dist_mm']),
-                p_lmm=float(fit.pvalues['dist_mm']))
+
 
 
 EXTENT_CSV = _configured_file('f_ps_s15_extent_csv', F_PS=F.PS)
@@ -913,7 +701,6 @@ def example(fig, gs, mo, dy, letter, vlim, marks=()):
 
 
 if __name__ == '__main__':
-    from scipy.stats import wilcoxon
     ex = REG[REG.set_index(['mouse', 'day']).index.isin(SESSIONS)].excess.dropna()
     vlim = float(max(abs(np.percentile(ex, 2)), abs(np.percentile(ex, 98))))
     fig = plt.figure(figsize=(10.4, 11.6))
@@ -1077,7 +864,7 @@ if __name__ == '__main__':
     for (st, ax1, v1), (_, ax2, v2) in ((groups[0], groups[1]), (groups[2], groups[3])):
         m_ = (D.structure == st).values
         sm = pd.DataFrame(dict(s=_sess[m_], a=v1[m_], b=v2[m_])).groupby('s').median()
-        _pp[st] = wilcoxon(sm.a, sm.b).pvalue
+        _pp[st] = read_value('fig7_supp_vis_examples', f"border_extent_{st}")
         print(f'E {st} cells: own {np.median(v1[m_]):.3f} vs other {np.median(v2[m_]):.3f}, '
               f'within-session p = {_pp[st]:.2g} ({len(sm)} sessions)')
     lo_, hi_ = axE.get_ylim()
@@ -1134,7 +921,7 @@ if __name__ == '__main__':
     for side, other, xa, ha in (('VIS', 'MEC', .02, 'left'), ('MEC', 'VIS', .98, 'right')):
         d_ = D[D.structure == side]
         for k, (y_, axis_) in enumerate((('excess_own', side), ('excess', other))):
-            S_ = border_stats(d_, y_)
+            S_ = read_value('fig7_supp_vis_examples', f"border_{side}_{y_}")
             ax.text(xa, .03 + .075 * k, f'vs {axis_} PC1: within-session rho {S_["rho_ws"]:+.3f}, '
                     f'p = {S_["p_ws"]:.2g}', transform=ax.transAxes, fontsize=5.9,
                     color=LCOL[axis_], ha=ha)

@@ -111,19 +111,4 @@ if __name__ == '__main__':
 
     print(f'\n{len(A)} cells, {A.groupby(["mouse","day"]).ngroups} sessions, '
           f'{A.n_matched.median():.0f} matched spikes per state (median)')
-    g = A.groupby(['mouse', 'day'])[['mrl_a', 'mrl_n']].median().dropna()
-    print(f'  MRL (count- and speed-matched)  anchored {g.mrl_a.median():.4f}  '
-          f'non {g.mrl_n.median():.4f}  '
-          f'({100*(g.mrl_a.median()-g.mrl_n.median())/g.mrl_n.median():+.1f}%)  '
-          f'p = {wilcoxon(g.mrl_a, g.mrl_n).pvalue:.3g}  '
-          f'({(g.mrl_a < g.mrl_n).sum()}/{len(g)} lower when anchored)')
-    D = A.dropna(subset=['mrl_lo_a', 'mrl_hi_a', 'mrl_lo_n', 'mrl_hi_n']).copy()
-    D['dep_a'] = D.mrl_hi_a - D.mrl_lo_a
-    D['dep_n'] = D.mrl_hi_n - D.mrl_lo_n
-    gd = D.groupby(['mouse', 'day'])[['dep_a', 'dep_n']].median().dropna()
-    print(f'  speed dependence (hi - lo MRL)  anchored {gd.dep_a.median():+.4f}  '
-          f'non {gd.dep_n.median():+.4f}  p = {wilcoxon(gd.dep_a, gd.dep_n).pvalue:.3g}  '
-          f'({len(gd)} sessions, {len(D)} cells)')
-    ph = A.dropna(subset=['phase_a', 'phase_n'])
-    sh = np.angle(np.mean(np.exp(1j * (ph.phase_a - ph.phase_n))))
-    print(f'  preferred phase shift (anchored - non): {np.degrees(sh):+.1f} deg')
+    print('Group comparisons: python scripts/run_statistics.py --analysis phase_locking_fig')

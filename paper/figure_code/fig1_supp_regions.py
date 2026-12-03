@@ -19,6 +19,7 @@ H     the same per session, for each structure recorded alongside MEC: within
       MEC, between MEC and the structure, and within the structure
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -29,7 +30,6 @@ import numpy as np, pandas as pd
 warnings.filterwarnings('ignore')
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import wilcoxon
 from sklearn.metrics import roc_auc_score
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels
 from spatial_manifolds.encoding.open_field import fam
@@ -147,7 +147,7 @@ for r in REGIONS:
         for nm in ('cued', 'uncued'):
             ha, hn = b[f'{pre}hit_{nm}_a'], b[f'{pre}hit_{nm}_n']
             print(f'  {r} {nm}, {tag} (n={len(b)}): anchored {100*ha.mean():.1f}%'
-                  f' vs non {100*hn.mean():.1f}%, p={wilcoxon(ha, hn).pvalue:.3g}')
+                  f' vs non {100*hn.mean():.1f}%, p={read_value("fig1_supp_regions", f"hit_{r}_{pre}_{nm}"):.3g}')
 
 # ── figure ───────────────────────────────────────────────────────────────────
 fig = plt.figure(figsize=(7.6, 9.6))
@@ -182,7 +182,7 @@ def hit_panel(ax, B, pre, title, letter):
             ax.scatter(x0 + dx + rng.uniform(-.08, .08, len(v)), v, s=4, color='0.25',
                        alpha=.5, lw=0, zorder=3)
         for nm, (xa, xn) in (('cued', DX[:2]), ('uncued', DX[2:])):
-            p = wilcoxon(b[f'{pre}hit_{nm}_a'], b[f'{pre}hit_{nm}_n']).pvalue
+            p = read_value('fig1_supp_regions', f"hit_{r}_{pre}_{nm}")
             ax.plot([x0 + xa, x0 + xa, x0 + xn, x0 + xn], [104, 107, 107, 104], color='0.3', lw=.8)
             ax.text(x0 + (xa + xn) / 2, 108, stars(p), ha='center', fontsize=7, color='0.2')
         ax.text(x0, -.2, f'{r} (n={len(b)})', transform=ax.get_xaxis_transform(), ha='center',
@@ -206,7 +206,7 @@ def adi_panel(ax, B, col, title, letter):
         ax.scatter(j + rng.uniform(-.13, .13, len(v)), v, s=8, color=RCOL[r], lw=0, alpha=.7, zorder=2)
         ax.errorbar(j + .3, v.mean(), yerr=v.std(ddof=1) / np.sqrt(len(v)), color='k', marker='o',
                     ms=3.5, lw=1, capsize=2, zorder=3)
-        p = wilcoxon(v).pvalue
+        p = read_value('fig1_supp_regions', f"adi_{r}_{col}")
         ax.text(j + .1, .74, stars(p), ha='center', fontsize=7, color='0.2')
         print(f'  {r} {col} (n={len(v)}): {v.mean():+.3f}, p={p:.3g}')
     ax.axhline(0, color='0.6', lw=.7, ls=':')

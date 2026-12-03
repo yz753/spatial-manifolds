@@ -35,6 +35,7 @@ null-subtracted; see lfp_spectrum_pac.py for why each of those is necessary.
 Writes fig7_spectrum_pac.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -51,7 +52,6 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import wilcoxon
 
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 
@@ -170,7 +170,7 @@ ax = fig.add_subplot(G[1])
 for j, (nm, lo, hi) in enumerate(BANDS):
     g = W[(W.freq >= lo) & (W.freq < hi) & W.freq.map(not_mains)] \
         .groupby(['mouse', 'day']).d.mean().dropna()
-    p = wilcoxon(g).pvalue
+    p = read_value('fig7_spectrum_pac', f"power_{nm}")
     c = GRID_C if p < .05 else '0.6'
     ax.bar(j, g.mean(), .62, color=c, linewidth=0)
     se = g.std() / np.sqrt(len(g))
@@ -194,7 +194,7 @@ w = .34
 for j, b in enumerate(['slow_gamma', 'fast_gamma']):
     g = P[P.band == b].groupby(['mouse', 'day', 'state']).mi_excess.mean() \
         .unstack().dropna()
-    p = wilcoxon(g.anch, g.non).pvalue
+    p = read_value('fig7_spectrum_pac', f"coupling_{b}")
     for k, (st, col) in enumerate((('non', NONANCH_COLOR), ('anch', ANCH_COLOR))):
         v = g[st]
         ax.bar(j + (k - .5) * w, v.mean(), w, color=col, linewidth=0,

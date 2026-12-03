@@ -40,6 +40,7 @@ between regions (+0.130 to +0.157) and raw correlations therefore rank regions
 partly on how often their cells happen to be anchored.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -50,7 +51,7 @@ warnings.filterwarnings('ignore')
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import pynapple as nap
-from scipy.stats import wilcoxon, pearsonr
+from scipy.stats import pearsonr
 from sklearn.metrics import roc_auc_score
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels
 
@@ -92,90 +93,7 @@ def fam(r):
     return None
 
 
-# Regions come from the classification datasheet, NOT from pc1_by_region.csv.
-# That file drops cells whose labels have zero variance, which under the gated
-# classifier is about a third of all cells -- precisely the fully anchored and
-# fully non-anchored ones. Building the region map from it therefore silently
-# excluded them and gave an MEC state correlating only 0.63 with the paper's.
-# ALL curated cells (GC, NGS, NS), matching the population definition used for
-# the paper's state -- not spatial cells only.
-REG = pd.read_csv(str(_paths.DATA_ROOT) + _configured_file('cell_classifications_v2_csv'))
-REG = REG[REG.cell_class_of1.isin(['GC', 'NGS', 'NS'])]
-REG['fam'] = [fam(x) for x in REG.brain_region]
-RMAP = {(int(m), int(d), int(c)): f for m, d, c, f in
-        REG[['mouse', 'day', 'cluster_id', 'fam']].values}
-
-
-def session_table(mo, dy):
-    """Per-trial behaviour joined to a population state for each region."""
-    z = load_session_labels(mo, dy)
-    if z is None:
-        return None
-    stem = _configured_file('m_mouse_d_day_vr_sub_m_mouse_ses_d_day_typ_vr_beh_nwb_3', root=SRC, mouse=mo, day=dy)
-    if not os.path.exists(stem):
-        return None
-    cp = stem.replace(_configured_file('beh_nwb'), _configured_file('srt_kilosort4_clusters_npz'))
-    beh = nap.load_file(stem)
-    clusters = nap.load_file(cp)
-    # clip_trials RENUMBERS trials from 1 and keeps the original in
-    # `orig_number`. The label files store the renumbered ids, so the behaviour
-    # must come through the same call -- indexing beh['trials'] by those ids
-    # matches them against the ORIGINAL numbering and silently assigns each
-    # trial another trial's type and outcome (trial-type agreement 0.52).
-    tr, _orig = clip_trials(beh['trials'].as_dataframe(), clusters)
-    tr['number'] = tr.number.astype(int)
-    # per-trial mean RUNNING speed (>= 3 cm/s), needed for the speed-matching
-    # control: hit rate depends on how fast the animal is going, so an
-    # anchoring-behaviour link could be a speed effect wearing an anchoring label
-    S = beh['S']
-    st_, sv_ = np.asarray(S.index), np.asarray(S.values, float)
-    keep = tr[tr.number.isin(set(z['trial'].tolist()))].copy()
-    if len(keep) < MIN_TRIALS:
-        return None
-    assert set(keep.number) == set(int(t) for t in z['trial']), 'trial id mismatch'
-    spd = {}
-    for _, t in tr.iterrows():
-        m = (st_ >= t.start) & (st_ <= t.end) & (sv_ >= 3.0)
-        spd[int(t.number)] = float(sv_[m].mean()) if m.sum() > 10 else np.nan
-    out = pd.DataFrame(dict(mouse=mo, day=dy, trial=z['trial'],
-                            speed=[spd.get(int(t), np.nan) for t in z['trial']],
-                            ttype=keep.set_index('number').loc[z['trial'], 'type'].values,
-                            hit=(keep.set_index('number')
-                                 .loc[z['trial'], 'performance'] == 'hit').astype(int).values))
-    # MEC state comes from the canonical table, the same column Figure 1 reads,
-    # so the two cannot drift apart
-    TT = pd.read_csv(_configured_file('trial_table_csv', root=PS))
-    tt = TT[(TT.mouse == mo) & (TT.day == dy)].set_index('trial')
-    out['frac_MEC_canon'] = [tt.frac_anch.get(int(t), np.nan) for t in z['trial']]
-    fams = np.array([RMAP.get((mo, dy, int(c))) for c in z['cluster_id']])
-    for r in REGIONS:
-        m = fams == r
-        L = z['labels'][m]
-        ok = ~np.isnan(L).all(axis=1)
-        need = MIN_CELLS_CB if r == 'CB' else MIN_CELLS
-        out[f'frac_{r}'] = np.nanmean(L[ok], axis=0) if ok.sum() >= need else np.nan
-        if r == 'MEC':                       # use the canonical column verbatim
-            out['frac_MEC'] = out.frac_MEC_canon
-        out[f'n_{r}'] = int(ok.sum())
-    return out.drop(columns=['frac_MEC_canon'])
-
-
-sess = sorted({(int(f.split('M')[1].split('D')[0]), int(f.split('D')[1].split('.')[0]))
-               for f in os.listdir(_configured_file('labels', root=PS)) if f.endswith('.npz')})
-tabs = []
-for mo, dy in sess:
-    try:
-        t = session_table(mo, dy)
-    except Exception:
-        raise  # Unexpected failures must not silently change the cohort.
-    if t is not None:
-        tabs.append(t)
-D = pd.concat(tabs, ignore_index=True)
-D.to_csv(_configured_file('nonmec_population_state_csv', root=PS), index=False)
-print(f'{D.groupby(["mouse","day"]).ngroups} sessions, {len(D)} trials')
-for r in REGIONS:
-    n = D[D[f'frac_{r}'].notna()].groupby(['mouse', 'day']).ngroups
-    print(f'  {r}: {n} sessions with >= {MIN_CELLS} cells')
+D = pd.read_csv(_configured_file('nonmec_population_state_csv', root=PS))
 
 # ── per-session behavioural statistics, one row per region ───────────────────
 rows = []
@@ -210,7 +128,7 @@ for r in REGIONS:
         print(f'  {r}: only {len(b)} sessions, skipped'); continue
     print(f'  {r}: n={len(b)}  AUC cued {b.auc_cued.mean():.3f}  '
           f'uncued {b.auc_uncued.mean():.3f}  ADI {b.adi.mean():+.3f} '
-          f'(p={wilcoxon(b.adi).pvalue:.3g})')
+          f'(p={read_value("fig1_supp_nonmec", f"adi_{r}"):.3g})')
 
 # ── figure ───────────────────────────────────────────────────────────────────
 fig = plt.figure(figsize=(7.6, 10.8))
@@ -253,7 +171,7 @@ for j, r in enumerate(REGIONS):
                    alpha=.5, lw=0, zorder=3)
     for x0, x1, va, vn in ((0, .8, b.hit_cued_a, b.hit_cued_n),
                            (2.1, 2.9, b.hit_uncued_a, b.hit_uncued_n)):
-        p = wilcoxon(va, vn).pvalue
+        p = read_value('fig1_supp_nonmec', f"hit_rate_{r}_{x0}")
         star = 'n.s.' if p > .05 else ('*' if p > .01 else ('**' if p > .001 else '***'))
         ax.plot([x0, x0, x1, x1], [104, 107, 107, 104], color='0.3', lw=.8)
         ax.text((x0 + x1) / 2, 108, star, ha='center', fontsize=7, color='0.2')
@@ -314,7 +232,7 @@ for j, r in enumerate(REGIONS):
                color=RCOL[r], lw=0, alpha=.75)
     ax.errorbar(j, b.adi.mean(), yerr=b.adi.std(ddof=1) / np.sqrt(len(b)), color='k',
                 marker='_', ms=14, lw=1.4, capsize=3)
-    p = wilcoxon(b.adi).pvalue
+    p = read_value('fig1_supp_nonmec', f"adi_{r}")
     ax.text(j, ax.get_ylim()[1], 'n.s.' if p > .05 else '*', ha='center', fontsize=7.5)
 ax.axhline(0, color='0.6', lw=.7, ls=':')
 ax.set_xticks(range(len(REGIONS))); ax.set_xticklabels(REGIONS, fontsize=8)
@@ -365,7 +283,7 @@ for j, (nm, m, col) in enumerate(NGRP):
     per = d.groupby('sess').excess.mean().dropna()
     if not len(per):
         continue
-    pw = wilcoxon(per).pvalue if len(per) >= 6 else np.nan
+    pw = read_value('fig1_supp_nonmec', f"excess_{nm}") if len(per) >= 6 else np.nan
     ax.scatter(np.full(len(per), j) + _rng.uniform(-.15, .15, len(per)), per,
                s=11, color=col, alpha=.75, lw=0, zorder=3)
     ax.plot([j - .27, j + .27], [per.median()] * 2, color='k', lw=2, zorder=4)

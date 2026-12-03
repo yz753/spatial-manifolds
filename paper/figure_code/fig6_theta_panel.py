@@ -28,6 +28,7 @@ answer "do the states differ in speed at all?". The speed-matched statistics are
 printed alongside, and it is those that carry the claim.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -38,7 +39,7 @@ warnings.filterwarnings('ignore')
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap, BoundaryNorm
-from scipy.stats import wilcoxon, mannwhitneyu, pearsonr
+from scipy.stats import pearsonr
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels
 
 plt.rcParams['font.family'] = 'Arial'
@@ -81,7 +82,7 @@ for _, r in S.iterrows():
         continue
     ncell = int(np.isfinite(z['pc1_load']).sum())
     d = T[(T.mouse == r.mouse) & (T.day == r.day)]
-    p = mannwhitneyu(d[d.anch].amp, d[~d.anch].amp)[1]
+    p = read_value('fig6_theta_panel', f"example_M{int(r.mouse)}D{int(r.day)}")
     eff = 100 * (r.amp_a - r.amp_n)
     # state run structure: a legible raster needs blocks, not flicker
     st = np.asarray(z['frac_anch']) > .5
@@ -152,7 +153,7 @@ def barpair(ax, va, vn, ylab, title, fmt='{:.2f}'):
                     color='k', lw=1.1, capsize=3, capthick=1.1, zorder=4)
         ax.scatter(x + rng.uniform(-.16, .16, len(v)), v, s=6, color='0.25',
                    alpha=.55, lw=0, zorder=3)
-    p = wilcoxon(va, vn).pvalue
+    p = read_value('fig6_theta_panel', title)
     lo = min(np.min(va), np.min(vn)); hi = max(np.max(va), np.max(vn))
     span = hi - lo
     y = hi + .10 * span
@@ -184,7 +185,7 @@ def pairdots(ax, va, vn, ylab, title):
     for x, v, c in ((0, vn, NONANCH_COLOR), (1, va, ANCH_COLOR)):
         ax.plot([x - .17, x + .17], [np.median(v)] * 2, color=c, lw=2.2, zorder=3)
     ax.axhline(0, color='0.6', lw=.7, ls=':')
-    p = wilcoxon(va, vn).pvalue
+    p = read_value('fig6_theta_panel', title)
     ax.set_xticks([0, 1]); ax.set_xticklabels(['non-anch', 'anchored'], fontsize=7.5)
     ax.set_xlim(-.4, 1.4)
     ax.set_ylabel(ylab, fontsize=8.5)
@@ -224,5 +225,5 @@ print(f'  amplitude p={p_amp:.3g}  frequency p={p_hz:.3g}  speed p={p_sp:.3g}')
 print(f'  gain amplitude p={p_ra:.3g}  gain frequency p={p_rh:.3g}')
 if 'amp_a_m' in S:
     M = S.dropna(subset=['amp_a_m', 'amp_n_m'])
-    print(f'  speed-matched: amplitude p={wilcoxon(M.amp_a_m, M.amp_n_m).pvalue:.3g}, '
-          f'frequency p={wilcoxon(M.hz_a_m, M.hz_n_m).pvalue:.3g} (n={len(M)})')
+    print(f'  speed-matched: amplitude p={read_value("fig6_theta_panel", "matched_amplitude"):.3g}, '
+          f'frequency p={read_value("fig6_theta_panel", "matched_frequency"):.3g} (n={len(M)})')

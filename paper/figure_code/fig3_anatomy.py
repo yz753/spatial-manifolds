@@ -78,6 +78,7 @@ loses significance at 26 sessions (p = 0.111). The two accounts are not
 separable at this sample size and the figure does not claim otherwise.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -100,7 +101,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import TwoSlopeNorm, BoundaryNorm, ListedColormap
 from matplotlib.patches import Patch, Rectangle
-from scipy.stats import mannwhitneyu, spearmanr, wilcoxon
+from scipy.stats import spearmanr
 from tifffile import imread
 
 plt.rcParams['font.family'] = 'Arial'
@@ -382,20 +383,6 @@ def multi_shank(df, axis):
     return set(span[span >= MIN_SPAN_UM].index)
 
 
-def within_session(df, axis, yvar, restrict=True):
-    sel = multi_shank(df, axis) if restrict else None
-    ws = []
-    for (mo, dy), g in df.dropna(subset=[yvar]).groupby(['mouse', 'day']):
-        if sel is not None and (mo, dy) not in sel:
-            continue
-        if len(g) < 20 or g[axis].nunique() < 2 or g[yvar].nunique() < 2:
-            continue
-        r = spearmanr(g[axis], g[yvar])[0]
-        if np.isfinite(r):
-            ws.append(r)
-    ws = np.array(ws)
-    p = wilcoxon(ws).pvalue if len(ws) >= 6 else np.nan
-    return ws, p
 
 
 def binned(df, axis, yvar, nbin=8):
@@ -735,9 +722,9 @@ def example_row(cell, letter, mo, dy, merge_mec=False):
         m = (mls == u) & ok
         if m.sum() >= 3:
             per_shank.append((u, rv[m].mean(), int(m.sum())))
-    rho = spearmanr(mls[ok], rv[ok])
+    rho = read_value('fig3_anatomy', f"example_all_M{mo}D{dy}")
     mec_ = ok & np.isin(rcls, (3, 4))
-    rho_m = spearmanr(mls[mec_], rv[mec_])
+    rho_m = read_value('fig3_anatomy', f"example_MEC_M{mo}D{dy}")
     print(f'  example {letter} M{mo}D{dy}: {len(rows)} cells in raster, '
           f'{int(ok.sum())} with agreement, {len(shanks)} shanks, '
           f'span {mls.max() - mls.min():.0f} um, {(frac > .5).mean() * 100:.0f}% '
@@ -906,7 +893,7 @@ def panel_grid_axis(ax, axis, lab, letter, ylabel=True, shank_points=False):
     x, y, e = binned(sp, axis, 'gc')
     ax.fill_between(x, y - e, y + e, color=COL_GC, alpha=.25, lw=0, edgecolor='none')
     ax.plot(x, y, color=COL_GC, lw=1.8)
-    ws, p = within_session(sp, axis, 'gc')
+    ws, p = read_value('fig3_anatomy', f"grid_fraction_{axis}")
     ax.set_xlabel(lab, fontsize=8)
     if ylabel:
         ax.set_ylabel('fraction grid\n(of spatial cells)', fontsize=8)
@@ -923,28 +910,6 @@ IDENT = [('grid', 'grid', COL_GC), ('non-grid spatial', 'non-grid spatial', COL_
          ('non-spatial', 'non-spatial', '#888888'), ('putative interneuron', 'interneuron', '#d95f02')]
 
 
-def mixed_ml(df, y):
-    """Within-session mediolateral slope of y (per 100 um) from a linear mixed
-    model with MOUSE as the top-level random effect: random intercept and
-    random within-session slope per mouse, session intercepts nested within
-    mouse. Position is split into its within-session part (the cell's offset
-    from its session's mean position, the one tested) and the session mean
-    (between-session placement, a nuisance term), so probe placement differing
-    between animals cannot produce the slope, and sessions from one mouse are
-    not counted as independent replicates. A 0/1 identity is fitted as a linear
-    probability model. Returns slope, p, n mice, n sessions."""
-    import statsmodels.formula.api as smf
-    d = df.dropna(subset=['ml', y]).copy()
-    d['sess'] = d.mouse.astype(str) + '_' + d.day.astype(str)
-    sm = d.groupby('sess').ml.transform('mean')
-    d['ml_w'], d['ml_b'] = (d.ml - sm) / 100, (sm - sm.mean()) / 100
-    # 'sess' is a string column, so patsy treats it as categorical; C(sess)
-    # would collide with this module's cell table, also called C
-    m = smf.mixedlm(f'{y} ~ ml_w + ml_b', d, groups=d['mouse'], re_formula='1 + ml_w',
-                    vc_formula={'sess': '0 + sess'}).fit(reml=True, method='lbfgs')
-    assert m.converged, f'mixed_ml({y}) did not converge'
-    return m.params['ml_w'], m.pvalues['ml_w'], d.mouse.nunique(), d.sess.nunique(), \
-        (m, sm.mean())
 
 
 def draw_mixed(ax, fit, lo, hi, col, band_alpha=.3):
@@ -998,8 +963,8 @@ def panel_composition(spec, letter):
         for kk, g in q0.groupby(['mouse', 'day']):
             if kk in sel and len(g) >= 20 and g.y.nunique() > 1:
                 ws.append(spearmanr(g.ml, g.y)[0])
-        ws = np.array(ws); p = wilcoxon(ws).pvalue
-        b_, pm_, nmo, nse, fit_ = mixed_ml(q0, 'y')
+        ws = np.array(ws); p = read_value('fig3_anatomy', f"composition_rank_{idn}")
+        b_, pm_, nmo, nse, fit_ = read_value('fig3_anatomy', f"composition_mixed_{idn}")
         # line, the mixed model's within-session slope (mouse random effect)
         draw_mixed(ax, fit_, sh.x.min(), sh.x.max(), col)
         ax.set_title(f'{nm}\n{100 * b_:+.1f}% per 100 µm, p = {pm_:.2g}', fontsize=6.3,
@@ -1030,7 +995,7 @@ def panel_layer(ax, letter):
         if len(a) >= 10 and len(b) >= 10:
             rows.append((a.gc.mean(), b.gc.mean()))
     R = np.array(rows)
-    pl = wilcoxon(R[:, 0] - R[:, 1]).pvalue
+    pl = read_value('fig3_anatomy', 'superficial_deep')
     print(f'  layer: grid fraction superficial {R[:, 0].mean():.1%} vs deep {R[:, 1].mean():.1%}, '
           f'p = {pl:.3g}, higher superficially in {(R[:, 0] > R[:, 1]).sum()} of {len(R)}')
     for i in range(len(R)):
@@ -1070,7 +1035,7 @@ def region_legend(y, cells=False, simple=False, anchor=None):
 
 
 foll = mec.dropna(subset=['r'])
-N_ML_SESS = len(within_session(foll, 'ml', 'r')[0])
+N_ML_SESS = len(read_value('fig3_anatomy', 'following_ml')[0])
 _EX = pd.read_csv(_configured_file('pc1_by_region_csv', root=PS))[['mouse', 'day', 'cluster_id', 'excess']]
 follx = foll.merge(_EX, on=['mouse', 'day', 'cluster_id'], how='left')
 
@@ -1096,9 +1061,9 @@ def panel_ml(ax, letter):
     ax.set_xlim(2980, 3820)
     ax.set_xticks([3000, 3200, 3400, 3600, 3800])
     ax.axhline(0, color='0.6', lw=.7, ls=':')
-    _rp = spearmanr(follx.dropna(subset=['excess']).ml, follx.dropna(subset=['excess']).excess)
-    _ws, _p = within_session(follx, 'ml', 'excess')
-    _b, _pm, _nmo, _nse, _fit = mixed_ml(follx, 'excess')
+    _rp = read_value('fig3_anatomy', 'pooled_following_ml')
+    _ws, _p = read_value('fig3_anatomy', 'excess_ml')
+    _b, _pm, _nmo, _nse, _fit = read_value('fig3_anatomy', 'excess_ml_mixed')
     # line, the mixed model's within-session slope (mouse random effect), as in D
     draw_mixed(ax, _fit, sh.x.min(), sh.x.max(), 'k', band_alpha=.2)
     ax.set_xlabel('medial–lateral (µm)', fontsize=8)
@@ -1165,10 +1130,10 @@ def panel_border(ax, letter):
                 color='0.45', va='top')
     ax.annotate('MEC', (.98, .97), xycoords='axes fraction', fontsize=6.5, ha='right', va='top')
     _m = CBv[CBv.dist >= 0]
-    _rb = spearmanr(_m.dist, _m.excess)
-    _wb, _pb = within_session(_m.assign(ml=_m.dist), 'ml', 'excess')
+    _rb = read_value('fig3_anatomy', 'border_pooled')
+    _wb, _pb = read_value('fig3_anatomy', 'border_within_session')
     _near = CBv[CBv.dist.abs() <= 250]
-    _pn = mannwhitneyu(_near[_near.dist < 0].excess, _near[_near.dist >= 0].excess).pvalue
+    _pn = read_value('fig3_anatomy', 'border_neighbours')
     ax.set_xlabel('distance from the MEC–parasubiculum border (µm)', fontsize=8)
     ax.set_ylabel('agreement above chance', fontsize=8)
     _lp(ax, letter)
@@ -1190,7 +1155,7 @@ def panel_axes(ax, letter):
     rng = np.random.default_rng(0)
     SUMM = [('M–L', 'ml'), ('D–V', 'dv')]
     for i, (nm, axis) in enumerate(SUMM):
-        ws, p = within_session(foll, axis, 'r')
+        ws, p = read_value('fig3_anatomy', f"following_{axis}")
         ax.scatter(i + rng.uniform(-.16, .16, len(ws)), ws, s=13, color='0.45',
                    alpha=.8, lw=0, zorder=3)
         ax.plot([i - .28, i + .28], [np.median(ws)] * 2, color='k', lw=2, zorder=4)
@@ -1232,7 +1197,7 @@ def panel_lso(ax, letter):
     for i, v in enumerate((a_[k_], b_[k_])):
         ax.scatter(np.full(len(v), i), v, s=9, color='0.35', lw=0, zorder=2)
         ax.plot([i - .22, i + .22], [np.median(v)] * 2, color='k', lw=2, zorder=3)
-        pv_ = wilcoxon(v).pvalue
+        pv_ = read_value('fig3_anatomy', f"leave_shank_out_{i}")
         ax.annotate(f'p = {pv_:.3f}', (i, .98), xycoords=('data', 'axes fraction'),
                     ha='center', va='top', fontsize=6.2, color='#a33' if pv_ < .05 else '0.35')
     ax.axhline(0, color='0.6', lw=.8, ls=':')

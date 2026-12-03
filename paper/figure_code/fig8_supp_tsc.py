@@ -23,6 +23,7 @@ per-cycle population vectors embedded with UMAP and coloured three ways.
 Per-session numbers are cached in data/lfp/tsc_figure_cache.npz.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -37,7 +38,6 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.stats import wilcoxon
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import GroupKFold
@@ -194,8 +194,8 @@ if __name__ == '__main__':
     dat = [D[f'd{c}'].values for c in range(K + 1)]
     _box(ax, dat, np.arange(K + 1), cols)
     ax.axhline(0, color='0.5', lw=.7)
-    ps = [wilcoxon(v[np.isfinite(v)]).pvalue for v in dat]
-    for x, p, h in zip(range(K + 1), ps, A.holm(ps)):
+    ps = read_value('fig8_supp_tsc', 'amplitude_raw')
+    for x, p, h in zip(range(K + 1), ps, read_value('fig8_supp_tsc', 'amplitude_holm')):
         ax.text(x, 1.0, f'{np.median(dat[x]):+.2f}\np={h:.2g}', transform=ax.get_xaxis_transform(),
                 ha='center', va='bottom', fontsize=5.6, linespacing=1.05)
         print(f'B {names[x]}: median {np.median(dat[x]):+.3f} SD, p = {p:.3g}, Holm {h:.3g}, n = {len(dat[x])}')
@@ -209,11 +209,11 @@ if __name__ == '__main__':
     _box(ax, au, [0, 1], ['0.35', '0.35'])
     ax.axhline(.5, color='0.5', lw=.7, ls='--')
     for x, v in enumerate(au):
-        ax.text(x, 1.0, f'{np.median(v):.3f}\np={wilcoxon(v - .5).pvalue:.2g}',
+        ax.text(x, 1.0, f'{np.median(v):.3f}\np={read_value("fig8_supp_tsc", f"anchoring_auc_{x}"):.2g}',
                 transform=ax.get_xaxis_transform(), ha='center', va='bottom', fontsize=5.6,
                 linespacing=1.05)
         print(f'C AUC {["cycle", "trial"][x]}: median {np.median(v):.3f}, n = {len(v)}, '
-              f'p = {wilcoxon(v - .5).pvalue:.3g}')
+              f'p = {read_value("fig8_supp_tsc", f"anchoring_auc_{x}"):.3g}')
     ax.set_xticks([0, 1]); ax.set_xticklabels(['cycle', 'trial'], fontsize=6.5)
     ax.set_xlim(-.6, 1.6)
     ax.set_ylabel('State from tSCs (AUC)', fontsize=7.5); ax.tick_params(labelsize=6.5)
@@ -229,8 +229,8 @@ if __name__ == '__main__':
     _box(ax, dd, xs, cc, w=.3)
     ax.axhline(0, color='0.5', lw=.7)
     for si, st in enumerate(('anch', 'non')):
-        ps = [wilcoxon(v).pvalue for v in dd[si * 5:(si + 1) * 5]]
-        for c, (p, h) in enumerate(zip(ps, A.holm(ps))):
+        ps = read_value('fig8_supp_tsc', f"decoding_raw_{st}")
+        for c, (p, h) in enumerate(zip(ps, read_value('fig8_supp_tsc', f"decoding_holm_{st}"))):
             print(f'D {st} {names[c]}: median rho {np.median(dd[si * 5 + c]):+.4f}, p = {p:.3g}, Holm {h:.3g}')
             if h < .05:
                 ax.text(c + (-.2 if si == 0 else .2), 1.0, '*', transform=ax.get_xaxis_transform(),

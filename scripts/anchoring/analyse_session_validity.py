@@ -179,48 +179,6 @@ def block_5():
     plt.show()
 
 
-def block_7():
-    """Check whether significance tracks cell or trial counts."""
-    global _paths, ax, axes, col, fig, mannwhitneyu, nonsig, p_cells, p_mw, p_trials, r_cells, r_trials, sig, spearmanr, u, xlabel
-    """
-    Confound check: is 'significant' just tracking session size (more cells /
-    more trials trivially giving more statistical power), rather than something
-    biologically meaningful? If so, subsetting on this criterion would just be
-    subsetting on session size, not on actual data quality/engagement.
-    """
-
-    from spatial_manifolds.common import paths as _paths
-    from scipy.stats import spearmanr, mannwhitneyu
-
-    r_cells, p_cells = spearmanr(validity_df['n_cells'], validity_df['z'])
-    r_trials, p_trials = spearmanr(validity_df['n_trials'], validity_df['z'])
-    print(f'corr(n_cells, z) = {r_cells:.2f} (p={p_cells:.3f})')
-    print(f'corr(n_trials, z) = {r_trials:.2f} (p={p_trials:.3f})')
-
-    sig = validity_df[validity_df['valid_p05']]
-    nonsig = validity_df[~validity_df['valid_p05']]
-    if len(nonsig) > 0:
-        u, p_mw = mannwhitneyu(sig['n_cells'], nonsig['n_cells'], alternative='two-sided')
-        print(f'\nsignificant sessions: median n_cells={sig.n_cells.median():.0f}, '
-              f'n_trials={sig.n_trials.median():.0f}')
-        print(f'non-significant sessions: median n_cells={nonsig.n_cells.median():.0f}, '
-              f'n_trials={nonsig.n_trials.median():.0f}')
-        print(f'Mann-Whitney n_cells (significant vs not): p={p_mw:.3f}')
-
-    fig, axes = plt.subplots(1, 2, figsize=(8, 3.2))
-    for ax, col, xlabel in zip(axes, ['n_cells', 'n_trials'], ['n cells', 'n trials']):
-        ax.scatter(validity_df[col], validity_df['z'], s=15,
-                   color=np.where(validity_df['valid_p05'], ANCH_COLOR, NONANCH_COLOR), alpha=0.7)
-        ax.axhline(0, color='grey', linewidth=0.7, linestyle='--')
-        ax.set_xlabel(xlabel)
-        ax.set_ylabel('z-score (log scale)')
-        ax.set_yscale('symlog')
-        ax.spines[['top', 'right']].set_visible(False)
-    fig.suptitle('Does session size explain population-structure significance?', fontsize=9)
-    plt.tight_layout()
-    plt.savefig(os.path.join(FIGPATH, _configured_file("session_validity_size_confound_pdf")), dpi=200, bbox_inches='tight')
-    plt.show()
-
 
 def block_8():
     """Save the session-validity summary table."""
@@ -248,7 +206,6 @@ def main():
     block_3()
     block_4()
     block_5()
-    block_7()
     block_8()
 
 if __name__ == "__main__":

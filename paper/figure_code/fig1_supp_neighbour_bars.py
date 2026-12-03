@@ -27,6 +27,7 @@ I     the state on the neighbouring cued trials against the uncued outcome, per
       classifier and with the neighbours' behaviour regressed out
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -35,7 +36,6 @@ import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
-from scipy.stats import wilcoxon
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 from spatial_manifolds.anchoring.neighbours import NT, PS, SPEED_PROF
 import fig2_example_panel                                        # D-F
@@ -149,9 +149,9 @@ for j, (k, _) in enumerate(SEG):
         ax.bar(j + d_, v.mean(), width=.34, color=c, alpha=.75, lw=0)
         ax.errorbar(j + d_, v.mean(), yerr=v.std(ddof=1) / np.sqrt(len(v)), color='k', lw=1, capsize=2)
         ax.scatter(j + d_ + rng.uniform(-.08, .08, len(v)), v, s=2.5, color='k', alpha=.35, lw=0, zorder=3)
-        print(f'  speed miss-hit {t_} {k}: {v.mean():+.1f} cm/s (n={len(v)}, vs 0 p={wilcoxon(v).pvalue:.1g})')
+        print(f'  speed miss-hit {t_} {k}: {v.mean():+.1f} cm/s (n={len(v)}, vs 0 p={read_value("fig1_supp_neighbour_bars", f"speed_{k}_{t_}"):.1g})')
     w_ = DS.pivot_table(index='ses', columns='t', values=k).dropna()
-    p_ = wilcoxon(w_['b'], w_['nb']).pvalue
+    p_ = read_value('fig1_supp_neighbour_bars', f"speed_cue_difference_{k}")
     ax.plot([j - .19, j - .19, j + .19, j + .19], [31, 33, 33, 31], color='0.3', lw=.8)
     ax.text(j, 34, stars(p_), ha='center', fontsize=6.5)
     print(f'  speed miss-hit {k}, cued vs uncued: {len(w_)} sessions, p={p_:.1g}')
@@ -328,7 +328,7 @@ def bars(ax, cols, kinds, ticklabels, title, letter, ylim, reg_y=-.27):
             ax.errorbar(xx, v.mean(), yerr=v.sem(), color='k', lw=1.1, capsize=2.5, capthick=1.1, zorder=4)
             ax.scatter(xx + rng.uniform(-w * .25, w * .25, len(v)), v, s=4, color='k', alpha=.4,
                        lw=0, zorder=3)
-            ax.text(xx, ylim[1] * .94, stars(wilcoxon(v).pvalue), ha='center', fontsize=6)
+            ax.text(xx, ylim[1] * .94, stars(read_value('fig1_supp_neighbour_bars', f"{r}_{c}")), ha='center', fontsize=6)
             ticks.append(xx); labs.append(ticklabels[k])
         ax.text(j, reg_y, f'{r} ({g[f"{cols[0]}_x"].notna().sum()})', transform=ax.get_xaxis_transform(),
                 ha='center', va='top', fontsize=7.5, color='k')
@@ -411,7 +411,7 @@ def verdict(ax):
         sig = {}
         for j, (c, _) in enumerate(tests):
             v = g[f'{c}_x'].dropna()
-            sig[c] = bool(v.mean() > 0 and wilcoxon(v).pvalue < .05)
+            sig[c] = bool(v.mean() > 0 and read_value('fig1_supp_neighbour_bars', f"{name}_{c}") < .05)
             ax.scatter(j, y, s=46, color='k' if sig[c] else 'white', edgecolor='k', lw=.8,
                        alpha=1 if c in decide or c == 'same_tz' else .45)
             ax.text(j, y - .32, f'{v.mean():+.2f}', ha='center', va='top', fontsize=4.8, color='0.4')

@@ -15,6 +15,7 @@ Reads data/of_xgb/of_xgb_cells.csv (open_field_tuning.py) and
 data/of_xgb/of_xgb_examples.npz (build_open_field_tuning_examples.py).
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -27,7 +28,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.ndimage import gaussian_filter
-from scipy.stats import wilcoxon
 
 HERE = str(_paths.WORK_ROOT)
 from spatial_manifolds.encoding.open_field import OUT  # noqa: E402
@@ -42,7 +42,7 @@ G = pd.read_csv(_configured_file('of_xgb_cells_csv', root=OUT), keep_default_na=
 for m in CLASSES[:-1]:
     G[f'llh_{m}'] = pd.to_numeric(G[f'llh_{m}'], errors='coerce')
 Z = np.load(_configured_file('of_xgb_examples_npz', root=OUT))
-CC = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=os.path.dirname(OUT)))
+CC = pd.read_csv(_configured_file('cell_classifications_v2_csv_3', root=_paths.DATA_ROOT))
 KIND = {'GC': 'grid cell', 'NGS': 'non-grid spatial', 'NS': 'non-spatial'}
 
 
@@ -148,7 +148,7 @@ for m, v in zip(models, L):
     ax.plot([x - .3, x + .3], [np.nanmean(v)] * 2, color=c_, lw=1.6, zorder=4)
 for a, b in zip(path[:-1], path[1:]):
     la, lb = L[models.index(a)], L[models.index(b)]
-    p = wilcoxon(lb, la, alternative='greater').pvalue
+    p = read_value('fig1_supp_of_decomp', f"model_{a}_{b}")
     ya = max(np.nanmax(la), np.nanmax(lb)) + .3
     ax.annotate('', xy=(XS[b] - .3, ya), xytext=(XS[a] + .3, ya),
                 arrowprops=dict(arrowstyle='->', lw=.8, connectionstyle='arc3,rad=-.15'))
@@ -271,7 +271,7 @@ for m, v in zip(CLASSES[:-1], vals):
     print(f'  {m}: {len(v)} cells, median {np.median(v):.3f} bits/spike')
 for a, b in zip(path[:-1], path[1:]):
     print(f'  walkthrough {a} -> {b}: p = '
-          f'{wilcoxon(L[models.index(b)], L[models.index(a)], alternative="greater").pvalue:.4f}')
+          f'{read_value("fig1_supp_of_decomp", f"model_{a}_{b}"):.4f}')
 out = _configured_file("here_fig1_supp_of_decomp_pdf", HERE=HERE)
 plt.savefig(out, dpi=200, bbox_inches='tight')
 plt.savefig(out.replace('.pdf', '.png'), dpi=110, bbox_inches='tight')

@@ -42,16 +42,3 @@ for (mo,dy),d in T.groupby(['mouse','day']):
                      r_non=np.mean(r[f<.5]) if (f<.5).any() else np.nan))
 R=pd.DataFrame(rows)
 R.to_csv(str(_paths.DATA_ROOT) + _configured_file('lfp_speed_theta_timecourse_csv'),index=False)
-neg=(R.rho<0).sum()
-from scipy.stats import binomtest
-print(f'{len(R)} sessions, window {WIN} trials')
-print(f'  per-session rho: median {R.rho.median():+.3f}, {neg}/{len(R)} negative, '
-      f'sign test p = {binomtest(neg,len(R)).pvalue:.3g}')
-print(f'  vs 0 (Wilcoxon): p = {wilcoxon(R.rho).pvalue:.3g}')
-print(f'  individually significant against own shift null: {(R.p<.05).sum()}/{len(R)} '
-      f'({(R[(R.p<.05)].rho<0).sum()} of them negative)')
-P = R.dropna(subset=['r_anch', 'r_non'])      # keep the pairing
-print(f'  window r when mostly anchored {P.r_anch.mean():+.3f} vs mostly non {P.r_non.mean():+.3f}, '
-      f'p = {wilcoxon(P.r_anch, P.r_non).pvalue:.3g}  (n = {len(P)})')
-print(f'  state blocks per session: median {R.nblk.median():.0f}, range {R.nblk.min()}-{R.nblk.max()}')
-print(f'  rho vs n blocks: rho = {spearmanr(R.rho,R.nblk)[0]:+.3f}, p = {spearmanr(R.rho,R.nblk)[1]:.3g}')

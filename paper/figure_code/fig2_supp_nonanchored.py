@@ -37,6 +37,7 @@ and C the raw comparison in panel A reads as displacement, which is what it
 looked like before the floor was measured.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -54,7 +55,6 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
-from scipy.stats import wilcoxon
 
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 
@@ -93,7 +93,7 @@ NULL_SHUF, NULL_OTHER = N.null_shuffle.mean(), N.null_othercell.mean()
 print(f'{len(M)} cells with a template and both states, '
       f'{M.groupby(["mouse","day"]).ngroups} sessions')
 print(f'  zero offset : anchored {M.r0_anch.mean():+.3f}  '
-      f'non-anchored {M.r0_non.mean():+.3f}  p={wilcoxon(M.r0_anch,M.r0_non).pvalue:.2g}')
+      f'non-anchored {M.r0_non.mean():+.3f}  p={read_value("fig2_supp_nonanchored", "zero_offset_p"):.2g}')
 print(f'  best offset : anchored {M.rbest_anch.mean():+.3f}  '
       f'non-anchored {M.rbest_non.mean():+.3f}')
 print(f'  NULL best offset: other cell {NULL_OTHER:.3f}, bin-shuffled {NULL_SHUF:.3f}'
@@ -115,7 +115,7 @@ ax.axhline(0, color='0.6', lw=.7, ls=':')
 ax.set_xlabel(''); ax.set_ylabel('r at zero offset', fontsize=8.5)
 _lp(ax, 'G')
 ax.set_title(f'spatial correspondence collapses\np = '
-             f'{wilcoxon(M.r0_anch, M.r0_non).pvalue:.0e}', fontsize=7.5, loc='left')
+             f'{read_value("fig2_supp_nonanchored", "zero_offset_p"):.0e}', fontsize=7.5, loc='left')
 ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 
 ax = fig.add_subplot(gs[1])

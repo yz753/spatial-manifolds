@@ -27,6 +27,7 @@ frequency) and its speed is nearly identical between states, but its amplitude
 goes UP by 2.4%, against the population. Pass it on the command line to see it.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -44,9 +45,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
-import statsmodels.formula.api as smf
 from scipy.ndimage import median_filter
-from scipy.stats import pearsonr, wilcoxon
+from scipy.stats import pearsonr
 
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels
 
@@ -88,30 +88,6 @@ def summarise():
     return pd.DataFrame(rows)
 
 
-def lmm_p(va, vn, mouse):
-    """Paired within day, random intercept for mouse.
-
-    The sessions come from six mice, unevenly (one animal contributes seven),
-    so a signed-rank test over sessions treats correlated observations as
-    independent and overstates significance -- for theta frequency it gives
-    p = 0.049 where this gives 0.38. Day is the pairing unit with exactly two
-    observations, so the model collapses to the per-day difference and mouse is
-    the random intercept over those.
-    """
-    D = pd.DataFrame(dict(mouse=np.asarray(mouse), d=np.asarray(va) - np.asarray(vn)))
-    try:
-        m = smf.mixedlm('d ~ 1', D, groups=D['mouse']).fit(reml=True,
-                                                           method='lbfgs')
-        p = float(m.pvalues['Intercept'])
-    except Exception:
-        p = np.nan
-    # A REML fit can "succeed" and still return a NaN p when the mouse variance
-    # collapses to the boundary -- for running speed it lands at 7e-33, i.e. the
-    # model has degenerated to a one-sample test on the differences. Falling
-    # back to exactly that is the honest reading, and it must not be skipped:
-    # NaN compares False against every threshold, so an unguarded NaN renders as
-    # the MOST significant result rather than as a failure.
-    return p if np.isfinite(p) else wilcoxon(va, vn).pvalue
 
 
 S = summarise()
@@ -241,7 +217,7 @@ def barpair(ax, va, vn, ylab, title, short=False, p=None):
         ax.errorbar(x, np.mean(v), yerr=np.std(v, ddof=1) / np.sqrt(len(v)),
                     color='k', lw=1.3, capsize=3, capthick=1.2, zorder=5)
     if p is None:
-        p = wilcoxon(va, vn).pvalue
+        raise ValueError("Supply the saved population comparison p-value")
     lo, hi = min(va.min(), vn.min()), max(va.max(), vn.max())
     span = hi - lo
     y = hi + .10 * span
@@ -269,7 +245,7 @@ def pairdots(ax, va, vn, ylab, title, short=False, p=None):
         ax.plot([x - .17, x + .17], [np.median(v)] * 2, color=c, lw=2.2, zorder=3)
     ax.axhline(0, color='0.6', lw=.7, ls=':')
     if p is None:
-        p = wilcoxon(va, vn).pvalue
+        raise ValueError("Supply the saved population comparison p-value")
     ax.set_xticks([0, 1])
     ax.set_xticklabels(['non', 'anch'] if short else ['non-anch', 'anchored'],
                        fontsize=7.5)
@@ -313,17 +289,17 @@ def bars_and_gains(get, short=False):
     mo = S.mouse.values
     barpair(get(0), S.amp_a.values, S.amp_n.values,
             'Theta amplitude\n(session-normalised)', 'amplitude', short,
-            p=lmm_p(S.amp_a.values, S.amp_n.values, mo))
+            p=read_value('fig6_layouts', 'amp'))
     barpair(get(1), S.hz_a.values, S.hz_n.values, 'Theta frequency (Hz)',
-            'frequency', short, p=lmm_p(S.hz_a.values, S.hz_n.values, mo))
+            'frequency', short, p=read_value('fig6_layouts', 'hz'))
     barpair(get(2), S.spd_a.values, S.spd_n.values, 'Speed (cm/s)', 'speed',
-            short, p=lmm_p(S.spd_a.values, S.spd_n.values, mo))
+            short, p=read_value('fig6_layouts', 'spd'))
     pairdots(get(3), S.sl_amp_a.values, S.sl_amp_n.values,
              'd(amplitude)/d(speed)\n(z per cm/s)', 'gain: amplitude', short,
-             p=lmm_p(S.sl_amp_a.values, S.sl_amp_n.values, mo))
+             p=read_value('fig6_layouts', 'sl_amp'))
     pairdots(get(4), S.sl_hz_a.values, S.sl_hz_n.values,
              'd(frequency)/d(speed)\n(Hz per cm/s)', 'gain: frequency', short,
-             p=lmm_p(S.sl_hz_a.values, S.sl_hz_n.values, mo))
+             p=read_value('fig6_layouts', 'sl_hz'))
 
 
 # ── layouts ──────────────────────────────────────────────────────────────────

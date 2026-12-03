@@ -92,6 +92,7 @@ the paper; connection SIGN is teal and deep purple, which that palette does not
 use, and which differ in lightness so the pairing survives greyscale.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -108,7 +109,6 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import mannwhitneyu
 from sklearn.mixture import GaussianMixture
 
 from spatial_manifolds.anchoring.classifier import load_session_labels
@@ -221,37 +221,11 @@ def prob_matrix(kind):
                       else np.nan for b in ORDER] for a in ORDER]), len(cc)
 
 
-def shuffle_enrichment(kind, a, b, n_shuf=2000, seed=0):
-    """Observed count of a->b against within-session identity shuffling.
-
-    Identities are permuted among the cells of each session, holding cell
-    counts, connection counts and probe geometry fixed so that only the
-    labelling moves.
-    """
-    rng = np.random.default_rng(seed)
-    cc = C[C.kind == kind]
-    obs, null = 0, np.zeros(n_shuf)
-    for (mo, dy), g in Ki.groupby(['mouse', 'day']):
-        ids = g.cluster_id.astype(int).values
-        lab = g.identity.values
-        e = cc[(cc.mouse == mo) & (cc.day == dy)]
-        e = e[e.pre.isin(ids) & e.post.isin(ids)]
-        if not len(e):
-            continue
-        pos = {c: i for i, c in enumerate(ids)}
-        pi = np.array([pos[int(x)] for x in e.pre])
-        qi = np.array([pos[int(x)] for x in e.post])
-        obs += int(((lab[pi] == a) & (lab[qi] == b)).sum())
-        for s in range(n_shuf):
-            sl = rng.permutation(lab)
-            null[s] += ((sl[pi] == a) & (sl[qi] == b)).sum()
-    p = (1 + (null >= obs).sum()) / (n_shuf + 1)
-    return obs, float(null.mean()), obs / max(null.mean(), 1e-9), p
 
 
 for _k, _a, _b in (('exc', 'grid', 'grid'),
                    ('inh', 'putative interneuron', 'grid')):
-    _o, _e, _r, _p = shuffle_enrichment(_k, _a, _b)
+    _o, _e, _r, _p = read_value('fig4_monosynaptic', f"enrichment_{_k}_{_a}_{_b}")
     print(f'  {_k} {_a} -> {_b}: {_o} obs vs {_e:.1f} shuffled '
           f'({_r:.2f}x, p={_p:.4f})')
 
@@ -311,7 +285,7 @@ for k in PAIR_ORDER:
         if len(cand):
             ctl.append(cand.sample(min(N_CTRL, len(cand)), random_state=0).r.values)
     ctl = np.concatenate(ctl) if ctl else np.array([])
-    p_ = (mannwhitneyu(a.r, ctl).pvalue
+    p_ = (read_value('fig4_monosynaptic', f"pair_correlation_{k}")
           if len(a) >= 10 and len(ctl) > 10 else np.nan)
     # Minimum detectable effect, two-sided alpha .05 at 80% power. A null is
     # only worth reporting if it could have caught the effect being denied.

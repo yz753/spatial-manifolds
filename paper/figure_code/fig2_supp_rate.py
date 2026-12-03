@@ -41,6 +41,7 @@ Rates use RUNNING samples only, and a trial's duration is its running duration,
 so a trial where the animal stopped a lot is not scored as low rate for that.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -57,8 +58,6 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import wilcoxon
-from statsmodels.stats.multitest import multipletests
 
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR
 
@@ -131,7 +130,7 @@ print(f'  speed unmatched {M.spd_a.mean():.2f} vs {M.spd_n.mean():.2f} cm/s; '
 STAT = {}
 for a, b, nm in MEAS:
     d = M.dropna(subset=[a, b])
-    STAT[nm] = (lg(d[a], d[b]).mean(), wilcoxon(d[a], d[b]).pvalue, len(d))
+    STAT[nm] = (lg(d[a], d[b]).mean(), read_value('fig2_supp_rate', f"gain_{nm}"), len(d))
     print(f'  {nm.replace(chr(10), " "):34s} log2 {STAT[nm][0]:+.4f}  '
           f'p={STAT[nm][1]:.1g}  n={STAT[nm][2]}')
 
@@ -224,8 +223,8 @@ for j, (a, b, nm) in enumerate(((('rate_a', 'rate_n', 'unmatched')),
     pv = []
     for k in ORDER:
         q = SS[SS.identity == k]
-        pv.append(wilcoxon(q.v).pvalue if len(q) > 5 else np.nan)
-    pv = multipletests(pv, method='holm')[1]
+        pv.append(read_value('fig2_supp_rate', f"identity_{nm}_{k}") if len(q) > 5 else np.nan)
+    pv = read_value('fig2_supp_rate', f"identity_holm_{nm}")
     for i, (k, pk) in enumerate(zip(ORDER, pv)):
         v = d[d.identity == k].v
         ax.scatter(i + rng.uniform(-.16, .16, len(v)), v, s=1.5, color=ICOL[k],

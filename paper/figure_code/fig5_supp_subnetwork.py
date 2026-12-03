@@ -43,6 +43,7 @@ Writes fig5_supp_subnetwork.pdf; caches data/monosyn/subnetwork_{cells,coherence
 and data/monosyn/connection_direction.csv
 '''
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -55,9 +56,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import statsmodels.formula.api as smf
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
-from scipy.stats import spearmanr, wilcoxon
 
 ROOT = str(_paths.REPO_ROOT)
 from spatial_manifolds.anchoring.classifier import load_session_labels            # noqa: E402
@@ -141,38 +140,7 @@ def zscore(q):
     return (q.up - q.expected).sum() / np.sqrt((q.expected * (1 - q.expected)).sum())
 
 
-def coherence(D, seed=0):
-    """Mean pairwise label correlation of the wired cells against matched sets."""
-    rng = np.random.default_rng(seed)
-    coh = lambda L: np.nanmean(np.corrcoef(L)[np.triu_indices(len(L), 1)])
-    out = []
-    for (mo, dy), g in D.groupby(['mouse', 'day']):
-        z = load_session_labels(int(mo), int(dy))
-        if z is None:
-            continue
-        lab = {int(c): z['labels'][i] for i, c in enumerate(z['cluster_id'])}
-        g = g[[c in lab and np.isfinite(lab[c]).all() and np.std(lab[c]) > 0
-               for c in g.cell]].copy()
-        if g.member.sum() < 4 or (~g.member).sum() < 2:
-            continue
-        # spike-count terciles within identity, the strata the matched sets keep
-        g['q'] = g.groupby('ident').lns.transform(
-            lambda x: pd.qcut(x.rank(method='first'), min(3, len(x)), labels=False))
-        mem = g[g.member]
-        obs = coh(np.array([lab[c] for c in mem.cell]))
-        null = []
-        for _ in range(N_NULL):
-            pick = []
-            for _, r in mem.iterrows():
-                pool = g[(g.ident == r.ident) & (g.q == r.q) & ~g.cell.isin(pick)]
-                if not len(pool):
-                    pool = g[(g.ident == r.ident) & ~g.cell.isin(pick)]
-                pick.append(int(pool.cell.values[rng.integers(len(pool))]))
-            null.append(coh(np.array([lab[c] for c in pick])))
-        null = np.array(null)
-        out.append(dict(mouse=mo, day=dy, n_wired=len(mem), n_cells=len(g), obs=obs,
-                        null=null.mean(), null_sd=null.std(), pct=float((null < obs).mean())))
-    return pd.DataFrame(out)
+
 
 
 def letter(ax, s, dx=-.2, dy=1.04):
@@ -189,7 +157,7 @@ def main():
     cpath, hpath = _configured_file('ms_subnetwork_cells_csv', MS=MS), _configured_file('ms_subnetwork_coherence_csv', MS=MS)
     D = cell_table(ID, CN, K, R)
     D.to_csv(cpath, index=False)
-    O = pd.read_csv(hpath) if os.path.exists(hpath) else coherence(D)
+    O = pd.read_csv(hpath)
     O.to_csv(hpath, index=False)
     d = D.dropna(subset=['excess'])
     print(f'{len(D)} MEC grid cells and interneurons in {D.sess.nunique()} sessions, '
@@ -282,7 +250,7 @@ def main():
                    alpha=.6, lw=0)
         ax.errorbar(i, q.mean(), q.std(ddof=1) / np.sqrt(len(q)), color='k', marker='_', ms=12,
                     capsize=2.5, lw=1.2)
-        p = wilcoxon(q).pvalue
+        p = read_value('fig5_supp_subnetwork', f"subnetwork_{kk}")
         ax.text(i, ax.get_ylim()[1] if i else q.max(), '', fontsize=1)
         ax.annotate(f'p={p:.1g}\nn={len(q)}', (i, 1.0), xycoords=('data', 'axes fraction'),
                     ha='center', va='bottom', fontsize=5.8, color='0.3')
@@ -319,7 +287,7 @@ def main():
                    color=ICOL[idn], alpha=.6, lw=0)
         ax.errorbar(i, dd.mean(), dd.std(ddof=1) / np.sqrt(len(dd)), color='k', marker='_', ms=12,
                     capsize=2.5, lw=1.2)
-        m = smf.ols('excess ~ member + lns + C(sess)', q).fit()
+        m = read_value('fig5_supp_subnetwork', f"membership_{idn}")
         b, p = m.params['member[T.True]'], m.pvalues['member[T.True]']
         lo, hi = m.conf_int().loc['member[T.True]']
         res[idn] = (b, p, lo, hi, len(dd))
@@ -335,14 +303,14 @@ def main():
     # E: degree against agreement, residualised
     ax = fig.add_subplot(gs[1, 1:3])
     d = d.copy()
-    d['res_e'] = smf.ols('excess ~ lns + C(sess) + C(ident)', d).fit().resid
+    d['res_e'] = read_value('fig5_supp_subnetwork', 'following_residuals')
     d['ldeg'] = np.log1p(d.deg)
-    d['res_d'] = smf.ols('ldeg ~ lns + C(sess) + C(ident)', d).fit().resid
+    d['res_d'] = read_value('fig5_supp_subnetwork', 'degree_residuals')
     for idn in GI:
         q = d[d.ident == idn]
         ax.scatter(q.res_d, q.res_e, s=7, color=ICOL[idn], alpha=.55, lw=0, label=idn.replace('putative ', ''))
-    rho, p = spearmanr(d.res_d, d.res_e)
-    m = smf.ols('excess ~ ldeg + lns + C(sess) + C(ident)', d).fit()
+    rho, p = read_value('fig5_supp_subnetwork', 'partial_correlation')
+    m = read_value('fig5_supp_subnetwork', 'degree_model')
     xs = np.linspace(d.res_d.min(), d.res_d.max(), 2)
     ax.plot(xs, m.params['ldeg'] * xs, color='k', lw=1)
     ax.set_xlabel('log(1 + grid/interneuron partners), residual', fontsize=7)
@@ -360,7 +328,7 @@ def main():
                 elinewidth=.7, capsize=0, mec='none')
     lim = [min(O.null.min(), O.obs.min()) - .03, max(O.null.max(), O.obs.max()) + .03]
     ax.plot(lim, lim, color='0.6', lw=.7, ls='--'); ax.set_xlim(lim); ax.set_ylim(lim)
-    p = wilcoxon(O.obs - O.null).pvalue
+    p = read_value('fig5_supp_subnetwork', 'coherence_above_null')
     ax.set_xlabel('matched sets (mean +- SD)', fontsize=7)
     ax.set_ylabel('wired cells', fontsize=7)
     ax.set_title(f'mean pair label r\n{(O.obs - O.null).mean():+.3f}, p = {p:.2f}, {len(O)} sessions',
@@ -439,7 +407,7 @@ def main():
                    color=KIND_C[kind], alpha=.6, lw=0)
         ax.errorbar(j, S.e.mean(), S.e.std(ddof=1) / np.sqrt(len(S)), color='k', marker='_', ms=12,
                     capsize=2.5, lw=1.2)
-        p = wilcoxon(S.e).pvalue
+        p = read_value('fig5_supp_subnetwork', f"lag_change_{kind}")
         ax.annotate(f'{S.e.mean():+.3f}\np={p:.2g}\n{len(S)} sess', (j, 1.0),
                     xycoords=('data', 'axes fraction'), ha='center', va='bottom', fontsize=5.8, color='0.3')
         print(f'I {kind}: {S.e.mean():+.3f}, {int((S.e > 0).sum())}/{len(S)} sessions dorsal, '

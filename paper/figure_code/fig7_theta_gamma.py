@@ -49,6 +49,7 @@ coupling is sample-count-matched and null-subtracted. See lfp_spectrum_pac.py.
 Writes fig7_theta_gamma.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -68,7 +69,6 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import filtfilt, hilbert, welch
-from scipy.stats import fisher_exact, pearsonr, wilcoxon
 
 from spatial_manifolds.lfp.session import FS, LFP_ROOT, clip_trials, mec_groups, vr_paths
 import pynapple as nap
@@ -262,10 +262,10 @@ LPSUM = (_lb(30, 48) + _lb(60, 100)).dropna()
 # ... and weighted by bandwidth, which is the honest caveat: the fast band is
 # 40 Hz wide against slow's 18, so a per-Hz balance is not a power budget
 LPSUM_BW = (_lb(30, 48) * 18 + _lb(60, 100) * 40).dropna()
-P_SUM = wilcoxon(TR['sum']).pvalue
-P_SHIFT = wilcoxon(TR['shift']).pvalue
-P_BROAD = wilcoxon(TR['broad']).pvalue
-R_SF, _ = pearsonr(TR.slow, TR.fast)
+P_SUM = read_value('fig7_theta_gamma', 'band_sum')
+P_SHIFT = read_value('fig7_theta_gamma', 'band_shift')
+P_BROAD = read_value('fig7_theta_gamma', 'broadband')
+R_SF, _ = read_value('fig7_theta_gamma', 'band_correlation')
 _z, _se = np.arctanh(R_SF), 1 / np.sqrt(len(TR) - 3)
 CI_SF = np.tanh([_z - 1.96 * _se, _z + 1.96 * _se])
 BOTH = int(((TR.slow > 0) & (TR.fast < 0)).sum())
@@ -303,7 +303,7 @@ print(f'population: {NS} switching sessions')
 _su, _fd = TR.slow > 0, TR.fast < 0
 TAB = [[int((_su & _fd).sum()), int((_su & ~_fd).sum())],
        [int((~_su & _fd).sum()), int((~_su & ~_fd).sum())]]
-P_QUAD = fisher_exact(TAB)[1]
+P_QUAD = read_value('fig7_theta_gamma', 'band_quadrant')
 EXP_QUAD = _su.sum() * _fd.sum() / len(TR)
 print(f'  slow up {int(_su.sum())}/{len(TR)}, fast down {int(_fd.sum())}/{len(TR)}, '
       f'both {BOTH}/{len(TR)} (expected under observed marginals {EXP_QUAD:.1f}, '
@@ -311,9 +311,9 @@ print(f'  slow up {int(_su.sum())}/{len(TR)}, fast down {int(_fd.sum())}/{len(TR
 print(f'  shift (slow-fast) {TR["shift"].mean():+.3f} p={P_SHIFT:.2g}  |  '
       f'sum (slow+fast) {TR["sum"].mean():+.3f} p={P_SUM:.2g}  |  '
       f'broadband {TR["broad"].mean():+.3f} p={P_BROAD:.2g}')
-print(f'  in log power: sum {LPSUM.mean():+.4f} p={wilcoxon(LPSUM).pvalue:.2g}; '
+print(f'  in log power: sum {LPSUM.mean():+.4f} p={read_value("fig7_theta_gamma", "log_power_sum"):.2g}; '
       f'bandwidth-weighted {LPSUM_BW.mean():+.3f} '
-      f'p={wilcoxon(LPSUM_BW).pvalue:.2g}')
+      f'p={read_value("fig7_theta_gamma", "weighted_log_power_sum"):.2g}')
 print(f'  slow vs fast across sessions: r={R_SF:+.3f} '
       f'95% CI [{CI_SF[0]:+.2f}, {CI_SF[1]:+.2f}] (not what the claim rests on)')
 print(f'  crossover median {np.median(CX):.1f} Hz in {len(CX)}/{NS} sessions')
@@ -529,7 +529,7 @@ tidy(ax)
 ax = fig.add_subplot(GEF[1])
 for j, (nm, lo, hi) in enumerate(PBANDS):
     g = pband(lo, hi).dropna()
-    p = wilcoxon(g).pvalue
+    p = read_value('fig7_theta_gamma', f"power_{nm}")
     print(f'  F {nm.replace(chr(10), " ")} {lo}-{hi} Hz: {g.mean():+.3f} z, p = {p:.2g}, '
           f'{(g > 0).sum()} of {len(g)} up')
     c = SIG_C if p < .05 else '0.6'
@@ -557,7 +557,7 @@ w = .34
 for j, b in enumerate(['slow_gamma', 'fast_gamma']):
     g = P[P.band == b].groupby(['mouse', 'day', 'state']).mi_excess.mean() \
         .unstack().dropna() * 1e3
-    p = wilcoxon(g.anch, g.non).pvalue
+    p = read_value('fig7_theta_gamma', f"coupling_{b}")
     print(f'  G {b}: MI anchored {g.anch.mean() / 1e3:.5f} vs non {g.non.mean() / 1e3:.5f} '
           f'({100 * (g.anch.mean() / g.non.mean() - 1):+.1f}%), p = {p:.2g}, '
           f'{(g.anch < g.non).sum()} of {len(g)} lower')

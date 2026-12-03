@@ -27,6 +27,7 @@ MRL comparison between the two would mostly compare firing rates.
 Writes fig7_supp_gamma_locking.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -38,7 +39,6 @@ import pandas as pd
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
@@ -112,7 +112,7 @@ ax.set_title('interneurons are not the most\ncoupled class — grid cells are',
 for j, (bn, _) in enumerate(BANDS):
     s = D.assign(i=D.identity == 'putative interneuron').groupby(
         ['mouse', 'day', 'i'])[f'ppc_{bn}_a'].median().unstack().dropna()
-    p = wilcoxon(s[True], s[False]).pvalue
+    p = read_value('fig7_supp_gamma_locking', f"identity_{bn}")
     ax.text(j, ax.get_ylim()[1] * .97, f'int vs rest\np = {p:.2f}', ha='center',
             va='top', fontsize=5.6, color='0.3', linespacing=1.2)
     print(f'  {bn}: interneurons vs principal, per session p = {p:.3g}')
@@ -155,7 +155,7 @@ for j, (bn, _) in enumerate(BANDS):
     ax.scatter(np.full(len(v), j) + np.random.default_rng(0).uniform(-.11, .11, len(v)),
                v, s=7, color='#d95f02' if bn == 'fast' else '0.6', lw=0, alpha=.8)
     ax.plot([j - .22, j + .22], [np.median(v)] * 2, color='k', lw=1.6)
-    p = wilcoxon(v).pvalue
+    p = read_value('fig7_supp_gamma_locking', f"lag_{bn}")
     ax.text(j, 148, f'p = {p:.0e}'.replace('e-0', 'e-') if p < .01
             else f'p = {p:.2f}', ha='center', fontsize=6, color='0.2')
     print(f'  {bn}: interneuron minus principal phase, median {np.median(v):+.1f} deg, '
@@ -183,11 +183,8 @@ for i, (a, n) in enumerate(ps):
            label='anchored' if i == 0 else None)
     ax.bar(i + .18, n.median(), .34, color=NONANCH_COLOR, lw=0,
            label='non-anchored' if i == 0 else None)
-raw = [wilcoxon(a, n).pvalue for a, n in ps]
-order = np.argsort(raw); run = 0.0
-holm = np.empty(len(raw))
-for r_, i_ in enumerate(order):
-    run = max(run, raw[i_] * (len(raw) - r_)); holm[i_] = min(run, 1.0)
+raw = read_value('fig7_supp_gamma_locking', 'state_raw')
+holm = read_value('fig7_supp_gamma_locking', 'state_holm')
 for i, h in enumerate(holm):
     ax.text(i, max(ps[i][0].median(), ps[i][1].median()) * 1.08,
             f'{h:.2f}', ha='center', fontsize=5.8, color='0.3')

@@ -185,32 +185,3 @@ if __name__ == '__main__':
     if n_done < .8 * avail:
         print('  INCOMPLETE -- summary below is over a partial, non-random subset '
               'of sessions and should not be interpreted. Rerun to resume.')
-    print('\n--- TEST 1: normalised speed->theta slope by region (session medians)')
-    for fam, d in A.groupby('family'):
-        g = d.groupby(['mouse', 'day'])[['nslope_a', 'nslope_n']].median().dropna()
-        if len(g) < 5:
-            print(f'  {fam:20s} only {len(g)} sessions, skipped'); continue
-        p = wilcoxon(g.nslope_a, g.nslope_n).pvalue
-        ch = 100 * (g.nslope_a.median() - g.nslope_n.median()) / abs(g.nslope_n.median())
-        r = d.groupby(['mouse', 'day'])[['slope_a', 'slope_n']].median().dropna()
-        pr = wilcoxon(r.slope_a, r.slope_n).pvalue
-        print(f'  {fam:20s} nslope anchored {g.nslope_a.median():+.5f}  '
-              f'non {g.nslope_n.median():+.5f}  ({ch:+6.1f}%)  p = {p:.3g}   '
-              f'[raw {r.slope_a.median():+.4f} vs {r.slope_n.median():+.4f}, '
-              f'p = {pr:.3g}]  n = {len(g)} sessions, {len(d)} groups')
-
-    print('\n--- TEST 2: MEC laminar profile of the change (nslope anchored - non)')
-    E = A[A.family == 'MEC']
-    for lay, d in E.groupby('layer'):
-        g = d.groupby(['mouse', 'day'])['d'].median().dropna()
-        if len(g) < 5:
-            continue
-        print(f'  {lay:8s} {g.median():+.5f}  p = {wilcoxon(g).pvalue:.3g}  '
-              f'({len(g)} sessions, {len(d)} groups)')
-    from scipy.stats import kruskal
-    # Summarise by session and layer; groups on one probe are not independent.
-    med = E.groupby(['mouse', 'day', 'layer']).d.median().reset_index()
-    grp = [g.d.values for _, g in med.groupby('layer') if len(g) >= 5]
-    if len(grp) > 2:
-        print(f'  Kruskal-Wallis across layers (session medians): '
-              f'p = {kruskal(*grp).pvalue:.3g}')

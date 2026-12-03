@@ -44,6 +44,7 @@ Inputs:  pc1_heldout.csv (build_heldout_pc1.py), region_axis_coherence.csv
          (region_axis_coherence.py), nonmec_population_state.csv
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -58,7 +59,7 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import pearsonr, wilcoxon
+from scipy.stats import pearsonr
 from sklearn.metrics import roc_auc_score
 
 
@@ -126,14 +127,14 @@ for r in REGIONS:
     x = REL[REL.reg == r].groupby(['mouse', 'day']).rel.mean().dropna()
     if not len(x):
         continue
-    p = wilcoxon(x).pvalue if len(x) >= 6 else np.nan
+    p = read_value('fig6_cross_region', f"reliability_{r}") if len(x) >= 6 else np.nan
     print(f'  {r:4s} n={len(x):2d}  {x.mean():+.3f}  p={p:.3g}')
 print('\ncross-region, corrected for reliability:')
 for pr in ['MEC-SUB', 'MEC-VIS', 'SUB-VIS']:
     x = A[A.pair == pr].disatt.dropna()
     if len(x) < 4:
         continue
-    p = wilcoxon(x - 1).pvalue if len(x) >= 6 else np.nan
+    p = read_value('fig6_cross_region', f"agreement_{pr}") if len(x) >= 6 else np.nan
     print(f'  {pr:8s} n={len(x):2d}  raw {A[A.pair == pr].r_ij.mean():+.3f}  '
           f'disatt {x.mean():+.3f}  vs 1: p={p:.3g}')
 
@@ -230,7 +231,7 @@ for j, pr in enumerate(prs):
     ax.annotate(lab, (j, .02), xycoords=('data', 'axes fraction'), ha='center',
                 va='bottom', fontsize=5.6, color='0.45')
     if len(x) >= 6:
-        p = wilcoxon(x - 1).pvalue
+        p = read_value('fig6_cross_region', f"agreement_{pr}")
         ax.annotate(f'p={p:.2f}', (j, .99), xycoords=('data', 'axes fraction'),
                     ha='center', va='top', fontsize=6, color='0.45')
 ax.axhline(1, color='0.4', lw=1.1, ls='--')
@@ -280,7 +281,7 @@ items.append(('MEC axis\nvs VIS axis', mv.r_ii - mv.r_jj, RCOL['MEC']))
 for j, (nm, x, col) in enumerate(items):
     ax.scatter(jit(len(x), j, rng), x, s=11, color=col, alpha=.75, lw=0, zorder=3)
     ax.plot([j - .28, j + .28], [x.median()] * 2, color='k', lw=2, zorder=4)
-    p = wilcoxon(x).pvalue
+    p = read_value('fig6_cross_region', f"visual_contrast_{nm}")
     ax.annotate(f'p={p:.0e}'.replace('e-0', 'e-') if p < .001 else f'p={p:.3f}',
                 (j, .99), xycoords=('data', 'axes fraction'), ha='center',
                 va='top', fontsize=6, color='#a33' if p < .05 else '0.45')
@@ -304,7 +305,7 @@ for j, r in enumerate(REGIONS):
                zorder=3)
     ax.plot([j - .28, j + .28], [a.median()] * 2, color='k', lw=2, zorder=4)
     if len(a) >= 6:
-        p = wilcoxon(a).pvalue
+        p = read_value('fig6_cross_region', f"adi_{r}")
         ax.annotate(f'{p:.3f}', (j, .99), xycoords=('data', 'axes fraction'),
                     ha='center', va='top', fontsize=6,
                     color='#a33' if p < .05 else '0.45')

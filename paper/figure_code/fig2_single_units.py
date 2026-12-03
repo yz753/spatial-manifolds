@@ -113,6 +113,7 @@ and is not: per mouse it runs -0.213, -0.018, +0.059, +0.005, -0.119, -0.016,
 alongside so the pooled number cannot be read on its own.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -131,9 +132,6 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.patches import Patch
 import seaborn as sns
-import statsmodels.formula.api as smf
-from scipy.stats import mannwhitneyu, wilcoxon
-from statsmodels.stats.multitest import multipletests
 
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR, load_session_labels
 
@@ -436,24 +434,6 @@ g4 = outer[3].subgridspec(1, 5, width_ratios=[.68, 1.10, .86, 1.00, .80],
                           wspace=.62)
 SHORT = ['grid', 'NGS', 'NS', 'int']   # full names collide at this width
 
-def lmm_contrast(df, dv, a, b):
-    """dv ~ group + (1|mouse) + (1|mouse:day) for one pair of groups.
-
-    Cells are nested in sessions in mice. A cell-level rank test treats them as
-    independent and returns p values orders of magnitude too small; this is the
-    same comparison with that structure restored.
-    """
-    d = df[df.identity.isin([a, b])].dropna(subset=[dv]).copy()
-    d['g'] = (d.identity == a).astype(int)
-    d['sess'] = d.mouse.astype(str) + 'D' + d.day.astype(str)
-    try:
-        m = smf.mixedlm(f'{dv} ~ g', d, groups=d['mouse'],
-                        vc_formula={'sess': '0 + C(sess)'}).fit(reml=True,
-                                                                method='lbfgs')
-        p = float(m.pvalues['g'])
-        return (p if np.isfinite(p) else np.nan), float(m.params['g'])
-    except Exception:
-        return np.nan, np.nan
 
 
 def holm(ps):
@@ -467,20 +447,6 @@ def holm(ps):
     return out
 
 
-def lmm_vs0(df, dv):
-    """Is `dv` different from zero, with mouse and session random effects?"""
-    d = df.dropna(subset=[dv]).copy()
-    d['sess'] = d.mouse.astype(str) + 'D' + d.day.astype(str)
-    for kw in (dict(vc_formula={'sess': '0 + C(sess)'}), {}):
-        try:
-            m = smf.mixedlm(f'{dv} ~ 1', data=d, groups='mouse', **kw).fit(
-                reml=True, method='lbfgs')
-            p = float(m.pvalues['Intercept'])
-            if np.isfinite(p):
-                return p
-        except Exception:
-            pass
-    return wilcoxon(d.groupby('mouse')[dv].mean().values).pvalue
 
 
 Mb = M[M.identity.isin(ORDER)].copy()
@@ -562,7 +528,7 @@ null_demo(g3[0], *EXAMPLES[0])
 
 # D: the same thing as excess over chance, with the test against chance
 ax = fig.add_subplot(g3[2])
-P0 = {k: lmm_vs0(Mb[Mb.identity == k], 'excess') for k in ORDER}
+P0 = {k: read_value('fig2_single_units', f"excess_{k}") for k in ORDER}
 sns.boxplot(data=Mb, x='identity', y='excess', order=ORDER, ax=ax,
             showfliers=False, palette=[ICOL[k] for k in ORDER], width=.62,
             linewidth=.9, medianprops=dict(color='k', lw=1.4))
@@ -601,7 +567,7 @@ for i_, k in enumerate(ORDER):
           f'{int((_g.groupby("mouse").excess.mean() > 0).sum())}/'
           f'{_g.mouse.nunique()} mice')
 _pairs = [(a, b) for i_, a in enumerate(ORDER) for b in ORDER[i_ + 1:]]
-_pv = holm([lmm_contrast(Mb, 'excess', a, b)[0] for a, b in _pairs])
+_pv = read_value('fig2_single_units', 'excess_pairs_holm')
 print('  pairwise (Holm): ' + '  '.join(
     f'{SHORT[ORDER.index(a)]}-{SHORT[ORDER.index(b)]} {q:.2g}'
     for (a, b), q in zip(_pairs, _pv)))
@@ -717,7 +683,7 @@ _gi = A2[((A2.a == 'grid') & (A2.b == 'putative interneuron'))].excess
 _off = A2[(A2.a != A2.b) & ~(((A2.a == 'grid') & (A2.b == 'putative interneuron')) |
                              ((A2.a == 'putative interneuron') & (A2.b == 'grid')))].excess
 print(f'  grid-interneuron agreement {_gi.mean():+.4f} (n={len(_gi)} sessions, '
-      f'p={wilcoxon(_gi).pvalue:.2g}); other off-diagonal {_off.mean():+.4f}')
+      f'p={read_value("fig2_single_units", "grid_interneuron_agreement"):.2g}); other off-diagonal {_off.mean():+.4f}')
 
 # ── H: locked cells ──────────────────────────────────────────────────────────
 # SWITCHING SESSIONS ONLY. The question is which cells stayed locked while the
@@ -796,7 +762,7 @@ for cls in ('interneuron', 'principal'):
     a, v = stats[cls].get('always'), stats[cls].get('varies')
     if a is None or v is None:
         continue
-    pv = mannwhitneyu(a, v).pvalue
+    pv = read_value('fig2_single_units', f"firing_rate_{cls}")
     ptxt.append(f'{cls[:3]} {pv:.1g}')
     print(f'  I {cls}: speed score always anchored {a.median():+.4f} (n={len(a)}) vs '
           f'varies {v.median():+.4f} (n={len(v)}), p = {pv:.2g}')
@@ -821,7 +787,7 @@ ax.set_title('locked-ON cells are the speed cells', fontsize=6.8,
              loc='left')
 ax.tick_params(labelsize=7); ax.spines[['top', 'right']].set_visible(False)
 _a = stats['interneuron']['always']; _v = stats['interneuron']['varies']
-_p = mannwhitneyu(_a, _v).pvalue
+_p = read_value('fig2_single_units', 'locked_pupil_correlation')
 print(f'  speed by lock state (interneurons): always {_a.median():+.4f} (n={len(_a)}), '
       f'varies {_v.median():+.4f} (n={len(_v)}), p={_p:.3g}')
 
@@ -840,7 +806,6 @@ print(f'  locked: {100*(P.lockstate!="varies").mean():.1f}% of cells; '
 # on and off in equal numbers -- in fact slightly more off than on. So the
 # asymmetry in H and I is carried by the speed cells, and there is no residual
 # population of MEC cells that holds the anchored mode for some other reason.
-from scipy.stats import binomtest, fisher_exact
 _sw = U[U.sess_switches & U.brain_region.astype(str).str.startswith('ENTm')]
 _sw = _sw.dropna(subset=['speed_p'])
 _lk = _sw[_sw.label_sd == 0]
@@ -856,13 +821,13 @@ _w = .38
 for _i, (_lab, (_on, _off)) in enumerate(_cnt.items()):
     ax.bar(_i - _w / 2, _on, _w, color=ANCH_COLOR, lw=0)
     ax.bar(_i + _w / 2, _off, _w, color=NONANCH_COLOR, lw=0)
-    _p = binomtest(_on, _on + _off, .5).pvalue
+    _p = read_value('fig2_single_units', f"locked_balance_{_lab}")
     ax.text(_i, max(_on, _off) * 1.06,
             f'{_on / max(_off, 1):.2f}:1\n' + (f'p = {_p:.0e}' if _p < .001 else f'p = {_p:.3f}'),
             ha='center', va='bottom', fontsize=6.2,
             color='#a33' if _p < .05 else '0.4')
 _a, _b = _cnt['speed-\nmodulated'], _cnt['not speed-\nmodulated']
-_orr, _pf = fisher_exact([[_a[0], _a[1]], [_b[0], _b[1]]])
+_orr, _pf = read_value('fig2_single_units', 'locked_structure_odds')
 ax.set_xticks(_x); ax.set_xticklabels(list(_cnt), fontsize=7)
 ax.set_ylabel('MEC cells locked\nin one mode', fontsize=8)
 ax.set_ylim(0, max(max(v) for v in _cnt.values()) * 1.22)
@@ -889,13 +854,8 @@ _TI = _TI[_TI.of == 'OF1'][['mouse', 'day', 'cluster_id', 'theta_index']]
 _MT = M.merge(_TI, on=['mouse', 'day', 'cluster_id'], how='left')
 _MT = _MT[_MT.theta_index.notna() & _MT.excess.notna()].copy()
 _MT['sess'] = _MT.mouse.astype(str) + 'D' + _MT.day.astype(str)
-_b1 = smf.mixedlm('excess ~ theta_index', _MT, groups=_MT['mouse'],
-                  vc_formula={'sess': '0 + C(sess)'}).fit(reml=True,
-                                                          method='lbfgs')
-_b2 = smf.mixedlm('excess ~ theta_index + C(identity)', _MT,
-                  groups=_MT['mouse'],
-                  vc_formula={'sess': '0 + C(sess)'}).fit(reml=True,
-                                                          method='lbfgs')
+_b1 = read_value('fig2_single_units', 'theta_unadjusted')
+_b2 = read_value('fig2_single_units', 'theta_identity_adjusted')
 print(f'  theta index vs agreement: beta {_b1.params["theta_index"]:+.3f} '
       f'(p={_b1.pvalues["theta_index"]:.2g}) alone, '
       f'{_b2.params["theta_index"]:+.3f} '
@@ -903,9 +863,7 @@ print(f'  theta index vs agreement: beta {_b1.params["theta_index"]:+.3f} '
 for _k, _g in _MT.groupby('identity'):
     if len(_g) < 150:
         continue
-    _m = smf.mixedlm('excess ~ theta_index', _g, groups=_g['mouse'],
-                     vc_formula={'sess': '0 + C(sess)'}).fit(reml=True,
-                                                             method='lbfgs')
+    _m = read_value('fig2_single_units', f"theta_{_k}")
     print(f'    within {_k:22} n={len(_g):>4} beta={_m.params["theta_index"]:+.3f} '
           f'p={_m.pvalues["theta_index"]:.2g}  median index '
           f'{_g.theta_index.median():.3f}')
@@ -956,12 +914,12 @@ _AO = ORDER          # so SHORT labels the columns correctly
 _ps = []
 for _i, _k in enumerate(_AO):
     _v = _A[_k].dropna()
-    _ps.append(wilcoxon(_v).pvalue)
+    _ps.append(read_value('fig2_single_units', f"adi_{_k}"))
     ax.scatter(_i + np.random.default_rng(2).uniform(-.16, .16, len(_v)), _v,
                s=4, color=ICOL[_k], alpha=.35, lw=0)
     ax.errorbar(_i, _v.mean(), yerr=_v.std(ddof=1) / np.sqrt(len(_v)),
                 color='k', marker='_', ms=13, lw=1.5, capsize=3, zorder=4)
-_ps = multipletests(_ps, method='holm')[1]
+_ps = read_value('fig2_single_units', 'adi_holm')
 for _i, _p in enumerate(_ps):
     ax.annotate(f'{_p:.3f}' if _p >= .001 else f'{_p:.0e}'.replace('e-0', 'e-'),
                 (_i, .99), xycoords=('data', 'axes fraction'), ha='center',
@@ -981,8 +939,8 @@ print('  E: fraction beating own null, mean over mice ' + ', '.join(
     for k in ORDER))
 
 print(f'  J: speed-modulated {_a[0]}on/{_a[1]}off ({_a[0] / _a[1]:.2f}:1, '
-      f'p {binomtest(_a[0], sum(_a), .5).pvalue:.2g}), not {_b[0]}on/{_b[1]}off '
-      f'({_b[0] / _b[1]:.2f}:1, p {binomtest(_b[0], sum(_b), .5).pvalue:.2g}), '
+      f'p {read_value("fig2_single_units", "locked_MEC_balance"):.2g}), not {_b[0]}on/{_b[1]}off '
+      f'({_b[0] / _b[1]:.2f}:1, p {read_value("fig2_single_units", "locked_VIS_balance"):.2g}), '
       f'OR {_orr:.2f} p {_pf:.2g}')
 
 out = (_configured_file("fig2_single_units_pdf", root=FIG) if CMAP == 'viridis'

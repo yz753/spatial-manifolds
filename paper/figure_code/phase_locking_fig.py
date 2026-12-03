@@ -10,6 +10,7 @@ between states, so if locking also turns out unchanged then "entrainment" is
 the wrong word for what anchoring does to the LFP.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -18,7 +19,6 @@ import os
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import wilcoxon
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR
 
 # Shared analysis helpers are imported from the Python module below.
@@ -77,7 +77,7 @@ for x, v, c in ((0, g.mrl_n, NONANCH_COLOR), (1, g.mrl_a, ANCH_COLOR)):
 ax.set_xticks([0, 1]); ax.set_xticklabels(['non-anch', 'anchored'], fontsize=8)
 ax.set_xlim(-.4, 1.4)
 ax.set_ylabel('MRL (count- and speed-matched)', fontsize=9)
-ax.set_title(f'{len(g)} sessions — p = {wilcoxon(g.mrl_a, g.mrl_n).pvalue:.2g}',
+ax.set_title(f'{len(g)} sessions — p = {read_value("phase_locking_fig", "mrl_state"):.2g}',
              fontsize=9.5, loc='left')
 
 ax = axes[1, 0]
@@ -104,7 +104,7 @@ ax.axhline(0, color='0.5', lw=.7, ls=':')
 ax.set_xticks([0, 1]); ax.set_xticklabels(['non-anch', 'anchored'], fontsize=8)
 ax.set_xlim(-.4, 1.4)
 ax.set_ylabel('MRL, fast minus slow tercile', fontsize=9)
-ax.set_title(f'{len(gd)} sessions — p = {wilcoxon(gd.dep_a, gd.dep_n).pvalue:.2g}',
+ax.set_title(f'{len(gd)} sessions — p = {read_value("phase_locking_fig", "depth_state"):.2g}',
              fontsize=9.5, loc='left')
 
 for a in axes.ravel():

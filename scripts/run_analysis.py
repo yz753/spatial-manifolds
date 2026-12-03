@@ -2,6 +2,7 @@
 """Run one explicitly selected scientific workload, locally or inside a cluster job."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from _bootstrap import add_options, configure
@@ -62,8 +63,20 @@ def run_steps(steps):
 
     for name, script, arguments in steps:
         execute_script(
-            paths.REPO_ROOT / script, arguments, log_name=name, statistics=script.startswith("scripts/stats/")
+            paths.REPO_ROOT / script, arguments, log_name=name
         )
+
+
+def run_workers(step, workers):
+    """Launch all worker processes and wait for them; propagate any failure."""
+    name, script, _ = step
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [
+            pool.submit(run_steps, [(f"{name}_w{worker}", script, step_arguments(name, worker, workers))])
+            for worker in range(workers)
+        ]
+        for future in futures:
+            future.result()
 
 
 def run_batch(job, output=None, resume=False):
@@ -102,8 +115,10 @@ def main(argv=None):
     parser.add_argument(
         "--check", action="store_true", help="Check basic input availability without computing"
     )
-    parser.add_argument("--worker", type=int, default=0)
-    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument(
+        "--worker", type=int, help="Run only this worker (0-based); omit to launch all workers"
+    )
+    parser.add_argument("--workers", type=int, default=1, help="Total worker count (default: 1)")
     parser.add_argument("--mouse", type=int)
     parser.add_argument("--day", type=int)
     parser.add_argument("--cell-start", type=int)
@@ -133,7 +148,7 @@ def main(argv=None):
     if args.analysis in ANALYSES:
         if args.analysis == "encoding_all_assays":
             parser.error("Select an individual encoding assay, or submit the group with run_eddie.py.")
-        if args.worker != 0 or args.workers != 1:
+        if args.worker is not None or args.workers != 1:
             parser.error("Encoding/border batches use session and cell ranges, not --worker.")
         job = single_batch(
             args.analysis,
@@ -171,13 +186,17 @@ def main(argv=None):
             "This program uses --worker/--workers where supported; session/cell/output/resume options do not apply."
         )
     step = select_steps([args.analysis])[0]
-    arguments = step_arguments(args.analysis, args.worker, args.workers)
+    worker = 0 if args.worker is None else args.worker
+    arguments = step_arguments(args.analysis, worker, args.workers)
     if args.check:
         check_inputs([step])
         return
     prepare_analysis()
-    log_name = step[0] + (f"_w{args.worker}" if args.analysis in WORKER_STEPS else "")
-    run_steps([(log_name, step[1], arguments)])
+    if args.analysis in WORKER_STEPS and args.worker is None and args.workers > 1:
+        run_workers(step, args.workers)
+    else:
+        log_name = step[0] + (f"_w{worker}" if args.analysis in WORKER_STEPS else "")
+        run_steps([(log_name, step[1], arguments)])
 
 
 if __name__ == "__main__":

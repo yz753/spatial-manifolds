@@ -53,7 +53,8 @@ import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from scipy.ndimage import median_filter
-from scipy.stats import wilcoxon
+from spatial_manifolds.statistics.results import read_table
+from spatial_manifolds.pupil.profiles import load_session, NPOS, PROFILE_CACHE
 import pynapple as nap
 from spatial_manifolds.anchoring.classifier import load_session_labels
 from spatial_manifolds.data.session import clip_trials, vr_paths
@@ -161,58 +162,9 @@ def eye_trials():
     return load_trials(verbose=False)[0]
 
 
-PROFILE_CACHE = (str(_paths.DATA_ROOT) + _configured_file('eye_anchoring_eye_position_profiles_gated_npz'))
-NPOS = 50                # 4 cm position bins over the 200 cm track
 
 
-def position_profiles(E, rebuild=False):
-    """Per-session z(pupil radius) against track position, split by state.
 
-    NOT read from eye_anchoring_profiles.npz: that file predates the absolute
-    gate, and its per-state trial counts no longer match the labels in use
-    (M25D23 splits 99/102 there against 113/88 now), so its profiles are for a
-    different partition of the trials. Rebuilt here from the current labels and
-    cached, since it costs one NWB load per session.
-
-    The radius is z-scored within session over RUNNING samples before binning,
-    so a session with a larger pupil or a closer camera cannot dominate, and
-    each session contributes one profile per state however many trials it has.
-    """
-    if os.path.exists(PROFILE_CACHE) and not rebuild:
-        z = np.load(PROFILE_CACHE)
-        return z['anch'], z['non'], z['keys']
-    A, N, K = [], [], []
-    for (mo, dy), g in E.groupby(['mouse', 'day']):
-        try:
-            S = load_session(int(mo), int(dy))
-        except Exception as e:
-            print(f'  ! M{mo}D{dy}: {type(e).__name__}: {e}', flush=True); raise  # Unexpected failures must not silently change the cohort.
-        ok = S['good'] & (S['spd'] >= 3.0)
-        if ok.sum() < 1000:
-            continue
-        r = S['rad'].astype(float)
-        zr = (r - np.nanmean(r[ok])) / np.nanstd(r[ok])
-        pb = np.clip((S['pos'] / (200.0 / NPOS)).astype(int), 0, NPOS - 1)
-        st = dict(zip(g.trial.astype(int), (g.frac_anch > .5).values))
-        lab = np.array([st.get(int(t), np.nan) if t > 0 else np.nan
-                        for t in S['tr']], dtype=float)
-        out = {}
-        for nm, want in (('a', 1.0), ('n', 0.0)):
-            m = ok & (lab == want)
-            prof = np.full(NPOS, np.nan)
-            if m.sum() > 200:
-                cnt = np.bincount(pb[m], minlength=NPOS).astype(float)
-                tot = np.bincount(pb[m], weights=zr[m], minlength=NPOS)
-                prof = np.where(cnt > 20, tot / np.maximum(cnt, 1), np.nan)
-            out[nm] = prof
-        if np.isfinite(out['a']).sum() > NPOS * .8 and \
-           np.isfinite(out['n']).sum() > NPOS * .8:
-            A.append(out['a']); N.append(out['n']); K.append(f'M{mo}D{dy}')
-            print(f'  M{mo}D{dy}: profiles built', flush=True)
-    A, N, K = np.array(A), np.array(N), np.array(K)
-    np.savez_compressed(PROFILE_CACHE, anch=A, non=N, keys=K)
-    print(f'built {PROFILE_CACHE}: {len(K)} sessions')
-    return A, N, K
 
 
 def transition_segments(E, col='z_rad'):
@@ -262,24 +214,7 @@ def find_video(mo, dy):
     return None
 
 
-def load_session(mo, dy):
-    bp, cp = vr_paths(mo, dy)
-    beh = nap.load_file(bp); clusters = nap.load_file(cp)
-    trials, orig = clip_trials(beh['trials'].as_dataframe(), clusters)
-    t = np.asarray(beh['eye_x'].index)
-    X = np.array([np.asarray(beh[f'eye_{k}_x'].values) for k in LM])
-    Y = np.array([np.asarray(beh[f'eye_{k}_y'].values) for k in LM])
-    lik = np.nanmean([np.asarray(beh[f'eye_{k}_likelihood'].values) for k in LM], axis=0)
-    cx, cy = X.mean(0), Y.mean(0)
-    rad = np.hypot(X - cx, Y - cy).mean(0)
-    at = lambda d: np.asarray(d.values)[np.searchsorted(np.asarray(d.index), t)
-                                        .clip(0, len(d) - 1)]
-    pos, spd, trn = at(beh['P']), at(beh['S']), at(beh['trial_number']).astype(int)
-    remap = {int(o): int(n) for o, n in zip(orig, trials.number)}
-    tr = np.array([remap.get(x, -1) for x in trn])
-    good = (lik > 0.5) & np.isfinite(rad) & (tr > 0)
-    return dict(t=t, X=X, Y=Y, cx=cx, cy=cy, rad=rad, pos=pos, spd=spd, tr=tr,
-                good=good, trials=trials)
+
 
 
 def population(mo, dy):
@@ -700,7 +635,7 @@ def build(mo, dy):
                     alpha=.8, zorder=2)
         axb.errorbar(x_, v_.mean(), yerr=v_.std(ddof=1) / np.sqrt(len(W)),
                      color='k', marker='_', ms=15, lw=1.4, capsize=3, zorder=3)
-    pb = wilcoxon(W.a, W.n).pvalue
+    pb = read_table('pupil_state').set_index('comparison').loc['mean_radius', 'pvalue']
     axb.axhline(0, color='0.75', lw=.8, zorder=0)
     axb.set_xlim(-.4, 1.4); axb.set_xticks([0, 1])
     axb.set_xticklabels(['anchored', 'non-\nanchored'], fontsize=7.5)
@@ -715,7 +650,8 @@ def build(mo, dy):
 
     # dilation against track position, so the difference can be localised
     axpp = fig.add_subplot(grow[4])
-    A, N, K = position_profiles(E)
+    with np.load(PROFILE_CACHE) as profiles:
+        A, N, K = profiles['anch'], profiles['non'], profiles['keys']
     xpos = (np.arange(NPOS) + .5) * (200.0 / NPOS)
     for M_, col_, lab_ in ((A, ANCH_COLOR, 'anchored'),
                            (N, NONANCH_COLOR, 'non-anchored')):
@@ -727,9 +663,7 @@ def build(mo, dy):
     # where does the difference actually live? Paired across sessions, bin by
     # bin. Uncorrected -- 50 bins are not independent, neighbouring bins share
     # the same traversals -- so this marks extent, it does not test it.
-    pv = np.array([wilcoxon(A[:, i], N[:, i]).pvalue
-                   if np.isfinite(A[:, i] - N[:, i]).all() else np.nan
-                   for i in range(NPOS)])
+    pv = read_table('pupil_position').sort_values('bin').pvalue.to_numpy()
     ytop = axpp.get_ylim()[1]
     sig = pv < .05
     axpp.scatter(xpos[sig], np.full(sig.sum(), ytop * .96), s=3, marker='s',

@@ -13,7 +13,7 @@ from spatial_manifolds.common.config import file_path as _configured_file
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
     add_options(p)
-    p.add_argument("--figure", required=True, help="Figure ID (fig06, figs01, ...) or all")
+    p.add_argument("--figure", required=True, help="Figure ID (fig06, figs01, ...), paper, extra or all")
     modes = p.add_mutually_exclusive_group()
     modes.add_argument("--full", action="store_true", help="Export the complete figure (default)")
     modes.add_argument(
@@ -24,6 +24,19 @@ def parser():
     return p
 
 
+def select_figures(registry, selection):
+    """Select figures in registry order; paper includes main and supplementary."""
+    selection = selection.lower()
+    if selection == "all":
+        return list(registry)
+    if selection in ("paper", "extra"):
+        groups = ("main", "supplementary") if selection == "paper" else ("extra",)
+        return [ident for ident, spec in registry.items() if spec["group"] in groups]
+    if selection not in registry:
+        raise RuntimeError(f"Unknown figure: {selection}")
+    return [selection]
+
+
 def generate(args):
     configure(args)
     from spatial_manifolds.common import paths
@@ -32,16 +45,14 @@ def generate(args):
     from spatial_manifolds.plotting.export import export_panels
 
     registry = json.loads((paths.REPO_ROOT / _configured_file('configs_figures_json')).read_text())
+    names = select_figures(registry, args.figure)
     if args.list:
-        for ident, spec in registry.items():
+        for ident in names:
+            spec = registry[ident]
             print(
                 f"{ident}: {spec['label']} | panels {', '.join(spec['panels']) or '(unlettered)'} | {spec['title']}"
             )
         return
-    names = list(registry) if args.figure == "all" else [args.figure.lower()]
-    unknown = set(names) - set(registry)
-    if unknown:
-        raise RuntimeError(f"Unknown figures: {sorted(unknown)}")
     if not paths.DATA_ROOT.is_dir():
         raise FileNotFoundError("Missing analysis outputs. Select the required analyses with scripts/run_analysis.py --list.")
     # Check declared inputs for the whole selection before starting expensive drawings.
@@ -62,6 +73,8 @@ def generate(args):
                 missing.append(f"{ident}: missing derived input {relative}")
     if missing:
         raise RuntimeError("\n".join(missing) + "\nSee README for input configuration and known reproduction gaps.")
+    from run_statistics import check_statistics
+    check_statistics(registry, names)
     stage_assets()
     outputs = []
     for ident in names:
@@ -92,7 +105,7 @@ def generate(args):
         prerequisites = spec.get("prerequisites", [])
         for prerequisite in prerequisites:
             execute_script(paths.REPO_ROOT / prerequisite, log_name=ident + "-" + Path(prerequisite).stem)
-        execute_script(paths.REPO_ROOT / spec["script"], spec.get("args", []), ident, statistics=True)
+        execute_script(paths.REPO_ROOT / spec["script"], spec.get("args", []), ident)
         if not source.is_file():
             raise RuntimeError(f"{ident}: drawing program did not create {source}")
         root = paths.FIGURES_ROOT

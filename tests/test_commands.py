@@ -65,6 +65,136 @@ class CommandTests(unittest.TestCase):
             run_analysis.run_steps(steps)
         self.assertEqual(execute.call_count, 2)
 
+    def test_omitted_worker_launches_concurrent_processes_and_waits_even_on_failure(self):
+        for fail in (False, True):
+            with self.subTest(fail=fail), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                script = root / "worker.py"
+                script.write_text(
+                    "import argparse, time\n"
+                    "from pathlib import Path\n"
+                    "p = argparse.ArgumentParser()\n"
+                    "p.add_argument('--worker', type=int)\n"
+                    "p.add_argument('--workers', type=int)\n"
+                    "a = p.parse_args()\n"
+                    "root = Path(__file__).parent\n"
+                    "(root / f'started_{a.worker}').touch()\n"
+                    "deadline = time.monotonic() + 10\n"
+                    "while len(list(root.glob('started_*'))) != a.workers:\n"
+                    "    if time.monotonic() > deadline:\n"
+                    "        raise RuntimeError('workers did not start concurrently')\n"
+                    "    time.sleep(0.01)\n"
+                    "print(f'worker {a.worker} of {a.workers}', flush=True)\n"
+                    f"if {fail!r} and a.worker == 0:\n"
+                    "    raise RuntimeError('deliberate worker failure')\n"
+                    "time.sleep(0.1)\n"
+                    "(root / f'finished_{a.worker}').touch()\n"
+                )
+                with (
+                    patch.object(run_analysis, "STEPS", [("classify_cell_types", str(script), [])]),
+                    patch.object(run_analysis, "prepare_analysis"),
+                    patch.object(paths, "LOG_ROOT", root / "logs"),
+                    patch.object(paths, "WORK_ROOT", root / "work"),
+                    patch.object(paths, "STATS_ROOT", root / "stats"),
+                ):
+                    args = ["--analysis", "classify_cell_types", "--workers", "8"]
+                    if fail:
+                        with self.assertRaisesRegex(RuntimeError, "deliberate worker failure"):
+                            run_analysis.main(args)
+                    else:
+                        run_analysis.main(args)
+                self.assertEqual(len(list(root.glob("started_*"))), 8)
+                expected = set(range(1 if fail else 0, 8))
+                self.assertEqual({int(p.name.split('_')[1]) for p in root.glob("finished_*")}, expected)
+                self.assertEqual(len(list((root / "logs").glob("*.log"))), 8)
+                for worker in range(8):
+                    log = root / f"logs/classify_cell_types_w{worker}.log"
+                    self.assertIn(f"worker {worker} of 8", log.read_text())
+
+    def test_explicit_worker_runs_only_that_part_for_every_supported_analysis(self):
+        for name in run_analysis.WORKER_STEPS:
+            with (
+                self.subTest(analysis=name),
+                patch.object(run_analysis, "prepare_analysis"),
+                patch.object(run_analysis, "execute_script") as execute,
+                patch.object(run_analysis, "run_workers") as launch_all,
+            ):
+                run_analysis.main(["--analysis", name, "--worker", "3", "--workers", "8"])
+                launch_all.assert_not_called()
+                execute.assert_called_once()
+                expected = (["--worker", "3", "--workers", "8"] if name == "classify_cell_types"
+                            else (["batch"] if name == "monosynaptic_connections" else []) + ["3", "8"])
+                self.assertEqual(execute.call_args.args[1], expected)
+                self.assertEqual(execute.call_args.kwargs["log_name"], f"{name}_w3")
+
+    def test_no_worker_options_runs_one_complete_worker(self):
+        with (
+            patch.object(run_analysis, "prepare_analysis"),
+            patch.object(run_analysis, "execute_script") as execute,
+            patch.object(run_analysis, "run_workers") as launch_all,
+        ):
+            run_analysis.main(["--analysis", "classify_cell_types"])
+        launch_all.assert_not_called()
+        execute.assert_called_once()
+        self.assertEqual(execute.call_args.args[1], ["--worker", "0", "--workers", "1"])
+
+    def test_worker_check_launches_nothing(self):
+        with (
+            patch.object(run_analysis, "prepare_analysis") as prepare,
+            patch.object(run_analysis, "execute_script") as execute,
+            patch.object(run_analysis, "run_workers") as launch_all,
+            patch.object(run_analysis, "check_inputs") as check,
+        ):
+            run_analysis.main(["--analysis", "classify_cell_types", "--workers", "8", "--check"])
+        check.assert_called_once()
+        prepare.assert_not_called()
+        execute.assert_not_called()
+        launch_all.assert_not_called()
+
+    def test_invalid_worker_options_fail_before_creating_outputs(self):
+        for name, options in (
+            ("classify_cell_types", ["--workers", "0"]),
+            ("classify_cell_types", ["--workers", "-1"]),
+            ("classify_cell_types", ["--workers", "8", "--worker", "-1"]),
+            ("classify_cell_types", ["--workers", "8", "--worker", "8"]),
+            ("probe_contacts", ["--workers", "8"]),
+        ):
+            with (
+                self.subTest(analysis=name, options=options),
+                patch.object(run_analysis, "prepare_analysis") as prepare,
+                patch.object(run_analysis, "execute_script") as execute,
+                patch.object(run_analysis, "run_workers") as launch_all,
+            ):
+                with self.assertRaises(ValueError):
+                    run_analysis.main(["--analysis", name, *options])
+                prepare.assert_not_called()
+                execute.assert_not_called()
+                launch_all.assert_not_called()
+
+    def test_merge_worker_count_does_not_launch_parallel_merges(self):
+        with (
+            patch.object(run_analysis, "prepare_analysis"),
+            patch.object(run_analysis, "execute_script") as execute,
+            patch.object(run_analysis, "run_workers") as launch_all,
+        ):
+            run_analysis.main(["--analysis", "merge_anchoring_labels", "--workers", "8"])
+        launch_all.assert_not_called()
+        execute.assert_called_once()
+        self.assertEqual(execute.call_args.args[1], ["--workers", "8"])
+        self.assertEqual(execute.call_args.kwargs["log_name"], "merge_anchoring_labels")
+
+    def test_session_batches_do_not_launch_workers(self):
+        with patch.object(run_analysis, "run_batch") as run_batch:
+            args = ["--analysis", "classify_encoding_cells", "--mouse", "20", "--day", "14"]
+            run_analysis.main(args)
+            run_batch.assert_called_once()
+            run_batch.reset_mock()
+            for options in (["--workers", "8"], ["--worker", "0"]):
+                with self.assertRaises(SystemExit) as error:
+                    run_analysis.main([*args, *options])
+                self.assertEqual(error.exception.code, 2)
+            run_batch.assert_not_called()
+
     def test_no_implicit_full_dataset_run(self):
         with patch.object(run_analysis, "run_steps") as execute:
             with self.assertRaises(SystemExit) as exc:

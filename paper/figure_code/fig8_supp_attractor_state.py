@@ -14,6 +14,7 @@ attractor is a model of these recordings at all.
 Writes fig8_supp_attractor_state.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -28,7 +29,6 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from mpl_toolkits.mplot3d import proj3d
-from scipy.stats import wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.fontset'] = 'custom'
@@ -467,10 +467,10 @@ ax.set_xlim(-.45, 1.45); ax.set_xticks([0, 1])
 ax.set_xticklabels(['anchored', 'non-\nanchored'], fontsize=6.8)
 ax.set_ylabel('bump above shuffle', fontsize=7.5)
 bare(ax)
-pa, pn_ = wilcoxon(D.bump_anch).pvalue, wilcoxon(D.bump_non).pvalue
-pd_ = wilcoxon(D.bump_anch - D.bump_non).pvalue
+pa, pn_ = read_value('fig8_supp_attractor_state', 'D.bump_anch'), read_value('fig8_supp_attractor_state', 'D.bump_non')
+pd_ = read_value('fig8_supp_attractor_state', 'D.bump_anch-D.bump_non')
 ax.set_ylim(-.004, D.bump_anch.max() * 1.45)
-psp = wilcoxon(D.sm_anch - D.sm_non).pvalue
+psp = read_value('fig8_supp_attractor_state', 'D.sm_anch-D.sm_non')
 ax.text(.5, .99, f'both above zero: {star(max(pa, pn_))}\n'
         f'anchored higher: {star(pd_)}\n'
         f'speeds equated: {star(psp)}', transform=ax.transAxes,
@@ -544,9 +544,9 @@ ax.set_xlabel('trial from the switch', fontsize=7.5)
 ax.set_ylabel('bump above shuffle', fontsize=7.5)
 step = np.nanmean(SEG[:, WLAG:WLAG + 3], 1) - np.nanmean(
     SEG[:, WLAG - 3:WLAG], 1)
-p_step = wilcoxon(step[np.isfinite(step)]).pvalue
+p_step = read_value('fig8_supp_attractor_state', 'step[np.isfinite(step)]')
 sl_non = np.array([v for s_, v in slopes if not s_])
-p_slope = wilcoxon(sl_non).pvalue
+p_slope = read_value('fig8_supp_attractor_state', 'sl_non')
 bare(ax)
 ax.set_ylim(.018, .072)
 ax.text(.5, .99, f'no step: {star(p_step)}\nno decay after: {star(p_slope)}',
@@ -566,21 +566,20 @@ for lo, hi, _ in BINS:
         include_groups=False).dropna()
     d_ = (S_.a - S_.n).values
     mm.append(d_.mean()); ee.append(d_.std() / np.sqrt(len(d_)))
-    pp.append(wilcoxon(d_).pvalue)
+    pp.append(read_value('fig8_supp_attractor_state', f"consecutive_{lo}_{hi}"))
 # the smoothing series and the model comparison are reported in the Methods
 RET = np.stack([100 * T.bump_non.values / T.bump_anch.values
                 for T in (D0, D1, D)])
 keep = np.median(RET, axis=1)
 mo, mn = M['bump_open'], M['bump_shut']
 mk = 100 * (mn[0] - mn[1]) / (mo[0] - mo[1])
-p_sm = wilcoxon(RET[0] - RET[2]).pvalue
+p_sm = read_value('fig8_supp_attractor_state', 'RET[0]-RET[2]')
 
 # ---- I: the bump's speed against the animal's, every session ---------------
 # attractor_coherence.bump_speed: Pearson r over consecutive running 100 ms
 # bins (the same as r between the two z-scored speeds), against a phase
 # shuffle that keeps every rate; and the same with the two states' speed
 # distributions matched, since a narrower speed range lowers r by itself.
-import statsmodels.formula.api as smf
 SP = pd.read_csv(_configured_file('attractor_speed_csv', root=PS))
 ax = fig.add_subplot(gs[2, 15:20])
 lp(ax, 'J', x=-.30)
@@ -596,13 +595,12 @@ for x_, v, c in ((0, SP.r_a.values, ANCH), (1, SP.r_n.values, NON)):
 _nul = np.r_[SP.rnull_a, SP.rnull_n].mean()
 ax.axhline(_nul, color='0.3', lw=.8, ls=(0, (3, 2)))
 ax.text(1.42, _nul, 'shuffle', fontsize=5.6, color='0.3', va='center', ha='left')
-p_ea = wilcoxon(SP.r_a - SP.rnull_a).pvalue
-p_en = wilcoxon(SP.r_n - SP.rnull_n).pvalue
-p_d = wilcoxon(SP.r_a, SP.r_n).pvalue
-p_dm = smf.mixedlm('d ~ 1', SP.assign(d=SP.r_a - SP.r_n),
-                   groups=SP['mouse']).fit(reml=True).pvalues['Intercept']
-p_m = wilcoxon(SP.rm_a, SP.rm_n).pvalue
-p_sl = wilcoxon(SP.slope_a, SP.slope_n).pvalue
+p_ea = read_value('fig8_supp_attractor_state', 'SP.r_a-SP.rnull_a')
+p_en = read_value('fig8_supp_attractor_state', 'SP.r_n-SP.rnull_n')
+p_d = read_value('fig8_supp_attractor_state', 'SP.r_a,SP.r_n')
+p_dm = read_value('fig8_supp_attractor_state', 'speed_mixed')
+p_m = read_value('fig8_supp_attractor_state', 'SP.rm_a,SP.rm_n')
+p_sl = read_value('fig8_supp_attractor_state', 'SP.slope_a,SP.slope_n')
 ax.set_xticks([0, 1]); ax.set_xticklabels(['anchored', 'non-\nanchored'], fontsize=6.5)
 ax.set_xlim(-.45, 1.45)
 ax.set_ylabel('r, bump speed with\nthe animal\'s speed', fontsize=7.5)
@@ -641,8 +639,7 @@ ax.set_ylabel('split-half agreement\nof the bump\'s phase', fontsize=7.5)
 ax.set_xlim(1.5, AG.k.max() + .5)
 bare(ax)
 k4 = AG[AG.k == 4].groupby(['mouse', 'day']).agg(ag=('ag', 'first'), n=('n_grid', 'first'))
-from scipy.stats import spearmanr
-rho4, prho4 = spearmanr(k4.n, k4.ag)
+rho4, prho4 = read_value('fig8_supp_attractor_state', 'cells_agreement')
 ax.set_title(f'agreement grows with the cells per half; at a matched 4 per half,\n'
              f'sessions with small modules are no worse (rho = {rho4:+.2f}, p = {prho4:.2f})',
              fontsize=7.2, loc='left', color='0.25')
@@ -663,11 +660,10 @@ ax.set_ylim(0, .7)
 bare(ax)
 Db = D[D.n_grid >= MIN_RELIABLE]
 Sb = SP[SP.n_grid >= MIN_RELIABLE]
-p_b = wilcoxon(Db.bump_anch - Db.bump_non).pvalue
-p_r = smf.mixedlm('d ~ 1', Sb.assign(d=Sb.r_a - Sb.r_n), groups=Sb['mouse']).fit(
-    reml=True).pvalues['Intercept']
+p_b = read_value('fig8_supp_attractor_state', 'Db.bump_anch-Db.bump_non')
+p_r = read_value('fig8_supp_attractor_state', 'recruited_speed_mixed')
 ax.set_title(f'{len(Db)} sessions ({Db.mouse.nunique()} mice) have at least {MIN_RELIABLE} grid cells. '
-             f'In them alone: both states\nabove shuffle {star(max(wilcoxon(Db.bump_anch).pvalue, wilcoxon(Db.bump_non).pvalue))}; '
+             f'In them alone: both states\nabove shuffle {star(max(read_value("fig8_supp_attractor_state", "Db.bump_anch"), read_value("fig8_supp_attractor_state", "Db.bump_non")))}; '
              f'anchored higher {star(p_b)}; speed r higher\n{star(p_r)} (mouse random effect)',
              fontsize=7.0, loc='left', color='0.25')
 print('  sessions by module size: ' + ', '.join(f'M{r.mouse}D{r.day} {r.n_grid}'

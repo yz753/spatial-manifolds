@@ -31,6 +31,7 @@ display type is deliberately NOT used inside figure PDFs.
 Writes graphical_abstract.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -39,7 +40,6 @@ from spatial_manifolds.common import paths as _paths
 import matplotlib
 import numpy as np
 import pandas as pd
-from scipy.stats import wilcoxon
 from sklearn.metrics import roc_auc_score
 
 matplotlib.use('Agg')
@@ -230,7 +230,7 @@ axa.set_xlim(-.55, .55); axa.set_xticks([0]); axa.set_xticklabels(['ADI'],
 axa.set_ylabel('AUC uncued $-$ cued', fontsize=5.0, labelpad=1)
 axa.tick_params(labelsize=4.8, length=2, pad=1)
 axa.spines[['top', 'right']].set_visible(False)
-axa.set_title(f'{_adi.mean():+.3f}, p = {wilcoxon(_adi).pvalue:.3f}',
+axa.set_title(f'{_adi.mean():+.3f}, p = {read_value("graphical_abstract", "behaviour_adi"):.3f}',
               fontsize=4.8, color='0.3', pad=2)
 ax.text(.33, .038, 'anchoring helps most when the zone must be found by path '
                    'integration',

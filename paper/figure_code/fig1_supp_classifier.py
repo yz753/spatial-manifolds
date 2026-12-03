@@ -47,6 +47,7 @@ so the figure cannot drift from the pipeline. Cached to CLF_CACHE and GATE_CACHE
 delete those to force a re-run.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -65,7 +66,6 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from scipy.ndimage import median_filter
-from scipy.stats import spearmanr
 from sklearn.cluster import KMeans
 from sklearn.metrics import confusion_matrix
 
@@ -550,7 +550,7 @@ ANCHORING CLASSIFIER VALIDATION (simulated grid cells, anchored 35 / non-anchore
   median filter, accuracy     {np.nanmedian(ACC_NF[BOTH]):.3f} -> {np.nanmedian(ACC[BOTH]):.3f}
   median filter, sensitivity  {CM_NF[1, 1]:.3f} -> {CM_F[1, 1]:.3f}
   median filter, specificity  {CM_NF[0, 0]:.3f} -> {CM_F[0, 0]:.3f}
-  period dependence           Spearman rho = {spearmanr(PERIOD[OK], ACC[OK])[0]:+.3f} (p = {spearmanr(PERIOD[OK], ACC[OK])[1]:.3g})
+  period dependence           Spearman rho = {read_value('fig1_supp_classifier', 'period_accuracy')[0]:+.3f} (p = {read_value('fig1_supp_classifier', 'period_accuracy')[1]:.3g})
   accuracy by module          {', '.join(f'{np.nanmedian(ACC[OK & (MODULE == m)]):.3f}' for m in range(len(SPACING)))}
   gate, mean |reported - true| fraction  {ERR_OFF:.3f} ungated -> {ERR_ON:.3f} gated
   ungated at true 0           {np.nanmean(FR_OFF[0]):.3f} reported anchored

@@ -17,6 +17,7 @@ a rhythm it contributes nothing to.
 Writes fig7_supp_gamma_envelope.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -28,7 +29,6 @@ import pandas as pd
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['pdf.fonttype'] = 42
@@ -117,8 +117,8 @@ ax.set_ylabel('partial r, interneuron rate\nwith band amplitude', fontsize=7.5)
 for b, _ in BANDS:
     g = S[S.band == b][['r_int_own', 'r_int', 'r_int_far']].dropna()
     print(f'  A {b}: own vs window p = '
-          f'{wilcoxon(g.r_int_own, g.r_int).pvalue:.3g}, window vs far p = '
-          f'{wilcoxon(g.r_int, g.r_int_far).pvalue:.3g} (n = {len(g)})')
+          f'{read_value("fig7_supp_gamma_envelope", f"own_vs_window_{b}"):.3g}, window vs far p = '
+          f'{read_value("fig7_supp_gamma_envelope", f"window_vs_far_{b}"):.3g} (n = {len(g)})')
 ax.set_title('cell-to-field distance. UNDERPOWERED:\na median of one '
              'interneuron sits ≤ 60 µm', fontsize=7.2, loc='left')
 ax.text(.5, -.42, f'own-group estimate from a median of '
@@ -144,7 +144,7 @@ for j, (b, _) in enumerate(BANDS):
                     yerr=[[np.median(v) - np.quantile(v, .25)],
                           [np.quantile(v, .75) - np.median(v)]],
                     fmt='none', ecolor='0.3', lw=.7, capsize=1.5)
-    p = wilcoxon(g.r_int, g.r_princ).pvalue
+    p = read_value('fig7_supp_gamma_envelope', f"identity_{b}")
     ax.text(j, ax.get_ylim()[1] * .98, ptxt(p), ha='center', va='top',
             fontsize=5.8, color='0.3')
     print(f'  B {b}: int {g.r_int.median():+.4f} vs princ '
@@ -165,7 +165,7 @@ for j, (b, _) in enumerate(BANDS):
                                          ('z_princ', CPRN, 'principal'))):
         v = S[S.band == b][c_].dropna().values
         strip(ax, j + (i - .5) * .34, v, col_, w=.08, seed=j * 2 + i)
-        p = wilcoxon(v).pvalue
+        p = read_value('fig7_supp_gamma_envelope', f"above_null_{b}_{c_}")
         print(f'  C {b} {c_}: z median {np.median(v):+.2f}, p = {p:.3g}, '
               f'positive in {int((v > 0).sum())}/{len(v)}')
         if j == 0:
@@ -189,8 +189,8 @@ dif = {'interneuron': (piv[('r_int', 'fast')] - piv[('r_int', 'slow')]).values,
 for j, (k, c) in enumerate((('interneuron', CINT), ('principal', CPRN))):
     strip(ax, j, dif[k], c, seed=10 + j)
     print(f'  D {k}: fast minus slow {np.median(dif[k]):+.4f}, '
-          f'p = {wilcoxon(dif[k]).pvalue:.3g}')
-pint = wilcoxon(dif['interneuron'], dif['principal']).pvalue
+          f'p = {read_value("fig7_supp_gamma_envelope", f"band_contrast_{k}"):.3g}')
+pint = read_value('fig7_supp_gamma_envelope', 'band_identity_interaction')
 ax.text(.5, ax.get_ylim()[1], f'interaction\n{ptxt(pint)}', ha='center',
         va='top', fontsize=6, color='0.2', linespacing=1.2)
 print(f'  D interaction: p = {pint:.3g}')
@@ -238,10 +238,8 @@ for i, (a_, n_) in enumerate(prs):
            label='anchored' if i == 0 else None)
     ax.bar(i + .18, np.median(n_), .34, color=NONANCH_COLOR, lw=0,
            label='non-anchored' if i == 0 else None)
-raw = [wilcoxon(a_, n_).pvalue for a_, n_ in prs]
-order = np.argsort(raw); run_ = 0.0; holm = np.empty(len(raw))
-for r_, i_ in enumerate(order):
-    run_ = max(run_, raw[i_] * (len(raw) - r_)); holm[i_] = min(run_, 1.0)
+raw = read_value('fig7_supp_gamma_envelope', 'state_raw')
+holm = read_value('fig7_supp_gamma_envelope', 'state_holm')
 for i, h in enumerate(holm):
     ax.text(i, max(np.median(prs[i][0]), np.median(prs[i][1])), f'{h:.2f}',
             ha='center', va='bottom', fontsize=5.8, color='0.3')

@@ -253,26 +253,6 @@ def main():
                              index=False)
     pd.DataFrame(spr).to_csv(_configured_file('attractor_speed_sfx_csv', root=PS, sfx=sfx), index=False)
     print(f'\n{len(D)} sessions, {D.n_grid.sum()} grid cells in module')
-    if len(D) > 5:
-        def show(lab, v):
-            v = np.asarray(v, float); v = v[np.isfinite(v)]
-            print(f'  {lab:40s} {v.mean():+.4f}  p = '
-                  f'{wilcoxon(v).pvalue:.3g}   n = {len(v)}')
-        print(f'  population vector  anchored {D.pv_anch.mean():.3f}  '
-              f'non-anchored {D.pv_non.mean():.3f}')
-        print(f'  phase-shuffled     anchored {D.null_anch.mean():.3f}  '
-              f'non-anchored {D.null_non.mean():.3f}')
-        show('bump above shuffle, anchored', D.bump_anch)
-        show('bump above shuffle, non-anchored', D.bump_non)
-        show('anchored - non-anchored', D.bump_anch - D.bump_non)
-        K = D.dropna(subset=['sm_anch'])
-        print(f'  with running speed equated, {len(K)} sessions')
-        show('speed-matched, anchored', K.sm_anch)
-        show('speed-matched, non-anchored', K.sm_non)
-        show('speed-matched, anchored - non-anchored', K.sm_anch - K.sm_non)
-        d = (D.bump_anch - D.bump_non) / D.bump_anch
-        print(f'  the bump keeps {100 * (1 - d.median()):.0f}% of its '
-              f'strength in the non-anchored state (median)')
     print(f'wrote {OUT_CSV}')
 
 from spatial_manifolds.attractor import coherence as _methods

@@ -52,9 +52,8 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import statsmodels.formula.api as smf
 from matplotlib.patches import Rectangle
-from scipy.stats import wilcoxon
+from spatial_manifolds.statistics.results import read_table
 
 ROOT = str(_paths.REPO_ROOT)
 from spatial_manifolds.anchoring.classifier import ANCH_COLOR, NONANCH_COLOR      # noqa: E402
@@ -81,24 +80,7 @@ def _style(ax):
     ax.spines[['top', 'right']].set_visible(False)
 
 
-def stats(v, mouse):
-    """Median, Wilcoxon against zero, the same with mouse as a random effect,
-    and the minimum detectable effect at 80% power."""
-    v = np.asarray(v, float)
-    k = np.isfinite(v)
-    v, mo = v[k], np.asarray(mouse)[k]
-    n = len(v)
-    if n < 5:
-        return dict(n=n, med=np.nan, p=np.nan, p_me=np.nan, mde=np.nan)
-    p = wilcoxon(v)[1]
-    try:
-        d = pd.DataFrame(dict(y=v, mouse=mo))
-        p_me = smf.mixedlm('y ~ 1', d, groups=d.mouse).fit(reml=False).pvalues['Intercept']
-    except Exception:
-        p_me = np.nan
-    return dict(n=n, med=float(np.median(v)), p=float(p), p_me=float(p_me),
-                mde=float(2.8 * np.std(v, ddof=1) / np.sqrt(n)),
-                n_mice=int(len(set(mo.tolist()))))
+
 
 
 def fmt_p(p):
@@ -128,6 +110,8 @@ def main():
     if not (os.path.exists(CSV) and os.path.exists(NPZ)):
         raise SystemExit(f'missing {CSV}; run pupil_disengagement.py first')
     df = pd.read_csv(CSV)
+    estimates = read_table('pupil_disengagement').set_index('comparison')
+    nohit = read_table('pupil_nohit_fraction').iloc[0]
     Z = np.load(NPZ, allow_pickle=True)
     P, names, posx = Z['profiles'], list(Z['names']), Z['pos']
 
@@ -180,12 +164,12 @@ def main():
     paired_strip(ax, ser, labs, [LICK_C, DIS_C, DIS_C],
                  'Pupil minus running (z)', 'Position-matched, lit track', rng)
     # the effect this measure DOES detect, at this sample size, as a yardstick
-    ref = stats(df.d_state_move.where(df.nb_state_move >= MIN_BINS), df.mouse)
+    ref = estimates.loc['d_state_move']
     for sgn in (-1, 1):
         ax.axhline(sgn * abs(ref['med']), color=ANCH_COLOR, lw=.8, ls='--', zorder=1)
     txt = [f'dashed: the Figure 6 state difference, {abs(ref["med"]):.2f} z']
-    for lab, s in zip(['licking', 'not licking', 'long'], ser):
-        st = stats(s, df.mouse)
+    for lab, c in zip(['licking', 'not licking', 'long'], cols):
+        st = estimates.loc[c]
         txt.append(f'{lab}: {st["med"]:+.3f}, {fmt_p(st["p"])}'
                    + (f', MDE {st["mde"]:.2f}' if st['p'] > .05 else ''))
     ax.text(.5, -.30, '\n'.join(txt), transform=ax.transAxes, fontsize=5.6,
@@ -203,9 +187,10 @@ def main():
                  'No-hit blocks minus\ncomparison (z)',
                  'Blocks with no reward earned', rng)
     txt = []
-    for lab, sr in zip(['vs rewarded', 'vs rest', 'within anchored',
-                        'within non-anchored'], ser):
-        st = stats(sr, df.mouse)
+    for lab, c in zip(['vs rewarded', 'vs rest', 'within anchored',
+                       'within non-anchored'],
+                      ['d_nohit_vs_hit', 'd_nohit', 'd_nohit_in_anch', 'd_nohit_in_non']):
+        st = estimates.loc[c]
         txt.append(f'{lab}: {st["med"]:+.3f}, {fmt_p(st["p"])}, '
                    f'mouse RE {fmt_p(st["p_me"])}')
     ax.text(.5, -.30, '\n'.join(txt), transform=ax.transAxes, fontsize=5.6,
@@ -230,12 +215,7 @@ def main():
     ax.set_ylabel('Fraction of trials anchored', fontsize=8)
     ax.set_title('What those blocks are', fontsize=8)
     _style(ax)
-    pw = wilcoxon(a_in, a_all)[1]
-    d_ = pd.DataFrame(dict(y=a_in - a_all, mouse=df.mouse[k].to_numpy()))
-    try:
-        pm = smf.mixedlm('y ~ 1', d_, groups=d_.mouse).fit(reml=False).pvalues['Intercept']
-    except Exception:
-        pm = np.nan
+    pw, pm = nohit.p, nohit.p_me
     ax.text(.5, -.30, f'{np.median(a_all):.2f} to {np.median(a_in):.2f}, '
             f'{fmt_p(pw)},\nmouse RE {fmt_p(pm)} ({k.sum()} sessions)',
             transform=ax.transAxes, fontsize=5.6, ha='center', va='top',
@@ -269,7 +249,7 @@ def main():
                       ('no-hit - rest, within non-anchored', 'd_nohit_in_non', 'nb_nohit_in_non'),
                       ('no-hit - rest, within anchored', 'd_nohit_in_anch', 'nb_nohit_in_anch'),
                       ('no-hit blocks - hit trials', 'd_nohit_vs_hit', 'nb_nohit_vs_hit')]:
-        st = stats(df[c].where(df[nb] >= MIN_BINS), df.mouse)
+        st = estimates.loc[c]
         print(f'  {nm:38s} {st["med"]:+.3f}  {fmt_p(st["p"]):>10s}  '
               f'mouseRE {fmt_p(st["p_me"]):>10s}  MDE {st["mde"]:.3f}  n={st["n"]}')
     print(f'\nno-hit blocks: {df.n_nohit_trials.sum()} trials over '

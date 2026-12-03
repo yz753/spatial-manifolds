@@ -15,6 +15,7 @@ The simulation is can_gate_model_2d.py; this script only draws it.
 Writes fig8_supp_can_model_2d.pdf
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -27,7 +28,6 @@ import pandas as pd
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm, ListedColormap
-from scipy.stats import wilcoxon
 
 plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.fontset'] = 'custom'
@@ -166,7 +166,7 @@ w = .26
 for j, (nm, lo, hi) in enumerate(BANDS):
     g = measured(lo, hi)
     se = g.std() / np.sqrt(len(g))
-    p = wilcoxon(g).pvalue
+    p = read_value('fig8_supp_can_model_2d', f"gain_{nm}")
     ax.bar(j - w, g.mean(), w, color='#444', lw=0,
            label='recordings' if not j else None)
     ax.plot([j - w] * 2, [g.mean() - se, g.mean() + se], color='0.25', lw=1)

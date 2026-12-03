@@ -261,7 +261,7 @@ def main():
     # the figure must not require recomputing it.
     if '--replot' in sys.argv:
         D = pd.read_csv(OUT_CSV)
-        S = pd.read_csv(OUT_SIM) if os.path.exists(OUT_SIM) and '--resim' not in sys.argv else simulate()
+        S = pd.read_csv(OUT_SIM)
         make_figure(D, S)
         report(D)
         return
@@ -282,8 +282,7 @@ def main():
     D.to_csv(OUT_CSV, index=False)
     print(f'\nwrote {OUT_CSV} ({len(D)} rows, '
           f'{D.drop_duplicates(["mouse", "day"]).shape[0]} sessions)')
-    make_figure(D, simulate())
-    report(D)
+    simulate()
 
 
 def make_figure(D, S):
@@ -557,8 +556,8 @@ def report(D):
     print('\nexcess by component (all regions pooled, n =', MATCH_N, ')')
     for c in range(1, N_COMP + 1):
         d = M[M.comp == c]
-        from scipy.stats import wilcoxon
-        p = wilcoxon(d.excess.dropna()).pvalue if d.excess.notna().sum() > 5 else np.nan
+        from spatial_manifolds.statistics.results import read_value
+        p = read_value("regional_dimensionality", f"component_{c}")
         print(f'  PC{c}: {d.excess.mean():+.4f}  p={p:.2g}  n={len(d)}')
 
 

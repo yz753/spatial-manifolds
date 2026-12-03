@@ -19,6 +19,7 @@ E     per structure, across sessions: how far the black-box state follows the
       the sessions of Figure 2D-F
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -27,7 +28,6 @@ import os
 import numpy as np, pandas as pd
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from scipy.stats import wilcoxon, spearmanr
 from spatial_manifolds.anchoring.neighbours import load, neighbours, NT, PS, REGIONS
 
 plt.rcParams['font.family'] = 'Arial'
@@ -145,7 +145,7 @@ for j, (k, yl, ttl) in enumerate((('rate', 'hit rate', 'hit rate'),
         ax.bar(xx, v.mean(), width=.6, color=c, alpha=.75, lw=0)
         ax.errorbar(xx, v.mean(), yerr=v.sem(), color='k', lw=1, capsize=2)
         ax.scatter(xx + rng.uniform(-.15, .15, len(v)), v, s=3, color='k', alpha=.35, lw=0, zorder=3)
-    p_ = wilcoxon(a_, n_).pvalue
+    p_ = read_value('fig1_supp_neighbour_test', f"cued_uncued_{k}")
     top_ = max(a_.max(), n_.max())
     ax.plot([0, 0, 1, 1], [top_ * 1.04, top_ * 1.08, top_ * 1.08, top_ * 1.04], color='0.3', lw=.8)
     ax.text(.5, top_ * 1.1, stars(p_), ha='center', fontsize=6.5)
@@ -153,7 +153,7 @@ for j, (k, yl, ttl) in enumerate((('rate', 'hit rate', 'hit rate'),
         ax.axhline(0, color='0.6', lw=.7, ls=':')
         for xx, v in ((0, a_), (1, n_)):
             print(f'  drift {"cued" if xx == 0 else "uncued"}: {v.mean():+.3f} over shuffle, '
-                  f'p = {wilcoxon(v).pvalue:.2g}')
+                  f'p = {read_value("fig1_supp_neighbour_test", f"drift_{xx}"):.2g}')
     print(f'  {k}: cued {a_.mean():.3f}, uncued {n_.mean():.3f}, paired p = {p_:.2g}, {len(DR)} sessions')
     ax.set_xticks([0, 1]); ax.set_xticklabels(['cued', 'uncued'], fontsize=6.5)
     ax.set_ylabel(yl, fontsize=7); ax.set_title(ttl, fontsize=7.5, loc='left')
@@ -187,7 +187,7 @@ for k, (c, l) in enumerate(labs):
     ax.bar(k, v.mean(), width=.6, color='0.75', lw=0)
     ax.errorbar(k, v.mean(), yerr=v.sem(), color='k', lw=1, capsize=2)
     ax.scatter(k + rng.uniform(-.15, .15, len(v)), v, s=3, color='0.3', alpha=.5, lw=0)
-    ax.text(k, .33, stars(wilcoxon(v).pvalue), ha='center', fontsize=6.5)
+    ax.text(k, .33, stars(read_value('fig1_supp_neighbour_test', f"behaviour_{c}")), ha='center', fontsize=6.5)
 ax.axhline(0, color='0.6', lw=.7, ls=':')
 ax.set_xticks(range(len(labs))); ax.set_xticklabels([l for _, l in labs], fontsize=6.3)
 ax.set_ylim(-.4, .38)
@@ -222,7 +222,7 @@ for j, r in enumerate(('MEC', 'SUB', 'VIS', 'CB')):
         ax.scatter(e.ac_full, e.r_bb, s=45, facecolor='none', edgecolor=TZ_C, lw=1.3, zorder=4)
         ax.annotate(f'2{l_}', (e.ac_full.iloc[0], e.r_bb.iloc[0]), xytext=(-13, 3),
                     textcoords='offset points', fontsize=6, color='#a07c10')
-    rho, p = spearmanr(S_.ac_full, S_.r_bb)
+    rho, p = read_value('fig1_supp_neighbour_test', f"persistence_{r}")
     ax.axhline(0, color='0.6', lw=.6, ls=':')
     ax.set_xlim(-.15, 1.0); ax.set_ylim(-.35, .9)
     ax.set_xlabel('whole-track persistence\n(lag 1)', fontsize=6.5)

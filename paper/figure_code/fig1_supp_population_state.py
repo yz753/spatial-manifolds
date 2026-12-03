@@ -33,6 +33,7 @@ Reads data/classifier_sim/population_state_sim.npz, the unfiltered labels of
 build_neighbour_labels.py, and neighbour_test.csv (PC1) / neighbour_test_frac.csv.
 """
 
+from spatial_manifolds.statistics.results import read_value
 from spatial_manifolds.common.config import file_path as _configured_file
 
 
@@ -45,7 +46,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import ListedColormap
-from scipy.stats import wilcoxon
 
 HERE = str(_paths.WORK_ROOT)
 from spatial_manifolds.anchoring.neighbours import MIN_CELLS, NT, PS, REGIONS, pc1_state  # noqa: E402
@@ -286,7 +286,7 @@ for j, r in enumerate(REGIONS):
     for _, row in g.iterrows():
         ax.plot([j * 2.6, j * 2.6 + 1], [row.whole_frac, row.whole_pc1], color='0.85', lw=.4, zorder=0)
     d = g.whole_pc1 - g.whole_frac
-    p = wilcoxon(d).pvalue
+    p = read_value('fig1_supp_population_state', f"whole_track_{r}")
     ax.text(j * 2.6 + .5, 1.0, f'p = {p:.2g}' if p < .05 else 'n.s.', ha='center', fontsize=5.6)
     ax.text(j * 2.6 + .5, -.2, r, transform=ax.get_xaxis_transform(), ha='center', fontsize=7,
             color=RCOL[r])
@@ -310,7 +310,7 @@ for j, r in enumerate(REGIONS):
         for jm, m in enumerate(('frac', 'pc1')):
             v = A_[m][A_[m].region == r][f'{c}_x'].dropna()
             x = j * 4 + i + (jm - .5) * .38
-            p = wilcoxon(v).pvalue
+            p = read_value('fig1_supp_population_state', f"{r}_{c}_{m}")
             ax.bar(x, v.mean(), width=.34, color=MCOL[m], alpha=.85 if p < .05 else .3, lw=0)
             ax.errorbar(x, v.mean(), yerr=v.sem(), color='k', lw=.8, capsize=1.2)
 ax.axhline(0, color='0.5', lw=.6)

@@ -22,10 +22,10 @@ class WorkflowTests(unittest.TestCase):
             names = re.findall(r"^python scripts/run_analysis.py --analysis (\w+)", guide, re.M)
             # Eddie's single-batch example is separate from the ordinary catalogue.
             names = [name for name in names if name not in analysis_jobs.ANALYSES]
-            self.assertEqual(names, [name for name, _, _ in steps])
+            self.assertEqual(names, [name for name, script, _ in steps if not (filename == "analysis_workflow_readme.md" and script.startswith("scripts/stats/"))])
             scopes[filename] = set(names)
         self.assertFalse(set.intersection(*scopes.values()))
-        self.assertEqual(set.union(*scopes.values()), {name for name, _, _ in analysis_jobs.STEPS})
+        self.assertEqual(set.union(*scopes.values()), {name for name, script, _ in analysis_jobs.STEPS} - {name for name, script, _ in analysis_jobs.PAPER_STEPS if script.startswith("scripts/stats/")})
 
     def test_eddie_jobs_are_documented_with_aims_in_additional_guide(self):
         guide = (paths.REPO_ROOT / "additional_analyses.md").read_text()
@@ -41,11 +41,13 @@ class WorkflowTests(unittest.TestCase):
 
     def test_guides_use_separate_complete_figure_sets(self):
         import json
+        from generate_figures import select_figures
 
         figures = json.loads((paths.REPO_ROOT / "configs/figures.json").read_text())
         for filename, extra in (("analysis_workflow_readme.md", False), ("additional_analyses.md", True)):
             guide = (paths.REPO_ROOT / filename).read_text()
-            ids = re.findall(r"^python scripts/generate_figures.py --figure (\w+) --both$", guide, re.M)
+            selections = re.findall(r"^python scripts/generate_figures.py --figure (\w+) --both$", guide, re.M)
+            ids = [ident for selection in selections for ident in select_figures(figures, selection)]
             self.assertEqual(ids, [ident for ident, spec in figures.items() if (spec["group"] == "extra") == extra])
             self.assertNotIn("--figure all --both", guide)
             formats = set(re.findall(r"^python scripts/build_manuscript.py --format (\w+)$", guide, re.M))
@@ -118,9 +120,10 @@ class WorkflowTests(unittest.TestCase):
             "scripts/grid/compute_shifted_border_scores.py",
         }
         documented_helpers = {
-            "scripts/anchoring/classifier_simulation.py",
             "scripts/curation/view_waveforms.py",
         }
+        from run_statistics import JOBS
+        registered |= {program for program, _, _ in JOBS.values()}
         programs = {
             str(p.relative_to(paths.REPO_ROOT))
             for p in (paths.REPO_ROOT / "scripts").glob("*/*.py")
